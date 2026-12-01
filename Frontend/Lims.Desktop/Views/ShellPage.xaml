@@ -88,6 +88,7 @@
             </NavigationViewItemHeader>
             <NavigationViewItem x:Name="StandardsItem" design:LimsIcon.NavigationIcon="Standards" Content="Estándares" AutomationProperties.Name="Estándares" ToolTipService.ToolTip="Estándares" IsEnabled="{x:Bind ViewModel.CanViewReferenceMaterials, Mode=OneWay}" Tag="standards"></NavigationViewItem>
             <NavigationViewItem x:Name="PreparationsItem" design:LimsIcon.NavigationIcon="Preparations" Content="Preparaciones" AutomationProperties.Name="Preparaciones" ToolTipService.ToolTip="Preparaciones" IsEnabled="{x:Bind ViewModel.CanViewReferenceMaterials, Mode=OneWay}" Tag="preparations" />
+            <NavigationViewItem x:Name="ChemicalSuppliesItem" design:LimsIcon.NavigationIcon="Inventory" Content="Suministros químicos" Tag="chemical-supplies" AutomationProperties.Name="Suministros químicos" ToolTipService.ToolTip="Suministros químicos" Visibility="Collapsed" />
             <NavigationViewItem x:Name="AlertsItem" design:LimsIcon.NavigationIcon="Alerts" Content="Alertas" Tag="alerts" AutomationProperties.Name="Alertas" ToolTipService.ToolTip="Alertas y Notificaciones" Visibility="Collapsed" />
             <NavigationViewItemHeader x:Name="PlanningGroup" Style="{StaticResource ShellNavigationGroupStyle}" Visibility="Collapsed">
                 <ToggleButton x:Name="PlanningToggle" Style="{StaticResource ShellNavigationGroupToggleStyle}" IsChecked="True" Checked="OnNavigationGroupToggled" Unchecked="OnNavigationGroupToggled" AutomationProperties.Name="Planificación" AutomationProperties.AutomationId="NavigationPlanningGroup" AutomationProperties.HelpText="Mostrar u ocultar los módulos de Planificación">
@@ -161,6 +162,7 @@
             <TextBlock Grid.Row="1" x:Name="DeniedPanel" Text="Acceso denegado. No tiene permiso para consultar esta pantalla." Style="{StaticResource LimsBodyStyle}" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="PermissionsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="AlertsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
+            <ContentControl Grid.Row="1" x:Name="ChemicalSuppliesHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="HomePanel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
             <ContentControl
                 Grid.Row="1" x:Name="PreparationsHost"

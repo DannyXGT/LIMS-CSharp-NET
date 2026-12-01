@@ -60,12 +60,13 @@ public sealed partial class PostgresPlanningStore
     {
         var executionRows=plan.Executions.SelectMany(e=>e.SourceRows.Select(row=>(row,e))).ToDictionary(p=>p.row,p=>p.e);
         var summaryEpisodes=plan.Episodes.ToDictionary(e=>(e.Job,e.Source.InDate),e=>e.Id);
+        var episodesByJob=plan.Episodes.ToLookup(e=>e.Job,StringComparer.Ordinal);
         await using var writer=await c.BeginBinaryImportAsync("COPY planning.source_rows(batch_id,file,row_number,sheet,job,original_test,fields,wip,episode_id,execution_id) FROM STDIN (FORMAT BINARY)",ct).ConfigureAwait(false);
         foreach(var row in input.Rows)
         {
             executionRows.TryGetValue(row.Row,out var execution);if(!PlanningReconciler.IsTestSource(row.File))execution=null;
             Guid? episode=row.File=="Summary"?(summaryEpisodes.TryGetValue((row.Job,row.Wip!.InDate),out var id)?id:null):execution?.EpisodeId;
-            if(episode is null&&PlanningReconciler.IsTestSource(row.File)){var candidates=plan.Episodes.Where(e=>e.Job==row.Job).Take(2).ToArray();if(candidates.Length==1)episode=candidates[0].Id;}
+            if(episode is null&&PlanningReconciler.IsTestSource(row.File)){var candidates=episodesByJob[row.Job].Take(2).ToArray();if(candidates.Length==1)episode=candidates[0].Id;}
             await writer.StartRowAsync(ct).ConfigureAwait(false);
             await Write(writer,batch,NpgsqlDbType.Uuid,ct).ConfigureAwait(false);await Write(writer,row.File,NpgsqlDbType.Text,ct).ConfigureAwait(false);
             await Write(writer,row.Row,NpgsqlDbType.Integer,ct).ConfigureAwait(false);await Write(writer,row.Sheet,NpgsqlDbType.Text,ct).ConfigureAwait(false);
@@ -106,17 +107,25 @@ public sealed partial class PostgresPlanningStore
         await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while(await r.ReadAsync(ct).ConfigureAwait(false))audit.Add(new(r.GetGuid(0),"IncidentsReconciled",new{Kind=r.GetString(1),State=r.GetString(2)}));
     }
-    private static Task RefreshSummaryTray(NpgsqlConnection c,NpgsqlTransaction tx,Guid[] episodes,CancellationToken ct)=>Execute(c,tx,"""
+    private static async Task RefreshSummaryTray(NpgsqlConnection c,NpgsqlTransaction tx,Guid[] episodes,CancellationToken ct)
+    {
+        var assigned=await AssignedTestJobsSql(c,tx,ct).ConfigureAwait(false);
+        await Execute(c,tx,("""
+        WITH assigned_test_jobs AS MATERIALIZED (/*ASSIGNED*/)
         INSERT INTO planning.incidents(id,episode_id,kind,state,reason)
-        SELECT gen_random_uuid(),e.id,'SummaryWithoutReport','Pending','Summary disponible; sin pruebas vinculadas a Report List'
+        SELECT gen_random_uuid(),e.id,'SummaryWithoutReport','Pending','Sin pruebas asignadas'
         FROM planning.episodes e WHERE e.id=ANY(@episodes) AND EXISTS(
           SELECT 1 FROM planning.source_rows s WHERE s.episode_id=e.id AND s.file='Summary')
+          AND NOT EXISTS(SELECT 1 FROM assigned_test_jobs assigned WHERE assigned.job=e.job)
         ON CONFLICT(episode_id,kind,execution_id) DO UPDATE SET
           state=CASE WHEN planning.incidents.manual_resolved AND planning.incidents.state<>'Excluded' THEN 'Resolved' ELSE planning.incidents.state END,
           version=planning.incidents.version+1;
+        WITH assigned_test_jobs AS MATERIALIZED (/*ASSIGNED*/)
         UPDATE planning.incidents i SET state='Resolved',version=version+1
-        WHERE i.episode_id=ANY(@episodes) AND i.kind='SummaryWithoutReport' AND EXISTS(
-          SELECT 1 FROM planning.source_rows s WHERE s.episode_id=i.episode_id AND s.file='Report List' AND s.execution_id IS NOT NULL);
+        WHERE i.kind='SummaryWithoutReport' AND i.state<>'Resolved' AND EXISTS(
+          SELECT 1 FROM planning.episodes e WHERE e.id=i.episode_id
+          AND e.job IN (SELECT job FROM planning.episodes WHERE id=ANY(@episodes))
+          AND EXISTS(SELECT 1 FROM assigned_test_jobs assigned WHERE assigned.job=e.job));
         INSERT INTO planning.incidents(id,episode_id,kind,state,reason)
         SELECT gen_random_uuid(),e.id,'ReportWithoutSummary','Pending','Report List conservado; cobertura de Summary insuficiente'
         FROM planning.episodes e WHERE e.id=ANY(@episodes) AND NOT EXISTS(
@@ -125,5 +134,6 @@ public sealed partial class PostgresPlanningStore
         UPDATE planning.incidents i SET state='Resolved',version=version+1
         WHERE i.episode_id=ANY(@episodes) AND i.kind='ReportWithoutSummary' AND EXISTS(
           SELECT 1 FROM planning.source_rows s WHERE s.episode_id=i.episode_id AND s.file IN ('Summary','Side2','React Active'));
-        """,ct,("episodes",episodes));
+        """).Replace("/*ASSIGNED*/",assigned,StringComparison.Ordinal),ct,("episodes",episodes)).ConfigureAwait(false);
+    }
 }

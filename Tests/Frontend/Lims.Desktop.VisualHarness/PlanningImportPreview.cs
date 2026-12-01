@@ -21,9 +21,13 @@ public partial class App
         var scenario=data.TryGetProperty("scenario",out var value)?value.GetString():"empty";
         var transport=new ImportPreviewHttp();var api=new PlanningApiClient(transport);
         var _importPreview=new PlanningImportsView(api,_=>Task.CompletedTask,()=>[PlanningPermissions.Import,PlanningPermissions.Equivalences]);
-        _closeImportPreview=()=>{_importPreview.Dispose();transport.Dispose();};
-        _window!.Content=new Border{Padding=new(20),Background=PlanningUi.Brush("LimsBackgroundBrush"),Child=_importPreview,RequestedTheme=ElementTheme.Dark};
-        _window.AppWindow.Resize(new SizeInt32(data.TryGetProperty("width",out var w)?w.GetInt32():1366,data.TryGetProperty("height",out var h)?h.GetInt32():768));
+        await PreviewShellNavigationAsync(data);
+        var workspace=(Grid)_shell!.FindName("Workspace");
+        foreach(var child in workspace.Children.OfType<FrameworkElement>().Where(c=>Grid.GetRow(c)==1))child.Visibility=Visibility.Collapsed;
+        var host=new ContentControl{Content=_importPreview,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
+        Grid.SetRow(host,1);workspace.Children.Add(host);
+        _closeImportPreview=()=>{workspace.Children.Remove(host);_importPreview.Dispose();transport.Dispose();};
+        _window!.AppWindow.Resize(new SizeInt32(data.TryGetProperty("width",out var w)?w.GetInt32():1366,data.TryGetProperty("height",out var h)?h.GetInt32():768));
         await _importPreview.Load();await Task.Delay(200);
         if(transport.Requests!=0)throw new InvalidOperationException("Opening imports must not wait for the API, history or queues.");
         const BindingFlags fields=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -43,10 +47,14 @@ public partial class App
         {
             var preview=new PlanningImportPreview(Guid.NewGuid(),"Preview",1,new("First",new(2026,11,26)),[],[],[],[],DateTimeOffset.UtcNow,41,412,0,0);
             PlanningImportInspectionRow Row(string category,string job,string? test=null)=>new(category,job,null,test,null,null,"Express",null,null,null,null,null,null,"Datos ficticios para revisión visual",RelatedJobs:15);
-            var items=new[]{Row("Emergency","GUAT-DEMO-001","DIMENSIONAL"),Row("Emergency","GUAT-DEMO-002","BALL BURST"),Row("SummaryWithoutReport","GUAT-DEMO-003"),Row("MissingEquivalence","GUAT-DEMO-004, GUAT-DEMO-005","Label Review (CAN)"),Row("MissingEquivalence","GUAT-DEMO-006","Label Review (EU)")};
-            var inspection=new PlanningImportInspection(preview,items,412,4134,84,4546,2,0,0,41,412,"Sesión ficticia",null,[]);
-            _importReviewPreview=new(api,inspection,true,()=>Task.FromResult<PlanningImportInspection?>(inspection),_=>Task.FromResult(false),_=>Task.CompletedTask);
-            _importReviewPreview.Activate();await Task.Delay(300);
+            var items=Enumerable.Range(1,12).Select(i=>Row("Emergency",$"GUAT26026{i:D3}",i%2==0?"BALL BURST":"DIMENSIONAL"))
+                .Concat(Enumerable.Range(30,16).Select(i=>Row("SummaryWithoutReport",$"GUAT26026{i:D3}")))
+                .Concat([Row("MissingEquivalence","GUAT-DEMO-004, GUAT-DEMO-005","Label Review (CAN)"),Row("MissingEquivalence","GUAT-DEMO-006","Label Review (EU)")]).ToArray();
+            var inspection=new PlanningImportInspection(preview,items,412,4134,12,4546,2,0,0,41,412,"Sesión ficticia",null,[]);
+            _importReviewPreview=new(api,inspection,true,()=>Task.FromResult<PlanningImportInspection?>(inspection),_=>Task.FromResult(new PlanningCall<PlanningImportResult>(false,null,"Confirmación deshabilitada en esta vista ficticia.",0)),_=>Task.CompletedTask);
+            _importReviewPreview.Activate();
+            _importReviewPreview.AppWindow.Resize(new SizeInt32(Math.Min(1500,data.GetProperty("width").GetInt32()-40),Math.Min(900,data.GetProperty("height").GetInt32()-80)));
+            await Task.Delay(300);
             await CaptureImportReview("review-content.png");
             var overview=(ContentControl)typeof(PlanningImportReviewWindow).GetField("_overview",fields)!.GetValue(_importReviewPreview)!;
             var scroll=(ScrollViewer)overview.Content;scroll.ChangeView(null,scroll.ScrollableHeight,null,true);await Task.Delay(200);
@@ -56,12 +64,27 @@ public partial class App
         var buttons=VisualDescendants<Button>(_importPreview).Where(b=>AutomationProperties.GetName(b).StartsWith("Importar Side",StringComparison.Ordinal)).ToArray();
         var status=((TextBlock)typeof(PlanningImportsView).GetField("_status",fields)!.GetValue(_importPreview)!).Text;
         var selected=ImportSourceFields.Select(f=>typeof(PlanningImportsView).GetField(f,fields)!.GetValue(_importPreview)).ToArray();
+        var flow=(Grid)typeof(PlanningImportsView).GetField("_flowBody",fields)!.GetValue(_importPreview)!;
+        var viewport=(ScrollViewer)typeof(PlanningImportsView).GetField("_flowScroll",fields)!.GetValue(_importPreview)!;
+        var flowLeft=flow.TransformToVisual(viewport).TransformPoint(new()).X;
+        var controls=VisualDescendants<Button>(flow).Where(b=>AutomationProperties.GetName(b).StartsWith("Seleccionar archivo",StringComparison.Ordinal)||AutomationProperties.GetName(b).StartsWith("Importar Side",StringComparison.Ordinal)).ToArray();
+        var geometry=controls.Select(b=>new{Name=AutomationProperties.GetName(b),Left=b.TransformToVisual(viewport).TransformPoint(new()).X,Width=b.ActualWidth}).ToArray();
+        var reviewFits=true;
+        if(scenario=="review")
+        {
+            var reviewLayout=(Grid)_importReviewPreview!.Content;
+            var confirm=(Button)typeof(PlanningImportReviewWindow).GetField("_save",fields)!.GetValue(_importReviewPreview)!;
+            var point=confirm.TransformToVisual(reviewLayout).TransformPoint(new());
+            reviewFits=point.X>=0&&point.X+confirm.ActualWidth<=reviewLayout.ActualWidth&&point.Y>=0&&point.Y+confirm.ActualHeight<=reviewLayout.ActualHeight;
+        }
+        var fits=controls.Length==5&&flowLeft>=-1&&flowLeft<=2&&flow.ActualWidth<=viewport.ViewportWidth+1&&geometry.All(b=>b.Left>=-1&&b.Left+b.Width<=viewport.ViewportWidth+1);
         var passed=buttons.Length==2&&buttons.All(b=>b.IsEnabled==(scenario is "selected" or "timeout"))&&
-            (scenario!="timeout"||(selected.All(s=>s is string)&&status.Contains("No se confirmó",StringComparison.Ordinal)));
+            fits&&reviewFits&&(scenario!="timeout"||(selected.All(s=>s is string)&&status.Contains("No se confirmó",StringComparison.Ordinal)));
         File.WriteAllText(Path.Combine(_directory,"planning-import-"+scenario+".json"),JsonSerializer.Serialize(new
         {
             Boundary="Real native UI with synthetic files and HTTP failure; no server or database",Passed=passed,Scenario=scenario,
             transport.Requests,Status=status,SelectedFiles=selected,
+            HorizontalFit=fits,ReviewFits=reviewFits,FlowLeft=flowLeft,FlowWidth=flow.ActualWidth,ViewportWidth=viewport.ViewportWidth,RasterizationScale=_importPreview.XamlRoot.RasterizationScale,Geometry=geometry,
             Buttons=buttons.Select(b=>new{Name=AutomationProperties.GetName(b),b.IsEnabled,b.ActualWidth,b.ActualHeight})
         },ReportOptions));
         if(!passed)throw new InvalidOperationException("Import UI acceptance failed: "+scenario);

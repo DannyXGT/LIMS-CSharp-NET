@@ -1,4 +1,6 @@
 using System.Globalization;
+using Lims.Api.ChemicalSupplies;
+using Lims.Application.ChemicalSupplies;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -89,6 +91,7 @@ try
     builder.Services.AddScoped<IIntermediateRepository, IntermediateRepository>();
     builder.Services.AddScoped<IIntermediateService, IntermediateService>();
     builder.Services.AddScoped<ISolutionGroupRepository, SolutionGroupRepository>();
+    builder.Services.AddScoped<IChemicalSupplyService, ChemicalSupplyService>();
     builder.Services.AddScoped<SolutionGroupService>();
     builder.Services.AddLimsAlerts(builder.Configuration);
     var planningConnection = builder.Configuration.GetConnectionString("Planning");
@@ -197,6 +200,7 @@ try
     app.MapDashboardEndpoints();
     app.MapAlertEndpoints();
     app.MapReferenceMaterialEndpoints();
+    app.MapChemicalSupplyEndpoints();
     app.MapStockEndpoints();
     app.MapIntermediateEndpoints();
     app.MapSolutionGroupEndpoints();

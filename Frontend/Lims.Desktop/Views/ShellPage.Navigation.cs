@@ -45,7 +45,7 @@ public sealed partial class ShellPage
 
     internal bool IsWorkspaceRouteAllowed(string tag) => tag switch
     {
-        "home" or "standards" or "preparations" or "stock" or "intermediate" or "alerts" => SelectedWorkspace == "laboratory",
+        "home" or "standards" or "preparations" or "stock" or "intermediate" or "alerts" or "chemical-supplies" => SelectedWorkspace == "laboratory",
         "planning" or "planning-section" => SelectedWorkspace == "planning",
         "permissions" => SelectedWorkspace == "administration",
         _ => false
@@ -118,12 +118,13 @@ public sealed partial class ShellPage
             .Where(item => item.Tag is "planning" or "planning-section").ToArray();
         var supplies = SelectedWorkspace == "laboratory";
         var administration = SelectedWorkspace == "administration" && ViewModel.IsAdministrator;
-        var suppliesAvailable = ViewModel.CanViewReferenceMaterials || ViewModel.CanViewPreparations || (ViewModel.CanViewAlerts && _alerts is not null);
+        var suppliesAvailable = ViewModel.CanViewReferenceMaterials || ViewModel.CanViewPreparations || ViewModel.CanViewChemicalSupplies || (ViewModel.CanViewAlerts && _alerts is not null);
         var suppliesOpen = !expanded || SuppliesToggle.IsChecked == true;
         var planningOpen = !expanded || PlanningToggle.IsChecked == true;
         var administrationOpen = !expanded || AdministrationToggle.IsChecked == true;
         HomeItem.Visibility = supplies ? Visibility.Visible : Visibility.Collapsed;
         StandardsItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewReferenceMaterials ? Visibility.Visible : Visibility.Collapsed;
+        ChemicalSuppliesItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewChemicalSupplies ? Visibility.Visible : Visibility.Collapsed;
         PreparationsItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewPreparations ? Visibility.Visible : Visibility.Collapsed;
         AlertsItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewAlerts && _alerts is not null ? Visibility.Visible : Visibility.Collapsed;
         PermissionsItem.Visibility = administration && administrationOpen ? Visibility.Visible : Visibility.Collapsed;

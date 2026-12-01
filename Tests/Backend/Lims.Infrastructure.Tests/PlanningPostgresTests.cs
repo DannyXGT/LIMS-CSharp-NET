@@ -285,7 +285,7 @@ public sealed partial class PlanningPostgresTests
         Assert.Equal(row.EpisodeId,enriched.EpisodeId);Assert.Equal(row.ExecutionId,enriched.ExecutionId);Assert.NotNull(enriched.InDate);Assert.Equal("Registered",enriched.JobState);
     }
     [PlanningDatabaseFact]
-    public async Task SummaryTrayRequiresExplicitManualResolutionAndPreservesItAcrossPartialLoads()
+    public async Task SummaryTrayResolvesOnManualAssignmentAndPreservesItAcrossPartialLoads()
     {
         await using var db=await TestDatabase.Create();var store=db.Store;
         var preview=await store.PreviewAsync(Input(Summary()),1,default);await store.ConfirmAsync(preview.Id,1,default);
@@ -294,8 +294,7 @@ public sealed partial class PlanningPostgresTests
         await Assert.ThrowsAsync<PlanningValidationException>(()=>store.DecideIncidentAsync(incident.Id,new(incident.Version,"Resolved","Sin pruebas"),1,default));
         await store.DecideIncidentAsync(incident.Id,new(incident.Version,"Held","Revisión autorizada"),1,default);
         await store.AddManualTestAsync(row.EpisodeId,new(dossier.Version,"AZO","AZO","Químico","Prueba verificada"),1,default);
-        dossier=(await store.DossierAsync(row.EpisodeId,default))!;incident=Assert.Single(dossier.Incidents,i=>i.Kind=="SummaryWithoutReport");Assert.Equal("Held",incident.State);
-        await store.DecideIncidentAsync(incident.Id,new(incident.Version,"Resolved","Pruebas completas verificadas por operador"),1,default);
+        dossier=(await store.DossierAsync(row.EpisodeId,default))!;incident=Assert.Single(dossier.Incidents,i=>i.Kind=="SummaryWithoutReport");Assert.Equal("Resolved",incident.State);
         preview=await store.PreviewAsync(Input(Summary(due:22)),1,default);await store.ConfirmAsync(preview.Id,1,default);
         dossier=(await store.DossierAsync(row.EpisodeId,default))!;Assert.Equal("Resolved",Assert.Single(dossier.Incidents,i=>i.Kind=="SummaryWithoutReport").State);
         Assert.DoesNotContain(await store.ReviewsAsync(default),r=>r.Category=="SummaryWithoutReport");
@@ -326,8 +325,7 @@ public sealed partial class PlanningPostgresTests
         Assert.Equal(source.Wip!.Vendor,dossier.Wip.Vendor);
         await store.AddManualTestAsync(episodeId,new(dossier.Version,actual.Test!,"DIMENSIONAL","Physical","CI local: clasificación real restaurada; decisión manual de prueba"),1,default);
         dossier=(await store.DossierAsync(episodeId,default))!;var manual=Assert.Single(dossier.Tests).ExecutionId;
-        var pending=Assert.Single(dossier.Incidents,i=>i.Kind=="SummaryWithoutReport");Assert.Equal("Pending",pending.State);
-        await store.DecideIncidentAsync(pending.Id,new(pending.Version,"Resolved","CI local: confirmación explícita de asignación manual"),1,default);
+        Assert.Equal("Resolved",Assert.Single(dossier.Incidents,i=>i.Kind=="SummaryWithoutReport").State);
         var complete=input with{Rows=[source,..actualTests],Fingerprint=PlanningImportReader.Hash(System.Text.Encoding.UTF8.GetBytes("real-rows-ci-both"))};
         preview=await store.PreviewAsync(complete,1,default);Assert.Equal(1,preview.LinkedManualTests);Assert.Equal(23,preview.NewTests);await store.ConfirmAsync(preview.Id,1,default);
         dossier=(await store.DossierAsync(episodeId,default))!;Assert.Equal(24,dossier.Tests.Count);Assert.Contains(dossier.Tests,t=>t.ExecutionId==manual&&t.Origin=="Manual");
@@ -369,7 +367,6 @@ public sealed partial class PlanningPostgresTests
         await Assert.ThrowsAsync<PlanningConflictException>(()=>store.AddManualTestAsync(dossier.EpisodeId,new(dossier.Version,original,"DIMENSIONAL","Physical","Validación de catálogo obsoleto",mapping.Version+1),1,default));
         Assert.Empty((await store.DossierAsync(dossier.EpisodeId,default))!.Tests);
         await store.AddManualTestAsync(dossier.EpisodeId,new(dossier.Version,original,"DIMENSIONAL","Physical","Asignación manual de validación local, no declaración oficial de TIPS",mapping.Version),1,default);
-        await store.DecideIncidentAsync(row.IncidentId!.Value,new(row.Version,"Resolved","Completado y verificado en la base CI local"),1,default);
         Assert.Empty((await store.ReviewWorkspaceAsync(query,default)).Items);
         var resolved=Assert.Single((await store.ReviewWorkspaceAsync(query with{Situation="Resolved"},default)).Items);
         var export=System.Text.Encoding.UTF8.GetString(await store.ExportReviewsAsync(query with{Situation="Resolved"},default));Assert.Contains(solo,export);Assert.Contains("Resuelto",export);
@@ -377,10 +374,10 @@ public sealed partial class PlanningPostgresTests
         Assert.Empty((await store.ReviewWorkspaceAsync(query,default)).Items);Assert.Single((await store.DossierAsync(dossier.EpisodeId,default))!.Tests);
         resolved=Assert.Single((await store.ReviewWorkspaceAsync(query with{Situation="Resolved"},default)).Items);
         await Assert.ThrowsAsync<PlanningConflictException>(()=>store.DecideIncidentAsync(resolved.IncidentId!.Value,new(resolved.Version-1,"Pending","Intento concurrente"),1,default));
-        await store.DecideIncidentAsync(resolved.IncidentId!.Value,new(resolved.Version,"Pending","Reapertura explícita auditada"),1,default);
-        Assert.Single((await store.ReviewWorkspaceAsync(query,default)).Items);
+        await Assert.ThrowsAsync<PlanningValidationException>(()=>store.DecideIncidentAsync(resolved.IncidentId!.Value,new(resolved.Version,"Pending","Intento de reapertura con pruebas asignadas"),1,default));
+        Assert.Empty((await store.ReviewWorkspaceAsync(query,default)).Items);
         Assert.True((await store.ConfirmAsync(second.Id,1,default)).AlreadyApplied);
-        Assert.Contains((await store.DossierAsync(dossier.EpisodeId,default))!.History,h=>h.Action=="IncidentDecision"&&h.Details.Contains("Resolved",StringComparison.Ordinal));
+        Assert.Contains((await store.DossierAsync(dossier.EpisodeId,default))!.History,h=>h.Action=="ManualTestAdded");
     }
     [RealPlanningDatabaseFact]
     public async Task ActualFileInspectionAndBatchScopesPreserveResolvedManualCasesAndExportBeyondPage()

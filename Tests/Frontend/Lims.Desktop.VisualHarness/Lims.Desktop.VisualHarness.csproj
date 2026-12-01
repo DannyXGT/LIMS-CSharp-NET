@@ -80,4 +80,7 @@
     <Compile Include="../../../Frontend/Lims.Desktop/Validation/ReferenceMaterialInput.cs;../../../Frontend/Lims.Desktop/Presentation/ReferenceMaterialErrors.cs;../../../Frontend/Lims.Desktop/Presentation/ReferenceMaterialVisuals.cs" Link="Presentation/%(Filename)%(Extension)" />
     <Content Include="../../../Frontend/Lims.Desktop/Assets/**/*" Link="Assets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Frontend/Lims.Desktop/Views/ChemicalSuppliesPage.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSuppliesLayout.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyPresentation.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyDetailDialog.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyHistoryView.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyEditor.cs;../../../Frontend/Lims.Desktop/Http/IChemicalSuppliesApiClient.cs" Link="ChemicalSupplies/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

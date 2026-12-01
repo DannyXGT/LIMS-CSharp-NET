@@ -19,7 +19,7 @@ public sealed partial class PlanningImportsView
     private readonly TextBlock _differenceCount=PlanningUi.Text("",12,true);
     private readonly TextBox _differenceSearch=PlanningUi.Field("Filtrar por JOB o campo",max:200);
     private readonly ComboBox _differenceAction=new(){ItemsSource=new[]{"Todos los cambios","JOBs nuevos","Pruebas nuevas","JOBs actualizados","Cambios WIP","Casos de revisión del lote"},SelectedIndex=0,MinWidth=180};
-    private IReadOnlyList<DifferenceRow> _differences=[];
+    private List<DifferenceRow> _differences=[];
     private string _metricKind="All";
     private HashSet<Guid?> _newEpisodes=[];
     private static DataTemplate TableTemplate((string Property,int Width)[] columns)

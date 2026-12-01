@@ -28,12 +28,15 @@ public sealed partial class PostgresPlanningStore
         var reportOnly=reports.Except(summaries,StringComparer.Ordinal).ToArray();
         foreach(var stored in await Episodes(c,tx,reportOnly,ct).ConfigureAwait(false))
             episodes.TryAdd(stored.Id,new(stored.Id,stored.Job,stored.Wip,false,0,stored.Official,false));
+        var assignedJobs=await AssignedTestJobs(c,tx,episodes.Values.Select(e=>e.Job).Distinct(StringComparer.Ordinal).ToArray(),ct).ConfigureAwait(false);
+        assignedJobs.UnionWith(plan.Executions.Select(x=>x.Job));
+        var missingTestJobs=new HashSet<string>(StringComparer.Ordinal);
         static bool Emergency(string? service)=>service is not null&&EmergencyServices.Any(s=>service.Contains(s,StringComparison.OrdinalIgnoreCase));
         PlanningImportInspectionRow Row(string category,ProposedEpisode e,string? original,string? eq,string? lab,string explanation,int source=0,int jobs=1,bool no=false)=>
             new(category,e.Job,e.Id,original,eq,lab,e.Source.Service,e.Source.InDate,e.Source.DueDate,e.Source.Buyer,e.Source.Vendor,e.Source.Usd,e.Official?.SampleStatus??e.Official?.JobStatus,explanation,source,jobs,no);
         foreach(var e in episodes.Values)
         {
-            if(e.HasSummary&&!reports.Contains(e.Job))items.Add(Row("SummaryWithoutReport",e,null,null,null,"Ausente del Report List seleccionado. Su cobertura temporal no puede verificarse: no contiene fechas."));
+            if(e.HasSummary&&!reports.Contains(e.Job)&&!assignedJobs.Contains(e.Job)&&missingTestJobs.Add(e.Job))items.Add(Row("SummaryWithoutReport",e,null,null,null,"Sin pruebas asignadas"));
             if(!summaries.Contains(e.Job))items.Add(Row("ReportWithoutSummary",e,null,null,null,"No aparece en este Summary. Cobertura no verificable sin fechas de Report List; conservar y revisar, sin asumir pérdida."));
             var missingBuyer=string.IsNullOrWhiteSpace(e.Source.Buyer);var missingVendor=string.IsNullOrWhiteSpace(e.Source.Vendor);
             if(missingBuyer||missingVendor)items.Add(Row("MissingParty",e,null,null,null,missingBuyer&&missingVendor?"Faltan Buyer y Vendor":missingBuyer?"Falta Buyer":"Falta Vendor"));

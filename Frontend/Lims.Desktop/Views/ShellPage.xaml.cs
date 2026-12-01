@@ -13,6 +13,7 @@ public sealed partial class ShellPage : Page
     private readonly PermissionsPage? _permissionsPage;
     private readonly DashboardPage? _dashboard;
     private readonly AlertsWorkspace? _alerts;
+    private readonly ChemicalSuppliesPage? _chemicalSupplies;
     private readonly object _moduleHeader;
     private readonly Lims.Desktop.Http.IReferenceMaterialsApiClient? _dashboardReferences;
     private readonly StockPage _stockPage;
@@ -26,13 +27,14 @@ public sealed partial class ShellPage : Page
     internal DashboardRoute? LastDashboardRoute { get; private set; }
     internal string DashboardRouteStage { get; private set; } = string.Empty;
 
-    public ShellPage(ShellViewModel viewModel, ReferenceMaterialsPage referenceMaterialsPage, StockPage stockPage, IntermediatePage intermediatePage, PermissionsPage? permissionsPage = null, DashboardPage? dashboard = null, Lims.Desktop.Http.IReferenceMaterialsApiClient? dashboardReferences = null, SolutionGroupWorkspace? solutionGroups = null, AlertsWorkspace? alerts = null)
+    public ShellPage(ShellViewModel viewModel, ReferenceMaterialsPage referenceMaterialsPage, StockPage stockPage, IntermediatePage intermediatePage, PermissionsPage? permissionsPage = null, DashboardPage? dashboard = null, Lims.Desktop.Http.IReferenceMaterialsApiClient? dashboardReferences = null, SolutionGroupWorkspace? solutionGroups = null, AlertsWorkspace? alerts = null, ChemicalSuppliesPage? chemicalSupplies = null)
     {
         ViewModel = viewModel;
         _referenceMaterialsPage = referenceMaterialsPage;
         _permissionsPage = permissionsPage;
         _dashboard = dashboard; _dashboardReferences = dashboardReferences; _stockPage = stockPage; _intermediatePage = intermediatePage;
         _alerts = alerts;
+        _chemicalSupplies = chemicalSupplies;
         _preparationsPage = new PreparationsPage(stockPage, intermediatePage, solutionGroups?.Curve, solutionGroups?.Aqs);
         InitializeComponent();
         _navigationReady = true;
@@ -46,6 +48,7 @@ public sealed partial class ShellPage : Page
         PermissionsHost.Content = permissionsPage;
         HomePanel.Content = dashboard;
         AlertsHost.Content = alerts?.Page;
+        ChemicalSuppliesHost.Content = chemicalSupplies;
         if (alerts is not null) alerts.NavigateRequested += async (_, id) => await NavigateAlertsAsync(id);
         if (dashboard is not null) dashboard.Navigate += async (_, route) => await NavigateDashboardAsync(route);
         MainNavigation.SelectedItem = HomeItem;
@@ -111,6 +114,11 @@ public sealed partial class ShellPage : Page
         PreparationsNewButton.Visibility = Visibility.Collapsed;
         switch (tag)
         {
+            case "chemical-supplies":
+                if (!ViewModel.CanViewChemicalSupplies || _chemicalSupplies is null) { Show(DeniedPanel, "Acceso denegado", "Suministros químicos"); break; }
+                Show(ChemicalSuppliesHost, "Suministros químicos", "Suministros");
+                await _chemicalSupplies.LoadAsync();
+                break;
             case "alerts":
                 if (!ViewModel.CanViewAlerts || _alerts is null) { Show(DeniedPanel, "Acceso denegado", "Alertas"); break; }
                 Show(AlertsHost, "Alertas y Notificaciones", "Centro de control"); await _alerts.Page.LoadAsync(); break;
@@ -152,6 +160,7 @@ public sealed partial class ShellPage : Page
         PreparationsHost.Visibility = Visibility.Collapsed;
         PermissionsHost.Visibility = Visibility.Collapsed;
         AlertsHost.Visibility = Visibility.Collapsed;
+        ChemicalSuppliesHost.Visibility = Visibility.Collapsed;
         DeniedPanel.Visibility = Visibility.Collapsed;
     }
 
@@ -173,11 +182,12 @@ public sealed partial class ShellPage : Page
         PreparationsItem.IsEnabled = ViewModel.CanViewPreparations;
         if (!ViewModel.IsAdministrator) _permissionsPage?.ViewModel.RevokeAccess();
         UpdateNavigationGroups(MainNavigation.IsPaneOpen);
+        _chemicalSupplies?.RefreshAccess(verified && ViewModel.CanViewChemicalSupplies);
         _preparationsPage.RefreshAccess(ViewModel.CanViewStock, ViewModel.CanViewIntermediate, ViewModel.CanViewCurve, ViewModel.CanViewAqs);
         _referenceMaterialsPage.ViewModel.RefreshPermissions();
         StandardsNewButton.IsEnabled = _referenceMaterialsPage.ViewModel.CanCreate;
         var tag = (MainNavigation.SelectedItem as NavigationViewItem)?.Tag as string;
-        if (tag == "standards" && !ViewModel.CanViewReferenceMaterials || tag == "preparations" && !ViewModel.CanViewPreparations || tag == "permissions" && !ViewModel.IsAdministrator || tag == "alerts" && !ViewModel.CanViewAlerts)
+        if (tag == "standards" && !ViewModel.CanViewReferenceMaterials || tag == "preparations" && !ViewModel.CanViewPreparations || tag == "permissions" && !ViewModel.IsAdministrator || tag == "alerts" && !ViewModel.CanViewAlerts || tag == "chemical-supplies" && !ViewModel.CanViewChemicalSupplies)
         { HideAllSections(); StandardsNewButton.Visibility = Visibility.Collapsed; PreparationsNewButton.Visibility = Visibility.Collapsed; Show(DeniedPanel, "Acceso denegado", "Sus permisos han cambiado."); }
     }
 

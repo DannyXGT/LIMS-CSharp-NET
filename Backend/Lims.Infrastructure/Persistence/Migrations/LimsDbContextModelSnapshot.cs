@@ -588,6 +588,26 @@ namespace Lims.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
+                            Code = "chemical_supplies.view"
+                        },
+                        new
+                        {
+                            Code = "chemical_supplies.create"
+                        },
+                        new
+                        {
+                            Code = "chemical_supplies.edit"
+                        },
+                        new
+                        {
+                            Code = "chemical_supplies.delete"
+                        },
+                        new
+                        {
+                            Code = "chemical_supplies.replace"
+                        },
+                        new
+                        {
                             Code = "reference_materials.view"
                         },
                         new
@@ -2090,6 +2110,82 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Lims.Infrastructure.Persistence.ChemicalSupplyAuditRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1200)
+                        .HasColumnType("character varying(1200)");
+
+                    b.Property<Guid>("SupplyId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("SupplyId", "At");
+
+                    b.ToTable("chemical_supply_history", (string)null);
+                });
+
+            modelBuilder.Entity("Lims.Infrastructure.Persistence.ChemicalSupplyRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ReplacedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplacedById");
+
+                    b.HasIndex("IsDeleted", "CreatedAt");
+
+                    b.ToTable("chemical_supplies", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_chemical_supplies_quantity", "\"ReceivedQuantity\" > 0 AND \"AvailableQuantity\" >= 0 AND \"AvailableQuantity\" <= \"ReceivedQuantity\"");
+
+                            t.HasCheckConstraint("ck_chemical_supplies_replacement", "\"ReplacedById\" IS NULL OR (\"ReplacedById\" <> \"Id\" AND \"Status\" = 'Descartado')");
+
+                            t.HasCheckConstraint("ck_chemical_supplies_status", "\"Status\" IN ('Disponible','Cuarentena','Agotado','Vencido','Descartado') AND (\"Status\" <> 'Agotado' OR \"AvailableQuantity\" = 0)");
+                        });
+                });
+
             modelBuilder.Entity("Lims.Domain.Alerts.AlertHistory", b =>
                 {
                     b.HasOne("Lims.Domain.Alerts.MaterialAlert", null)
@@ -2439,6 +2535,152 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Solvent");
+                });
+
+            modelBuilder.Entity("Lims.Infrastructure.Persistence.ChemicalSupplyAuditRow", b =>
+                {
+                    b.HasOne("Lims.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lims.Infrastructure.Persistence.ChemicalSupplyRow", null)
+                        .WithMany()
+                        .HasForeignKey("SupplyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Lims.Infrastructure.Persistence.ChemicalSupplyRow", b =>
+                {
+                    b.HasOne("Lims.Infrastructure.Persistence.ChemicalSupplyRow", null)
+                        .WithMany()
+                        .HasForeignKey("ReplacedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsOne("Lims.Contracts.ChemicalSupplies.ChemicalSupplyData", "Data", b1 =>
+                        {
+                            b1.Property<Guid>("ChemicalSupplyRowId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly?>("AfterOpeningExpiryDate")
+                                .HasColumnType("date")
+                                .HasColumnName("AfterOpeningExpiryDate");
+
+                            b1.Property<decimal>("AvailableQuantity")
+                                .HasPrecision(18, 6)
+                                .HasColumnType("numeric(18,6)")
+                                .HasColumnName("AvailableQuantity");
+
+                            b1.Property<string>("CasNumber")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("CasNumber");
+
+                            b1.Property<string>("Concentration")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("Concentration");
+
+                            b1.Property<string>("LotNumber")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("LotNumber");
+
+                            b1.Property<string>("Manufacturer")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Manufacturer");
+
+                            b1.Property<DateOnly?>("ManufacturerExpiryDate")
+                                .HasColumnType("date")
+                                .HasColumnName("ManufacturerExpiryDate");
+
+                            b1.Property<string>("MethodName")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("MethodName");
+
+                            b1.Property<string>("Notes")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)")
+                                .HasColumnName("Notes");
+
+                            b1.Property<DateOnly?>("OpenedDate")
+                                .HasColumnType("date")
+                                .HasColumnName("OpenedDate");
+
+                            b1.Property<string>("ProductCode")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("ProductCode");
+
+                            b1.Property<string>("PurityGrade")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("PurityGrade");
+
+                            b1.Property<string>("ReagentName")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("ReagentName");
+
+                            b1.Property<DateOnly>("ReceivedDate")
+                                .HasColumnType("date")
+                                .HasColumnName("ReceivedDate");
+
+                            b1.Property<decimal>("ReceivedQuantity")
+                                .HasPrecision(18, 6)
+                                .HasColumnType("numeric(18,6)")
+                                .HasColumnName("ReceivedQuantity");
+
+                            b1.Property<string>("Responsible")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("Responsible");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("Status");
+
+                            b1.Property<string>("StorageConditions")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("StorageConditions");
+
+                            b1.Property<string>("StorageLocation")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("StorageLocation");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)")
+                                .HasColumnName("Unit");
+
+                            b1.HasKey("ChemicalSupplyRowId");
+
+                            b1.HasIndex("LotNumber");
+
+                            b1.HasIndex("ReagentName");
+
+                            b1.ToTable("chemical_supplies");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ChemicalSupplyRowId");
+                        });
+
+                    b.Navigation("Data")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Lims.Domain.Identity.User", b =>

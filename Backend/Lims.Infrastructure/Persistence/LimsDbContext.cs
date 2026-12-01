@@ -47,6 +47,7 @@ public sealed class LimsDbContext(DbContextOptions<LimsDbContext> options) : DbC
         StockSolventModel.Configure(modelBuilder);
         CommercialMaterialModel.Configure(modelBuilder);
         AlertModel.Configure(modelBuilder);
+        ChemicalSupplyModel.Configure(modelBuilder);
     }
 
     private static void ConfigureLegacyIdentity(ModelBuilder modelBuilder)

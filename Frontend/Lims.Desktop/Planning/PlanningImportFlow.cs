@@ -14,20 +14,21 @@ public sealed partial class PlanningImportsView
     private int _step;
     private bool _updatingFlow;
     private readonly Grid _flowBody=new(){RowSpacing=8};
-    private readonly ScrollViewer _flowScroll=new(){VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxHeight=650};
+    private readonly ScrollViewer _flowScroll=new(){VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollMode=ScrollMode.Disabled,HorizontalContentAlignment=HorizontalAlignment.Stretch,MaxHeight=650};
     private readonly Grid _steps=new(){ColumnSpacing=12};
-    private readonly ComboBox _window=new(){Header="Corte operativo",ItemsSource=new[]{"Primera carga","Mediodía · 12:00","Última carga · 17:50"},SelectedIndex=0,MinWidth=200};
-    private readonly CalendarDatePicker _day=new(){Header="Día operativo",Date=DateTimeOffset.Now,DateFormat="{year.full}-{month.integer(2)}-{day.integer(2)}",MinWidth=170};
-    private readonly CalendarDatePicker _targetInDate=new(){Header="Ingreso de pruebas · vacío: más reciente",DateFormat="{year.full}-{month.integer(2)}-{day.integer(2)}",MinWidth=250};
-    private readonly TextBlock _summaryName=PlanningUi.Text("Selecciona el archivo Summary XLSX",13);
-    private readonly TextBlock _reportName=PlanningUi.Text("Selecciona el archivo Report List XLSX",13);
-    private readonly TextBlock _summaryCoverage=PlanningUi.Text("Pendiente de selección",12,true);
-    private readonly TextBlock _reportCoverage=PlanningUi.Text("Pendiente de selección",12,true);
-    private readonly TextBlock _side2Name=PlanningUi.Text("Sin archivo seleccionado",13);
-    private readonly TextBlock _side2Coverage=PlanningUi.Text("Pendiente de selección",12,true);
+    private readonly ComboBox _window=new(){Header="Corte",ItemsSource=new[]{"Primera carga","Mediodía · 12:00","Última carga · 17:50"},SelectedIndex=0,MinWidth=190};
+    private readonly CalendarDatePicker _day=new(){Header="Día",Date=DateTimeOffset.Now,DateFormat="{year.full}-{month.integer(2)}-{day.integer(2)}",MinWidth=170};
+    private readonly CalendarDatePicker _targetInDate=new(){Header="Ingreso",DateFormat="{year.full}-{month.integer(2)}-{day.integer(2)}",MinWidth=170};
+    private readonly TextBlock _summaryName=PlanningUi.Text("Sin archivo",13,true);
+    private readonly TextBlock _reportName=PlanningUi.Text("Sin archivo",13,true);
+    private readonly TextBlock _summaryCoverage=PlanningUi.Text("",12,true);
+    private readonly TextBlock _reportCoverage=PlanningUi.Text("",12,true);
+    private readonly TextBlock _side2Name=PlanningUi.Text("Sin archivo",13,true);
+    private readonly TextBlock _side2Coverage=PlanningUi.Text("",12,true);
     private Button _importSide2=null!;
     private readonly ListView _fileIssues=new(){MaxHeight=85,SelectionMode=ListViewSelectionMode.None};
     private readonly TextBlock _validationSummary=PlanningUi.Text("",12,true);
+    private readonly Expander _validationPanel=new(){Header="Validación",Visibility=Visibility.Collapsed,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
     private Button _validate=null!,_toConfirmation=null!;
     private void BuildFlow()
     {
@@ -37,53 +38,57 @@ public sealed partial class PlanningImportsView
         _steps.Visibility=Visibility.Collapsed;
         _validate=PlanningUi.Button("Importar Side 1",async()=>{_importingSide2=false;await Preview();},true,()=>!_busy&&_summary is not null&&_report is not null);
         LimsAction.SetIcon(_validate,LimsIconKind.Import);AutomationProperties.SetName(_validate,"Importar Side 1");
-        _toConfirmation=Action("Revisa antes de agregar",LimsIconKind.ChevronRight,ReviewBeforeImport);
+        _toConfirmation=Action("Revisar lote",LimsIconKind.ChevronRight,ReviewBeforeImport,true);
         _confirm=PlanningUi.Button("Confirmar lote revisado",Confirm,true,()=>!_busy&&_step==3&&_preview is{Status:"Preview"} p&&!p.Issues.Any(i=>i.Blocking));
         AutomationProperties.SetName(_confirm,"Confirmar lote revisado");LimsAction.SetIcon(_confirm,LimsIconKind.Save);
         var clear=Action("Limpiar",LimsIconKind.Cancel,()=>{BeginImport();return Task.CompletedTask;});
-        var side1=PlanningUi.Stack(PlanningUi.Text("Side 1",20),PlanningUi.Text("Selecciona Report List y Summary. Revisa nuevos JOBs, emergencias y equivalencias antes de agregar.",13,true),
-            FileCard("Report List · obligatorio",_reportName,_reportCoverage,()=>Pick(false)),FileCard("Summary · obligatorio",_summaryName,_summaryCoverage,()=>Pick(true)));
+        var side1=PlanningUi.Stack(PlanningUi.Text("Side 1",18),
+            FileCard("Report List",_reportName,_reportCoverage,()=>Pick(false)),FileCard("Summary",_summaryName,_summaryCoverage,()=>Pick(true)));side1.Spacing=8;
         var formActions=PlanningUi.Row(clear,_validate,_toConfirmation,_confirm);formActions.HorizontalAlignment=HorizontalAlignment.Right;
         var options=PlanningUi.Row(_window,_day,_targetInDate);options.Spacing=10;
-        side1.Children.Add(new ScrollViewer{Content=options,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled});
-        side1.Children.Add(ResponsiveSplit(PlanningUi.Text("La revisión se abrirá antes de guardar.",12,true),formActions));
-        PlanningUi.Place(_flowBody,Surface(side1),0);
+        side1.Children.Add(formActions);
+        var side1Surface=Surface(side1);
         _importSide2=PlanningUi.Button("Importar Side 2",async()=>{_importingSide2=true;await Preview();},true,()=>!_busy&&_supplement is not null);
         LimsAction.SetIcon(_importSide2,LimsIconKind.Import);AutomationProperties.SetName(_importSide2,"Importar Side 2");
         _importSide2.HorizontalAlignment=HorizontalAlignment.Right;
-        var side2=PlanningUi.Stack(PlanningUi.Text("Side 2",20),PlanningUi.Text("Importa el archivo de planificación con fecha, JOB, prueba y laboratorio.",13,true),
-            FileCard("Archivo de planificación · obligatorio",_side2Name,_side2Coverage,PickSupplement),_importSide2);
-        PlanningUi.Place(_flowBody,Surface(side2),1);
-        var validation=PlanningUi.Stack(_validationSummary,_fileIssues);validation.Spacing=2;PlanningUi.Place(_flowBody,validation,4);
+        var side2=PlanningUi.Stack(PlanningUi.Text("Side 2",18),
+            FileCard("Planificación",_side2Name,_side2Coverage,PickSupplement),_importSide2);side2.Spacing=8;
+        var side2Surface=Surface(side2);
+        var sources=new Grid{ColumnSpacing=12,RowSpacing=12};sources.ColumnDefinitions.Add(new());sources.ColumnDefinitions.Add(new());sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.Children.Add(side1Surface);sources.Children.Add(side2Surface);
+        sources.SizeChanged+=(_,e)=>{var stacked=e.NewSize.Width<1050;Grid.SetColumnSpan(side1Surface,stacked?2:1);Grid.SetColumn(side2Surface,stacked?0:1);Grid.SetRow(side2Surface,stacked?1:0);Grid.SetColumnSpan(side2Surface,stacked?2:1);};
+        PlanningUi.Place(_flowBody,sources,0);
+        var settings=new Expander{Header="Corte y fechas",HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch,Content=new ScrollViewer{Content=options,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        ToolTipService.SetToolTip(_targetInDate,"Vacío: ingreso más reciente");PlanningUi.Place(_flowBody,settings,2);
+        var validation=PlanningUi.Stack(_validationSummary,_fileIssues);validation.Spacing=2;_validationPanel.Content=validation;PlanningUi.Place(_flowBody,_validationPanel,4);
         _fileIssues.ItemTemplate=TableTemplate([("File",95),("Code",180),("Message",740)]);
-        _flowScroll.Content=_flowBody;_flow.Content=_flowScroll;_flowBody.Margin=new(0,0,0,4);_flowBody.MaxWidth=1080;SetStep(0);
+        _flowScroll.Content=_flowBody;_flow.Content=_flowScroll;_flowBody.Margin=new(0,0,0,4);_flowBody.HorizontalAlignment=HorizontalAlignment.Stretch;SetStep(0);
         _window.SelectionChanged+=(_,_)=>InvalidateCut();_day.DateChanged+=(_,_)=>InvalidateCut();
         _targetInDate.DateChanged+=(_,_)=>InvalidateCut();
     }
     private static Border FileCard(string label,TextBlock filename,TextBlock coverage,Func<Task> pick)
     {
         filename.MaxLines=1;filename.TextTrimming=TextTrimming.CharacterEllipsis;
-        var button=Action("Seleccionar archivo",LimsIconKind.Import,pick);AutomationProperties.SetName(button,"Seleccionar archivo "+label.Split('·')[0].Trim());var title=PlanningUi.Text(label,14);title.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
-        var stack=PlanningUi.Stack(title,filename,coverage);stack.Spacing=2;button.VerticalAlignment=VerticalAlignment.Center;
-        return Surface(Split(stack,button),new Thickness(12,8,12,8));
+        var button=Action("Seleccionar",LimsIconKind.Import,pick);AutomationProperties.SetName(button,"Seleccionar archivo "+label);var title=PlanningUi.Text(label,14);title.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
+        var row=new Grid{ColumnSpacing=12,MinHeight=38};foreach(var width in new[]{new GridLength(115),new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto})row.ColumnDefinitions.Add(new(){Width=width});
+        var elements=new FrameworkElement[]{title,filename,coverage,button};for(var i=0;i<elements.Length;i++){elements[i].VerticalAlignment=VerticalAlignment.Center;Grid.SetColumn(elements[i],i);row.Children.Add(elements[i]);}
+        return Surface(row,new Thickness(10,6,10,6));
     }
     private void InvalidateCut()
     {if(_updatingFlow||_busy||_preview?.Status!="Preview")return;InvalidatePreview();Message("El corte cambió. Vuelve a validar los archivos antes de confirmar.");}
     private void InvalidatePreview()
     {
         _preview=null;SetStep(0);_differencePanel.Visibility=Visibility.Collapsed;_changes.ItemsSource=null;
-        _flow.Header="Nueva importación";_fileIssues.ItemsSource=null;_validationSummary.Text="";Message("");
+        _flow.Header="Archivos";_fileIssues.ItemsSource=null;_validationSummary.Text="";_validationPanel.Visibility=Visibility.Collapsed;Message("");
     }
     private void BeginImport()
     {
         if(_busy)return;_preview=null;_summary=_report=_supplement=null;_updatingFlow=true;
         _importingSide2=false;
         _day.Date=DateTimeOffset.Now;_targetInDate.Date=null;_window.SelectedIndex=0;_updatingFlow=false;
-        _summaryName.Text="Selecciona el archivo Summary XLSX";_reportName.Text="Selecciona el archivo Report List XLSX";
-        _summaryCoverage.Text=_reportCoverage.Text="Pendiente de selección";_validationSummary.Text="";_fileIssues.ItemsSource=null;
-        _side2Name.Text="Sin archivo seleccionado";_side2Coverage.Text="Pendiente de selección";
+        _summaryName.Text=_reportName.Text=_side2Name.Text="Sin archivo";
+        _summaryCoverage.Text=_reportCoverage.Text=_side2Coverage.Text="";_validationSummary.Text="";_fileIssues.ItemsSource=null;_validationPanel.Visibility=Visibility.Collapsed;
         _changes.ItemsSource=null;_differenceCount.Text="";_differencePanel.Visibility=Visibility.Collapsed;
-        _flow.Header="Nueva importación";_flow.IsExpanded=true;_resultHost.Content=null;_previewTab.IsEnabled=true;_tabs.SelectedIndex=0;SetStep(0);Message("");
+        _flow.Header="Archivos";_flow.IsExpanded=true;_resultHost.Content=null;_previewTab.IsEnabled=true;_tabs.SelectedIndex=0;SetStep(0);Message("");
     }
     private void SetStep(int step)
     {
@@ -98,6 +103,8 @@ public sealed partial class PlanningImportsView
         _toConfirmation.Visibility=step==2&&_preview is{Status:"Preview"} p&&!p.Issues.Any(i=>i.Blocking)?Visibility.Visible:Visibility.Collapsed;
         _confirm.Visibility=step==3?Visibility.Visible:Visibility.Collapsed;_confirm.IsEnabled=step==3&&!_busy;
         _validate.Visibility=Visibility.Visible;
+        _validate.Content=step==2?"Revalidar":"Importar Side 1";
+        _validate.Style=(Style)Application.Current.Resources[step==2?"LimsStandardsSecondaryButtonStyle":"LimsPrimaryButtonStyle"];
         UpdateImportActions();
     }
     private void UpdateImportActions()
@@ -111,8 +118,8 @@ public sealed partial class PlanningImportsView
         try
         {
             var path=await PlanningUi.PickFile(XamlRoot);if(path is null)return;
-            if(summary){_summary=path;_summaryName.Text=Path.GetFileName(path);_summaryCoverage.Text="Seleccionado · pendiente de validar";ToolTipService.SetToolTip(_summaryName,path);}
-            else{_report=path;_reportName.Text=Path.GetFileName(path);_reportCoverage.Text="Seleccionado · pendiente de validar";ToolTipService.SetToolTip(_reportName,path);}
+            if(summary){_summary=path;_summaryName.Text=Path.GetFileName(path);_summaryCoverage.Text="Listo";ToolTipService.SetToolTip(_summaryName,path);}
+            else{_report=path;_reportName.Text=Path.GetFileName(path);_reportCoverage.Text="Listo";ToolTipService.SetToolTip(_reportName,path);}
             InvalidatePreview();
         }
         catch(Exception e)when(e is IOException or UnauthorizedAccessException){Message(e.Message);}
@@ -141,10 +148,11 @@ public sealed partial class PlanningImportsView
             var name=_importingSide2?_side2Name:file.File=="Summary"?_summaryName:_reportName;var coverage=_importingSide2?_side2Coverage:file.File=="Summary"?_summaryCoverage:_reportCoverage;
             name.Text=file.Name;ToolTipService.SetToolTip(name,file.Name+"\nSHA256: "+file.Sha256);
             var range=file.Earliest is null?"Cobertura temporal no informada":$"{file.Earliest:yyyy-MM-dd} – {file.Latest:yyyy-MM-dd}";
-            coverage.Text=$"{file.Rows:N0} filas · {range} · {(preview.Issues.Any(i=>i.File==file.File&&i.Blocking)?"Con errores":"Estructura válida")}";ToolTipService.SetToolTip(coverage,file.CoverageBasis);
+            coverage.Text=$"{file.Rows:N0} filas";ToolTipService.SetToolTip(coverage,range+"\n"+file.CoverageBasis);
         }
         var errors=preview.Issues.Count(i=>i.Blocking);var notices=preview.Issues.Count-errors;
-        _validationSummary.Text=$"Validación: {errors} errores estructurales · {notices} avisos de fuente o cobertura. Los avisos no son incidencias operativas.";
+        _validationSummary.Text=$"{errors} errores · {notices} avisos";
+        _validationPanel.Visibility=errors+notices>0?Visibility.Visible:Visibility.Collapsed;_validationPanel.Header=_validationSummary.Text;_validationPanel.IsExpanded=errors>0;
         _fileIssues.ItemsSource=preview.Issues;
     }
     private async Task Confirm()
@@ -179,20 +187,36 @@ public sealed partial class PlanningImportsView
         {
             var path=await PlanningUi.PickFile(XamlRoot);if(path is null)return;
             _supplement=path;InvalidatePreview();
-            _side2Name.Text=Path.GetFileName(path);_side2Coverage.Text="Seleccionado · pendiente de importar";
-            _fileIssues.ItemsSource=null;Message("La carga complementaria conserva el origen manual y sus fechas quedan protegidas.");
+            _side2Name.Text=Path.GetFileName(path);_side2Coverage.Text="Listo";
+            _fileIssues.ItemsSource=null;
         }
         catch(Exception e)when(e is IOException or UnauthorizedAccessException){Message(e.Message);}
     }
-    private async Task<bool> ConfirmReviewed(PlanningImportInspection inspection)
+    private async Task<PlanningCall<PlanningImportResult>> ConfirmReviewed(PlanningImportInspection inspection)
     {
-        var preview=inspection.Preview;if(_busy||preview.Status!="Preview"||preview.Issues.Any(i=>i.Blocking))return false;
-        Busy(true,"Confirmando el lote y actualizando las bandejas…");
+        var preview=inspection.Preview;if(_busy||preview.Status!="Preview"||preview.Issues.Any(i=>i.Blocking))return new(false,null,"No se puede confirmar esta revisión mientras hay otra operación o errores pendientes.",0);
+        Busy(true,"Guardando la importación…");
         try
         {
             var result=await _api.Confirm(preview.Id,CancellationToken.None);
-            if(!result.IsSuccess){_preview=null;SetStep(0);Message((result.Error??"No se pudo confirmar.")+" Consulta el historial y vuelve a validar.");return false;}
-            Show(preview with{Status="Applied"});await Changed();await LoadHistory(CancellationToken.None);Message("Lote confirmado. Consulta de Jobs y expediente actualizados; procedencia conservada.");await Summary(preview.Id);return true;
+            if(!result.IsSuccess||result.Value is not{Status:"Applied"} saved)
+            {Message(result.Error??"El servidor no devolvió la confirmación del lote.");return result.IsSuccess?new(false,null,_status.Text,result.StatusCode):result;}
+            _preview=preview with{Status="Applied"};SetStep(4);_flow.IsExpanded=false;_tabs.SelectedIndex=2;
+            var success=$"Importación guardada · {saved.NewJobs:N0} JOBs nuevos · {saved.NewTests:N0} pruebas nuevas. Lote {saved.Id:D}.";
+            Message(success);
+            // Refreshing other screens must never hold the confirmation window open after a committed import.
+            DispatcherQueue.TryEnqueue(async()=>
+            {
+                try
+                {
+                    await LoadHistory(CancellationToken.None);
+                    if(Applied is{} applied)await applied();
+                    Message(success);
+                }
+                catch(Exception e)when(e is HttpRequestException or OperationCanceledException or IOException)
+                {Message(success+" No se pudo actualizar la vista: "+e.Message);}
+            });
+            return result;
         }
         finally{Busy(false);}
     }

@@ -237,10 +237,8 @@ public sealed partial class PlanningImportsView
         Available(_addTests,row?.EpisodeId is not null&&row.State is "Pending" or "Held",manual,"Requiere permiso para agregar pruebas manuales");
         Available(_completeData,row?.Category is "MissingParty" or "IncompleteData"&&row.EpisodeId is not null&&row.State is "Pending" or "Held",edit,"Requiere permiso de edición WIP; conserva la procedencia original");
         Available(_hold,open,edit,"Retener con motivo, usuario y fecha; requiere permiso de edición WIP");
-        var canResolve=row is{Category:"SummaryWithoutReport",State:"Pending" or "Held",IncidentId:not null};
-        var verified=_detailDossier?.EpisodeId==row?.EpisodeId&&_detailDossier is not null&&_detailDossier.Tests.Any(t=>t.Origin=="Manual"&&!string.IsNullOrWhiteSpace(t.Equivalence)&&!string.IsNullOrWhiteSpace(t.Laboratory));
-        Available(_resolve,canResolve,edit&&verified,verified?"Resolver la incidencia operativa conservando el estado TIPS":"Primero agrega y verifica pruebas manuales con equivalencia y laboratorio en el detalle");
-        Available(_reopen,selected.Length>0&&selected.All(r=>r.State is "Held" or "Excluded"||r is{State:"Resolved",IncidentId:not null,Category:"SummaryWithoutReport"}),edit,"Requiere permiso de edición WIP; la decisión anterior queda en historial");
+        Available(_resolve,false,false,"Se resuelve automáticamente al asignar pruebas");
+        Available(_reopen,selected.Length>0&&selected.All(r=>r.State is "Held" or "Excluded"),edit,"Requiere permiso de edición WIP; la decisión anterior queda en historial");
         Available(_exclude,open,edit,"Excluir requiere motivo y confirmación; conserva datos e historial");
         Available(_identity,row is{Category:"ExecutionIdentity",State:"Pending"},manual,"Vincular una fila original a una ejecución verificada; requiere permiso de pruebas manuales");
         Available(_equivalence,row is{Category:"MissingEquivalence",State:"Pending" or "Held"},_permissions().Contains(PlanningPermissions.Equivalences,StringComparer.Ordinal),"Requiere permiso de equivalencias; permite clasificar o decidir NO PROGRAMAR");

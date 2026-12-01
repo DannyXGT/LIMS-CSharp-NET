@@ -20,7 +20,7 @@ public sealed partial class PostgresPlanningStore
     // A case belongs to the persistent local history, not to the current import preview.
     // Source identity uses the original file hash + sheet + row, never JOB + test name.
     private const string ReviewCasesSql="""
-        WITH source_candidates AS (
+        WITH assigned_test_jobs AS (/*ASSIGNED*/), source_candidates AS (
           SELECT b.report_sha256,s.sheet,s.row_number FROM planning.source_rows s JOIN planning.batches b ON b.id=s.batch_id
           WHERE s.file IN ('Report List','Side2','React Active') AND nullif(trim(s.original_test),'') IS NOT NULL AND b.status='Applied'
           GROUP BY b.report_sha256,s.sheet,s.row_number HAVING bool_or(s.execution_id IS NULL)
@@ -37,7 +37,7 @@ public sealed partial class PostgresPlanningStore
           FROM planning.episodes e WHERE strpos(e.job,'-')>0 OR strpos(lower(e.job),'rev')>0
           UNION ALL
           SELECT i.id::text AS key,i.kind AS category,i.episode_id,i.id AS incident_id,NULL::uuid AS execution_id,
-            e.job,i.state,i.reason,i.version,NULL::text AS original_test,NULL::text AS equivalence,NULL::text AS laboratory,
+            e.job,CASE WHEN i.kind='SummaryWithoutReport' AND EXISTS(SELECT 1 FROM assigned_test_jobs a WHERE a.job=e.job) THEN 'Resolved' ELSE i.state END,i.reason,i.version,NULL::text AS original_test,NULL::text AS equivalence,NULL::text AS laboratory,
             e.source_batch_id AS batch_id,coalesce(e.source_row,0) AS source_row
           FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id
           WHERE i.kind IN ('SummaryWithoutReport','ReportWithoutSummary','MissingVendor')
@@ -183,7 +183,7 @@ public sealed partial class PostgresPlanningStore
         var where="FROM assigned enriched WHERE "+scope+" AND "+(decisionKey is null?"queue_category=@category":"key=@decisionkey AND category=@category")+" AND (@situation='All' OR (@situation='Open' AND state IN ('Pending','Held')) OR state=@situation) AND (NOT @selected OR key=ANY(@keys)) ";
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx=await c.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct).ConfigureAwait(false);
-        var reviewCases=ReviewCasesSql.Replace("/*REACT_CASES*/",await HasReactLinks(c,tx,ct).ConfigureAwait(false)?"""
+        var reviewCases=ReviewCasesSql.Replace("/*ASSIGNED*/",await AssignedTestJobsSql(c,tx,ct).ConfigureAwait(false),StringComparison.Ordinal).Replace("/*REACT_CASES*/",await HasReactLinks(c,tx,ct).ConfigureAwait(false)?"""
             UNION ALL
             SELECT 'admission:'||x.id::text,'Admission',x.episode_id,NULL::uuid,x.id,e.job,
               CASE WHEN l.disposition='Active' AND l.react_row_id IS NOT NULL THEN 'Resolved' ELSE 'Pending' END,

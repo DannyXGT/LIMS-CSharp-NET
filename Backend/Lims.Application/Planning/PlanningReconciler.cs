@@ -118,9 +118,12 @@ public static class PlanningReconciler
         }
         foreach (var episode in episodes.Where(e => e.HasSummary && !reportJobs.Contains(e.Job)))
         {
-            var validManual = testsByEpisode[episode.Id].Any(t => t.Origin == "Manual" && !string.IsNullOrWhiteSpace(t.Equivalence) && !string.IsNullOrWhiteSpace(t.Laboratory));
-            reviews.Add(new(validManual ? "ManualManaged" : "SummaryWithoutReport", episode.Job, episode.Id, null,
-                validManual ? "Asignación manual válida: no se reabre la incidencia de pruebas faltantes." : "Guardar WIP y revisar/retener/agregar pruebas con autorización; no se inventan pruebas."));
+            if(existingByJob[episode.Job].Any(e=>testsByEpisode[e.Id].Any()))
+            {
+                if(testsByEpisode[episode.Id].Any(t=>t.Origin=="Manual"))reviews.Add(new("ManualManaged",episode.Job,episode.Id,null,"Pruebas manuales conservadas"));
+                continue;
+            }
+            reviews.Add(new("SummaryWithoutReport", episode.Job, episode.Id, null,"Sin pruebas asignadas"));
         }
         var result=Result();
         return input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable"?PlanningImportRules.Apply(input,result,existing,tests):result;

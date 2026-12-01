@@ -55,6 +55,7 @@ public sealed partial class PostgresPlanningStore
         var currentEpisode=(await Episodes(c,tx,await JobNames(c,tx,id,ct).ConfigureAwait(false),ct).ConfigureAwait(false)).Single(e=>e.Id==id);
         await ProjectManualReactExecution(c,tx,currentEpisode,execution,test,equivalent,lab,actor,ct).ConfigureAwait(false);
         await ReopenReportAlerts(c,tx,ct).ConfigureAwait(false);
+        await RefreshSummaryTray(c,tx,[id],ct).ConfigureAwait(false);
         await RefreshIncidents(c,tx,id,actor,ct).ConfigureAwait(false);await Bump(c,tx,ct).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);
     }
     public async Task DecideIncidentAsync(Guid id,IncidentDecision request,int actor,CancellationToken ct)
@@ -63,6 +64,12 @@ public sealed partial class PostgresPlanningStore
         if(request.State is not ("Held" or "Pending" or "Resolved" or "Excluded"))throw new PlanningValidationException("Seleccione pendiente, retener, excluir justificadamente o resolver manualmente.");
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
         await Revision(c,tx,true,ct).ConfigureAwait(false);Guid episode;
+        if(request.State is "Pending" or "Held")
+        {
+            var assigned=await AssignedTestJobsSql(c,tx,ct).ConfigureAwait(false);
+            await using var check=Command(c,tx,"SELECT EXISTS(SELECT 1 FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id WHERE i.id=@id AND i.version=@version AND i.kind='SummaryWithoutReport' AND EXISTS(SELECT 1 FROM ("+assigned+") a WHERE a.job=e.job))",("id",id),("version",request.Version));
+            if(await check.ExecuteScalarAsync(ct).ConfigureAwait(false) is true)throw new PlanningValidationException("Este JOB ya tiene pruebas asignadas; no pertenece a Sin Report List.");
+        }
         if(request.State=="Resolved")
         {
             await using var valid=Command(c,tx,"""

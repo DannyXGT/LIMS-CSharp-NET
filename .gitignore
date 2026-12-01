@@ -5,6 +5,7 @@ artifacts/*
 !artifacts/sql/
 artifacts/sql/*
 !artifacts/sql/authentication.sql
+!artifacts/sql/chemical_supplies.sql
 !artifacts/sql/reference_material_catalogs.sql
 !artifacts/sql/migrate_reference_material_catalogs.sql
 !artifacts/sql/stock_solvent_composition.sql

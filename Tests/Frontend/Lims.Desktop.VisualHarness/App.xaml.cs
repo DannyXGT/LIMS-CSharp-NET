@@ -78,7 +78,8 @@ public partial class App : Microsoft.UI.Xaml.Application
         _solutionGroups = new SolutionGroupWorkspace(_solutionApi, session);
         _alertsApi = new FixtureAlertsApi(_api.AlertVisualMaterials);
         _alertsWorkspace = new AlertsWorkspace(_alertsApi, session, _alertWindows, _api, _stockApi, _intermediateApi, _commercialApi, _solutionApi);
-        _shell = new ShellPage(shellModel, _page, _stockPage, _intermediatePage, _permissionsPage, _dashboardPage, _api, _solutionGroups, _alertsWorkspace) { RequestedTheme = ElementTheme.Dark };
+        _chemicalPage = new ChemicalSuppliesPage(_chemicalApi, session);
+        _shell = new ShellPage(shellModel, _page, _stockPage, _intermediatePage, _permissionsPage, _dashboardPage, _api, _solutionGroups, _alertsWorkspace, _chemicalPage) { RequestedTheme = ElementTheme.Dark };
         var root = new Grid { RequestedTheme = ElementTheme.Dark, Style = (Style)Resources["FixtureRootStyle"] };
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -134,9 +135,11 @@ public partial class App : Microsoft.UI.Xaml.Application
             var navigation = (NavigationView)_shell.FindName("MainNavigation");
             switch (action)
             {
+                case "chemicalSupplies": await ShowChemicalSuppliesAsync(data); break;
                 case "shellNavigation": await PreviewShellNavigationAsync(data); break;
                 case "workspaceSelector": await ShowWorkspaceSelectorAsync(data); break;
                 case "planningImport": await ShowPlanningImportAsync(data); break;
+                case "planningImportConfirmation": await ValidatePlanningImportConfirmation(); break;
                 case "motionRegression": await ValidateMotionRegressionAsync(); break;
                 case "reportListScroll": await ValidateReportListScrollAsync(); break;
                 case "reportListDirect": await ValidateReportListDirectAsync(); break;

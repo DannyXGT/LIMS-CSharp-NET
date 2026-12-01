@@ -5,6 +5,11 @@ public static class PermissionCatalog
 {
     public const string DepartmentName = "Laboratorio Analítico";
     public const string Replace = "reference_materials.replace";
+    public const string ChemicalSuppliesView = "chemical_supplies.view";
+    public const string ChemicalSuppliesCreate = "chemical_supplies.create";
+    public const string ChemicalSuppliesEdit = "chemical_supplies.edit";
+    public const string ChemicalSuppliesDelete = "chemical_supplies.delete";
+    public const string ChemicalSuppliesReplace = "chemical_supplies.replace";
     public const string StockView = "stock.view";
     public const string StockCreate = "stock.create";
     public const string IntermediateView = "intermedia.view";
@@ -18,6 +23,11 @@ public static class PermissionCatalog
     public const string NotificationsConfigure = "notifications.configure";
     public const string DeliveryHistory = "notifications.history";
     public static IReadOnlyList<PermissionDefinition> All { get; } = Array.AsReadOnly<PermissionDefinition>([
+        new(ChemicalSuppliesView, "Suministros químicos", "Consultar suministros químicos"),
+        new(ChemicalSuppliesCreate, "Suministros químicos", "Registrar suministros químicos"),
+        new(ChemicalSuppliesEdit, "Suministros químicos", "Editar suministros químicos"),
+        new(ChemicalSuppliesDelete, "Suministros químicos", "Eliminar suministros químicos"),
+        new(ChemicalSuppliesReplace, "Suministros químicos", "Reemplazar suministros químicos"),
         new("reference_materials.view", "Estándares", "Consultar estándares"),
         new("reference_materials.create", "Estándares", "Registrar estándares"),
         new("reference_materials.edit", "Estándares", "Editar estándares"),

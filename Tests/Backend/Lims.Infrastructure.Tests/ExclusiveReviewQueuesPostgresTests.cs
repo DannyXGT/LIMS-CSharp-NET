@@ -87,8 +87,7 @@ public sealed partial class PlanningPostgresTests
         rows=await AssertExclusiveQueues(store);Assert.All(rows,c=>Assert.Equal("SummaryWithoutReport",c.QueueCategory));
         var dossier=(await store.DossierAsync(summary.EpisodeId!.Value,default))!;
         await store.AddManualTestAsync(dossier.EpisodeId,new(dossier.Version,"PH","PH","Chemical","Asignación manual de fixture"),1,default);
-        var pending=Assert.Single((await store.DossierAsync(dossier.EpisodeId,default))!.Incidents,c=>c.Kind=="SummaryWithoutReport");
-        await store.DecideIncidentAsync(pending.Id,new(pending.Version,"Resolved","Prueba manual verificada en fixture"),1,default);
+        Assert.Equal("Resolved",Assert.Single((await store.DossierAsync(dossier.EpisodeId,default))!.Incidents,c=>c.Kind=="SummaryWithoutReport").State);
         rows=await AssertExclusiveQueues(store);Assert.All(rows,c=>Assert.Equal("MissingParty",c.QueueCategory));
         dossier=(await store.DossierAsync(dossier.EpisodeId,default))!;
         await store.EditWipAsync(dossier.EpisodeId,new(dossier.Version,dossier.Wip with{Vendor="Vendor verificado"},"Completar Vendor de fixture"),1,default);

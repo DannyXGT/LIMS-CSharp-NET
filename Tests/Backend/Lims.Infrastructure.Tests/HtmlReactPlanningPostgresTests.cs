@@ -23,6 +23,30 @@ public sealed partial class PlanningPostgresTests
         """;
     private static PlanningImportInput ReactInput(params PlanningSourceRow[] rows)=>Input(rows) with{Cut=new("Noon",new(2026,11,16),"HtmlReact")};
     [PlanningDatabaseFact]
+    public Task HtmlReactLargeConfirmationCommitsActiveAndDeferredRowsWithHistoryAndIdempotency()=>ConfirmLargeVolume(8255,110);
+    [PlanningDatabaseFact]
+    public Task HtmlReactLargeActiveConfirmationPreservesAllExecutionLinks()=>ConfirmLargeVolume(1500,1500);
+    private static async Task ConfirmLargeVolume(int count,int active)
+    {
+        await using var db=await TestDatabase.Create();await db.Sql(ReactFixture+ReactPlanningSchema.Sql);
+        await db.Sql("INSERT INTO public.planificacion_test_map(nombre_tecnico,nombre_planificacion,lab) VALUES('Technical source','Canonical name','Chemical')");
+        var seed=Summary();
+        var rows=Enumerable.Range(1,count).SelectMany(i=>new[]{
+            seed with{Row=i+2,Job=$"VOLUME{i:D6}",Wip=seed.Wip! with{InDate=new(2026,11,i<=active?16:15)}},
+            Report(i+2,"Technical source") with{Job=$"VOLUME{i:D6}"}}).ToArray();
+        var preview=await db.Store.PreviewAsync(ReactInput(rows),1,default);
+        Assert.Equal(active,preview.Admissions!.Count(a=>a.State=="Active"));
+        using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(25));
+        var result=await db.Store.ConfirmAsync(preview.Id,1,deadline.Token);
+        Assert.Equal("Applied",result.Status);Assert.Equal(count,result.NewTests);
+        Assert.Equal((long)active,await db.Scalar("SELECT count(*) FROM public.planificacion_activa"));
+        Assert.Equal((long)(count-active),await db.Scalar("SELECT count(*) FROM planning.react_execution_links WHERE disposition='OutsideDate'"));
+        Assert.Equal((long)count,await db.Scalar("SELECT count(*) FROM planning.history WHERE action='ImportAdmission'"));
+        var before=await db.Scalar("SELECT count(*) FROM planning.history");
+        Assert.True((await db.Store.ConfirmAsync(preview.Id,1,default)).AlreadyApplied);
+        Assert.Equal(before,await db.Scalar("SELECT count(*) FROM planning.history"));
+    }
+    [PlanningDatabaseFact]
     public async Task HtmlReactLargePreviewBatchesIdentitiesAndKeepsAmbiguousRepeatsForReview()
     {
         await using var db=await TestDatabase.Create();await db.Sql(ReactFixture+ReactPlanningSchema.Sql);

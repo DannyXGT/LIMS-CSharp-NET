@@ -136,6 +136,7 @@ public sealed partial class PostgresPlanningStore
         const string rowsSql="""
             SELECT * FROM (SELECT i.kind,e.job,e.id,NULL::text AS original_test,i.state||': '||coalesce(i.reason,'') AS description,0 AS source_row,NULL::uuid AS batch_id
             FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id WHERE i.state<>'Resolved'
+              AND (i.kind<>'SummaryWithoutReport' OR NOT EXISTS(SELECT 1 FROM (/*ASSIGNED*/) a WHERE a.job=e.job))
             UNION ALL SELECT 'MissingEquivalence',e.job,e.id,x.original_test,'Asignar equivalencia o NO PROGRAMAR',0,NULL::uuid
             FROM planning.executions x JOIN planning.episodes e ON e.id=x.episode_id WHERE x.equivalence IS NULL AND NOT x.no_program
             UNION ALL SELECT 'ManualManaged',e.job,e.id,x.original_test,'Prueba manual persistida; conserva origen e historial',0,NULL::uuid
@@ -145,9 +146,10 @@ public sealed partial class PostgresPlanningStore
             WHERE (@category='' OR kind=@category)
             AND (@search='' OR strpos(lower(job),lower(@search))>0 OR strpos(lower(coalesce(original_test,'')),lower(@search))>0)
             """;
+        var currentRowsSql=rowsSql.Replace("/*ASSIGNED*/",await AssignedTestJobsSql(c,tx,ct).ConfigureAwait(false),StringComparison.Ordinal);
         var args=new (string,object?)[]{("category",category??""),("search",search?.Trim()??""),("skip",(page-1)*pageSize),("take",pageSize)};
-        int total;await using(var count=Command(c,tx,"SELECT count(*)::int FROM ("+rowsSql+") all_reviews",args))total=(int)(await count.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
-        await using var cmd=Command(c,tx,rowsSql+" ORDER BY CASE WHEN kind='SummaryWithoutReport' THEN 0 ELSE 1 END,kind,job,id,source_row,batch_id LIMIT @take OFFSET @skip",args);
+        int total;await using(var count=Command(c,tx,"SELECT count(*)::int FROM ("+currentRowsSql+") all_reviews",args))total=(int)(await count.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+        await using var cmd=Command(c,tx,currentRowsSql+" ORDER BY CASE WHEN kind='SummaryWithoutReport' THEN 0 ELSE 1 END,kind,job,id,source_row,batch_id LIMIT @take OFFSET @skip",args);
         var items=new List<ImportReview>();
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
             while(await r.ReadAsync(ct).ConfigureAwait(false))items.Add(new(r.GetString(0),r.GetString(1),r.IsDBNull(2)?null:r.GetGuid(2),NullableString(r,3),r.GetString(4),r.GetInt32(5),r.IsDBNull(6)?null:r.GetGuid(6)));

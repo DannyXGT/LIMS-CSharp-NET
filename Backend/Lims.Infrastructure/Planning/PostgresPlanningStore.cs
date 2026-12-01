@@ -109,6 +109,8 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         var maps=input.Cut.Policy=="ReactTable"?ReactSnapshotMappings(input,await ReactMappings(c,tx,ct).ConfigureAwait(false)):input.Cut.Policy=="HtmlReactSide2"?PlanningImportReader.SupplementMappings(input):input.Cut.Policy=="HtmlReact"?await ReactMappings(c,tx,ct).ConfigureAwait(false):await Mappings(c,tx,ct).ConfigureAwait(false);
         var plan=PlanningReconciler.Plan(input,episodes,executions,maps,links);
         if(input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable")plan=(await PrepareReactPlan(c,tx,plan,ct).ConfigureAwait(false)) with{ReactStateToken=reactToken};
+        var assignedJobs=await AssignedTestJobs(c,tx,jobs,ct).ConfigureAwait(false);
+        plan=plan with{Reviews=plan.Reviews.Where(r=>r.Category!="SummaryWithoutReport"||!assignedJobs.Contains(r.Job)).ToArray()};
         var id=Guid.NewGuid();
         var newIds=plan.Episodes.Where(e=>e.IsNew).Select(e=>e.Id).ToHashSet();
         var changedIds=plan.Changes.Where(c=>c.Entity is "WIP" or "OfficialState" or "Classification").Select(c=>c.EpisodeId).ToHashSet();
@@ -174,11 +176,14 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
             audit.Add(new(change.EpisodeId!.Value,"ClassificationSourceObserved",new{BatchId=id,change.OriginalTest,Before=JsonSerializer.Deserialize<JsonElement>(change.Before),After=JsonSerializer.Deserialize<JsonElement>(change.After),input.Cut.Policy}));
         await CopyExecutions(c,plan.Executions,ct).ConfigureAwait(false);
         if(input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable")
-            foreach(var execution in plan.Executions.Where(e=>e.Action=="Observe"&&(e.Origin=="ReportList"||e.Rule=="ReactSide2:v1")))
-                await Execute(c,tx,"""
-                    UPDATE planning.executions SET equivalence=@eq,laboratory=@lab,no_program=@no,execution_type=coalesce(@rule,execution_type),version=version+1
-                    WHERE id=@id AND (equivalence,laboratory,no_program,execution_type) IS DISTINCT FROM (@eq,@lab,@no,coalesce(@rule,execution_type))
-                    """,ct,("id",execution.Id),("eq",execution.Equivalence),("lab",execution.Laboratory),("no",execution.NoProgram),("rule",execution.Rule)).ConfigureAwait(false);
+            await Execute(c,tx,"""
+                UPDATE planning.executions e SET equivalence=r.equivalence,laboratory=r.laboratory,no_program=r.no_program,
+                  execution_type=coalesce(r.rule,e.execution_type),version=e.version+1
+                FROM jsonb_to_recordset(@rows::jsonb) AS r(id uuid,equivalence text,laboratory text,no_program boolean,rule text)
+                WHERE e.id=r.id AND (e.equivalence,e.laboratory,e.no_program,e.execution_type)
+                  IS DISTINCT FROM (r.equivalence,r.laboratory,r.no_program,coalesce(r.rule,e.execution_type))
+                """,ct,("rows",Serialize(plan.Executions.Where(e=>e.Action=="Observe"&&(e.Origin=="ReportList"||e.Rule=="ReactSide2:v1"))
+                    .Select(e=>new{id=e.Id,equivalence=e.Equivalence,laboratory=e.Laboratory,no_program=e.NoProgram,rule=e.Rule})))).ConfigureAwait(false);
         foreach(var execution in plan.Executions)
         {
             if(execution.Action!="Observe") audit.Add(new(execution.EpisodeId,execution.Action=="LinkManual"?"ManualSourceLinked":"TestImported",new { BatchId=id,execution.Id,execution.OriginalTest }));

@@ -50,7 +50,7 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
         void ArrangeHeading(){var narrow=heading.ActualWidth<(_tabs.SelectedIndex==1?1310:900);Grid.SetRow(_tabs,narrow?1:0);Grid.SetColumn(_tabs,narrow?0:1);Grid.SetColumnSpan(_tabs,narrow?3:1);identity.Margin=narrow?new(0,2,12,2):new(0,0,24,0);}
         heading.SizeChanged+=(_,_)=>ArrangeHeading();_tabs.SelectionChanged+=(_,_)=>ArrangeHeading();
         _status.Visibility=Visibility.Collapsed;var message=PlanningUi.Stack(_progress,_status);message.Spacing=2;PlanningUi.Place(this,message,3);_section.Margin=new(0,8,0,0);PlanningUi.Place(this,_section,4);
-        _flow.Header="Importar archivos de planificación";_flow.IsExpanded=true;
+        _flow.Header="Archivos";_flow.IsExpanded=true;
         SizeChanged+=(_,e)=>{_shortWindow=e.NewSize.Height<650;CompactSurface();};_flow.RegisterPropertyChangedCallback(Expander.IsExpandedProperty,(_,_)=>CompactSurface());
         SelectSection();
     }
@@ -90,7 +90,7 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
         _resultHost.Visibility=Visibility.Collapsed;
         _section.Content=_tabs.SelectedIndex switch{0=>_differencePanel,2=>_historyPanel,_=>_reviewPanel};
         if(_tabs.SelectedIndex==0&&_preview is{} preview)ShowDifferences(preview);
-        _differencePanel.Visibility=_preview is null?Visibility.Collapsed:Visibility.Visible;
+        _differencePanel.Visibility=_preview is null||_differences.Count==0?Visibility.Collapsed:Visibility.Visible;
     }
     private void Show(PlanningImportPreview preview,bool history=false)
     {
@@ -98,10 +98,11 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
         if(history){_updatingFlow=true;_summary=_report=_supplement=null;_importingSide2=preview.Cut.Policy=="HtmlReactSide2";_day.Date=new DateTimeOffset(preview.Cut.Day.ToDateTime(TimeOnly.MinValue),TimeSpan.FromHours(-6));_window.SelectedIndex=preview.Cut.Window switch{"Noon"=>1,"Last"=>2,_=>0};_updatingFlow=false;}
         UpdateFiles(preview);SetStep(preview.Status=="Applied"?4:2);
         _differencePanel.Visibility=Visibility.Visible;
-        _flow.Header=$"{(preview.Status=="Applied"?"Lote confirmado":"Importación en revisión")} · {preview.Cut.Day:yyyy-MM-dd} · {CutLabel(preview.Cut.Window)} · Procedencia y validación";
+        _flow.Header=preview.Status=="Applied"?"Importación guardada":"Archivos · en revisión";
         _flow.IsExpanded=preview.Status!="Applied";ShowResults(preview);SetReviewBatch(preview.Id);
         _previewTab.IsEnabled=true;_tabs.SelectedIndex=preview.Status=="Applied"?1:0;
         ShowDifferences(preview);
+        _differencePanel.Visibility=_differences.Count==0?Visibility.Collapsed:Visibility.Visible;
     }
     private static string CutLabel(string cut)=>cut switch{"Noon"=>"Mediodía","Last"=>"Última carga",_=>"Primera carga"};
     private void ShowResults(PlanningImportPreview preview)

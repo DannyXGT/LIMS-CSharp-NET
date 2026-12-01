@@ -154,6 +154,23 @@ public sealed partial class PostgresPlanningStore
         var executions=plan.Executions.ToDictionary(x=>x.Id);
         var episodes=(await Episodes(c,tx,plan.Executions.Select(x=>x.Job).Distinct().ToArray(),ct).ConfigureAwait(false))
             .ToDictionary(e=>e.Id,e=>new ProposedEpisode(e.Id,e.Job,e.Wip,false,0,e.Official));
+        await using var writes=new NpgsqlBatch(c,tx);
+        void Queue(string sql,params (string Name,object? Value)[] args)
+        {
+            var command=new NpgsqlBatchCommand(sql);
+            foreach(var (name,value) in args)
+            {
+                var parameter=new NpgsqlParameter{ParameterName=name,Value=value??DBNull.Value};
+                if(value is null)parameter.NpgsqlDbType=NpgsqlTypes.NpgsqlDbType.Text;
+                command.Parameters.Add(parameter);
+            }
+            writes.BatchCommands.Add(command);
+        }
+        async Task Flush()
+        {
+            if(writes.BatchCommands.Count==0)return;
+            await writes.ExecuteNonQueryAsync(ct).ConfigureAwait(false);writes.BatchCommands.Clear();
+        }
         foreach(var admission in plan.Admissions??[])
         {
             var x=executions[admission.ExecutionId];var state=admission.State;var reason=admission.Reason;long? reactId=null;
@@ -165,6 +182,8 @@ public sealed partial class PostgresPlanningStore
             }
             if(state=="Active")
             {
+                // Active projections can share an operational row; preceding identity writes must be visible.
+                await Flush().ConfigureAwait(false);
                 var key=x.Job+" - "+x.Equivalence;
                 await using(var prior=Command(c,tx,"""
                     SELECT own.react_row_id FROM planning.react_execution_links own WHERE own.execution_id=@id
@@ -226,26 +245,30 @@ public sealed partial class PostgresPlanningStore
                 }
             }
             if(state=="MissingEquivalence")
-                await Execute(c,tx,"""
+                Queue("""
                     INSERT INTO public.planificacion_test_map_pendiente(pending_key,nombre_tecnico,nombre_tecnico_norm,row_payload)
                     VALUES(@key,@test,@norm,@payload::jsonb) ON CONFLICT(pending_key) DO UPDATE SET row_payload=EXCLUDED.row_payload,updated_at=now()
-                    """,ct,("key","execution:"+x.Id),("test",x.OriginalTest),("norm",PlanningImportRules.Token(x.OriginalTest)),
+                    """,("key","execution:"+x.Id),("test",x.OriginalTest),("norm",PlanningImportRules.Token(x.OriginalTest)),
                     ("payload",Serialize(new{jobs=x.Job,job_prueba=x.Job+" - "+x.OriginalTest,test_name_tecnico=x.OriginalTest,execution_id=x.Id,batch_id=batch,episode_id=x.EpisodeId,
                         prueba=x.OriginalTest,nombre_prueba_plan=x.OriginalTest,laboratorio=x.Laboratory,lab=x.Laboratory,
                         fecha_ingreso=e.Source.InDate,due_date=e.Source.DueDate,cliente=e.Source.Buyer,buyer_name=e.Source.Buyer,buyer_excel2=e.Source.Buyer,
                         vendor=e.Source.Vendor,servicio=e.Source.Service,service_type=e.Source.Service,tipo_prioridad=IsEmergency(e.Source.Service)?e.Source.Service:"NO",
                         usd=e.Source.Usd,usd_p=e.Source.Usd is null?null:e.Source.Usd>250?"SI":"NO",pi_total_amt=e.Source.Amount,pi_currency=e.Source.Currency,
                         reg_date=e.Source.InDate,delivery_date=e.Source.DueDate,close_date=e.Official?.CloseDate,report_no=x.Job,applicant_name=(string?)null,
-                        sample_status=e.Official?.SampleStatus,status_tips=e.Official?.SampleStatus,status=(string?)null,clasi_cliente=(string?)null,comentarios=""}))).ConfigureAwait(false);
-            else await Execute(c,tx,"DELETE FROM public.planificacion_test_map_pendiente WHERE pending_key=@key",ct,("key","execution:"+x.Id)).ConfigureAwait(false);
-            await Execute(c,tx,"""
+                        sample_status=e.Official?.SampleStatus,status_tips=e.Official?.SampleStatus,status=(string?)null,clasi_cliente=(string?)null,comentarios=""})));
+            else Queue("DELETE FROM public.planificacion_test_map_pendiente WHERE pending_key=@key",("key","execution:"+x.Id));
+            Queue("""
                 INSERT INTO planning.react_execution_links(execution_id,react_row_id,disposition,reason,rule,policy_version,batch_id)
                 VALUES(@id,@react::bigint,@state,@reason,@rule,@policy,@batch::uuid)
                 ON CONFLICT(execution_id) DO UPDATE SET react_row_id=coalesce(EXCLUDED.react_row_id,planning.react_execution_links.react_row_id),
                   disposition=EXCLUDED.disposition,reason=EXCLUDED.reason,rule=EXCLUDED.rule,batch_id=EXCLUDED.batch_id,updated_at=now()
-                """,ct,("id",x.Id),("react",reactId),("state",state),("reason",reason),("rule",admission.Rule),("policy",PlanningImportRules.Version),("batch",batch)).ConfigureAwait(false);
-            await Audit(c,tx,x.EpisodeId,"ImportAdmission",actor,reason,new{ExecutionId=x.Id,ReactRowId=reactId,State=state,admission.Rule,x.ParentExecutionId,Version=PlanningImportRules.Version,BatchId=batch},ct).ConfigureAwait(false);
+                """,("id",x.Id),("react",reactId),("state",state),("reason",reason),("rule",admission.Rule),("policy",PlanningImportRules.Version),("batch",batch));
+            Queue("INSERT INTO planning.history(id,episode_id,action,actor_id,reason,details) VALUES(@id,@episode,'ImportAdmission',@actor,@reason,@details::jsonb)",
+                ("id",Guid.NewGuid()),("episode",x.EpisodeId),("actor",actor),("reason",reason),
+                ("details",Serialize(new{ExecutionId=x.Id,ReactRowId=reactId,State=state,admission.Rule,x.ParentExecutionId,Version=PlanningImportRules.Version,BatchId=batch})));
+            if(state=="Active"||writes.BatchCommands.Count>=384)await Flush().ConfigureAwait(false);
         }
+        await Flush().ConfigureAwait(false);
     }
     private static async Task SaveReactEquivalence(NpgsqlConnection c,NpgsqlTransaction tx,EquivalenceDecision request,CancellationToken ct)
     {
