@@ -96,7 +96,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
             await RequireReactSchema(c,tx,ct).ConfigureAwait(false);reactToken=await ReadReactStateToken(c,tx,ct).ConfigureAwait(false);
             if(input.SourceSnapshotToken is not null&&input.SourceSnapshotToken!=reactToken)throw new PlanningConflictException("Las tablas de React cambiaron al preparar la revisión. Actualice la instantánea.");
         }
-        await using(var find=Command(c,tx,"SELECT preview::text,status FROM planning.batches WHERE fingerprint=@hash AND (status='Applied' OR (actor_id=@actor AND base_revision=@revision AND (@react::text IS NULL OR plan->>'reactStateToken'=@react)))",("hash",input.Fingerprint),("actor",actor),("revision",revision),("react",reactToken)))
+        await using(var find=Command(c,tx,"SELECT preview::text,status FROM planning.batches WHERE fingerprint=@hash AND (status='Applied' OR (actor_id=@actor AND base_revision=@revision AND (@react::text IS NULL OR plan->>'reactStateToken'=@react) AND (@rules::text IS NULL OR plan->>'rulesVersion'=@rules)))",("hash",input.Fingerprint),("actor",actor),("revision",revision),("react",reactToken),("rules",input.Cut.Policy=="HtmlReact"?PlanningImportRules.Version:null)))
         await using(var r=await find.ExecuteReaderAsync(ct).ConfigureAwait(false))
             if(await r.ReadAsync(ct).ConfigureAwait(false)) return Read<PlanningImportPreview>(r.GetString(0)) with { Status=r.GetString(1) };
         var jobs=input.Rows.Select(r=>r.Job).Distinct(StringComparer.Ordinal).ToArray();
@@ -117,7 +117,8 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         var preview=new PlanningImportPreview(id,"Preview",revision,input.Cut,input.Files,plan.Changes,plan.Reviews,plan.Issues,DateTimeOffset.UtcNow,
             plan.Episodes.Count(e=>e.IsNew),plan.Executions.Count(e=>e.Action=="Create"),plan.Changes.Where(e=>e.Entity is "WIP" or "OfficialState" or "Classification" && e.Action=="UpdateSource" && !newIds.Contains(e.EpisodeId??Guid.Empty)).Select(e=>e.EpisodeId).Distinct().Count(),plan.Executions.Count(e=>e.Action=="LinkManual"),
             plan.Episodes.Count(e=>!e.IsNew&&!changedIds.Contains(e.Id)),
-            plan.Reviews.Count(r=>r.Category=="ExecutionIdentity"),plan.Reviews.Count(r=>r.Category is not ("BothFiles" or "ManualManaged")),plan.Admissions);
+            plan.Reviews.Count(r=>r.Category=="ExecutionIdentity"),plan.Reviews.Count(r=>r.Category is not ("BothFiles" or "ManualManaged")),plan.Admissions,
+            input.Cut.Policy=="HtmlReact"?await OperationalImport(c,tx,plan,ct).ConfigureAwait(false):null);
         // An unapplied stale preview can be superseded only by its creator; original files and audit remain in history.
         await using(var owner=Command(c,tx,"SELECT actor_id FROM planning.batches WHERE fingerprint=@hash",("hash",input.Fingerprint)))
         {
@@ -154,6 +155,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
             if(r.GetString(1)=="Applied") return Outcome(preview,true);
         }
         if(preview.BaseRevision!=revision) throw new PlanningConflictException("La información cambió después de la revisión. Valide nuevamente los archivos.");
+        if(input.Cut.Policy=="HtmlReact"&&plan.RulesVersion!=PlanningImportRules.Version)throw new PlanningConflictException("Las reglas de importación se actualizaron. Vuelva a revisar los archivos antes de confirmar.");
         if(preview.CreatedAt < DateTimeOffset.UtcNow.AddHours(-24)) throw new PlanningConflictException("La vista previa venció. Valide nuevamente los archivos.");
         if(plan.Issues.Any(i=>i.Blocking)) throw new PlanningValidationException("Corrija los errores estructurales antes de confirmar.");
         if(input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable")
@@ -223,7 +225,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var cmd=Command(c,null,"""
             SELECT b.id,b.status,b.summary_name,b.report_name,b.cut_window,b.day,b.created_at,b.applied_at,b.actor_id,u.nombre,
-              coalesce((preview->>'newJobs')::int,0),coalesce((preview->>'newTests')::int,0),coalesce((preview->>'updatedJobs')::int,0),
+              coalesce((preview->'operational'->>'newJobs')::int,(preview->>'newJobs')::int,0),coalesce((preview->'operational'->>'newTests')::int,(preview->>'newTests')::int,0),coalesce((preview->>'updatedJobs')::int,0),
               (SELECT count(DISTINCT ch->>'episodeId')::int FROM jsonb_array_elements(coalesce(preview->'changes','[]'::jsonb)) ch WHERE ch->>'entity'='WIP' AND ch->>'action'='UpdateSource'),
               coalesce((preview->>'pendingReview')::int,0)
             FROM planning.batches b LEFT JOIN planning.actors u ON u.id=b.actor_id ORDER BY b.created_at DESC,b.id LIMIT 200

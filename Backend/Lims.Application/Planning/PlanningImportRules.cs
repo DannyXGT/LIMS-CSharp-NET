@@ -8,7 +8,7 @@ namespace Lims.Application.Planning;
 /// Original executions and source rows remain intact even when they are not operational.</summary>
 public static class PlanningImportRules
 {
-    public const string Version="html-react-v1";
+    public const string Version="html-react-v2";
     private static readonly string[] RequiredToxicComponents=["lead","cadmium","mercury","chromium"];
     public static string Token(string? value)
     {
@@ -17,6 +17,7 @@ public static class PlanningImportRules
     }
     public static bool IsClosed(PlanningOfficialState? state)=>state?.CloseDate is not null ||
         Token(state?.SampleStatus).Contains("REPORT CLOSED",StringComparison.Ordinal)||Token(state?.SampleStatus).Contains("INVOICE GENERATED",StringComparison.Ordinal);
+    public static bool IsRevision(string job)=>job.Contains('-')||job.Contains("REV",StringComparison.OrdinalIgnoreCase);
     public static string Laboratory(string? value)=>Token(value).Replace("/ ","/",StringComparison.Ordinal) switch
     {
         "ORGANIC" or "ORGANICO" or "ANALYTICAL/ORGANICO"=>"ANALYTICAL/ORGANIC",
@@ -40,15 +41,15 @@ public static class PlanningImportRules
         var side2=input.Cut.Policy=="HtmlReactSide2";
         var table=input.Cut.Policy=="ReactTable";
         foreach(var e in stored)episodes.TryAdd(e.Id,new(e.Id,e.Job,e.Wip,false,0,e.Official));
-        var target=input.Cut.TargetInDate??episodes.Values.Where(e=>e.HasSummary&&!e.Job.Contains('-')&&!IsClosed(e.Official)).Select(e=>e.Source.InDate).Max();
+        var target=input.Cut.TargetInDate;
         var executions=plan.Executions.ToList();var reviews=plan.Reviews.ToList();var changes=plan.Changes.ToList();
         var admissions=new Dictionary<Guid,PlanningAdmission>();
         foreach(var x in executions)
         {
             var e=episodes[x.EpisodeId];
             var manual=side2||x.Origin=="Manual"||x.Rule=="ReactSide2:v1";
-            var state=IsClosed(e.Official)?"Closed":!manual&&e.Job.Contains('-')?"Revision":!manual&&!e.HasSummary?"ReportWithoutSummary":
-                e.Source.InDate is null||e.Source.DueDate is null?"IncompleteData":!manual&&!table&&e.Source.InDate!=target?"OutsideDate":
+            var state=IsClosed(e.Official)?"Closed":!manual&&IsRevision(e.Job)?"Revision":!manual&&!e.HasSummary?"ReportWithoutSummary":
+                e.Source.InDate is null||e.Source.DueDate is null?"IncompleteData":!manual&&!table&&target is not null&&e.Source.InDate!=target?"OutsideDate":
                 x.NoProgram||Laboratory(x.Laboratory)=="NO PROGRAMAR"?"NoProgram":
                 string.IsNullOrWhiteSpace(x.Equivalence)?"MissingEquivalence":
                 Laboratory(x.Laboratory).Replace(" ","",StringComparison.Ordinal) is "SUBCONTRATO" or "SUBONCONTRATO"?"Subcontract":
@@ -102,7 +103,7 @@ public static class PlanningImportRules
             var x=executions.Single(x=>x.Id==item.ExecutionId);
             reviews.Add(new("Admission",x.Job,x.EpisodeId,x.OriginalTest,item.Reason,x.SourceRows.Count>0?x.SourceRows[0]:0));
         }
-        return plan with{Executions=executions,Reviews=reviews,Changes=changes,Admissions=admissions.Values.ToArray()};
+        return plan with{Executions=executions,Reviews=reviews,Changes=changes,Admissions=admissions.Values.ToArray(),RulesVersion=Version};
     }
     private static HashSet<string> Components(string? value)
     {

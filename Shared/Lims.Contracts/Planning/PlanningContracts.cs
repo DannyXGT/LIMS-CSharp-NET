@@ -68,11 +68,13 @@ public sealed record ImportReview(string Category, string Job, Guid? EpisodeId, 
 public sealed record PlanningReviewPage(IReadOnlyList<ImportReview> Items,int Total,int Page,int PageSize);
 public sealed record ImportChange(string Entity, string Action, string Job, Guid? EpisodeId, string? OriginalTest, string Before, string After);
 public sealed record FileCoverage(string File, string Name, string Sha256, int Rows, DateOnly? Earliest, DateOnly? Latest, string CoverageBasis);
+public sealed record PlanningOperationalImportRow(Guid EpisodeId,string Job,string OriginalTest,string? Equivalence,string? Laboratory,string State,int SourceRow);
+public sealed record PlanningOperationalImport(int NewTests,int NewJobs,int ExistingTests,int ReadyTests,int PendingTests,IReadOnlyList<PlanningOperationalImportRow> Rows);
 public sealed record PlanningImportPreview(Guid Id, string Status, long BaseRevision, ImportCut Cut,
     IReadOnlyList<FileCoverage> Files, IReadOnlyList<ImportChange> Changes,
     IReadOnlyList<ImportReview> Reviews, IReadOnlyList<ImportIssue> Issues, DateTimeOffset CreatedAt,
     int NewJobs, int NewTests, int UpdatedJobs, int LinkedManualTests,int UnchangedJobs=0,int AmbiguousRows=0,int PendingReview=0,
-    IReadOnlyList<PlanningAdmission>? Admissions=null);
+    IReadOnlyList<PlanningAdmission>? Admissions=null,PlanningOperationalImport? Operational=null);
 public sealed record PlanningImportResult(Guid Id, string Status, int NewJobs, int NewTests, int UpdatedJobs, int LinkedManualTests, bool AlreadyApplied);
 public sealed record PlanningBatch(Guid Id, string Status, string SummaryName, string ReportName, string Window, DateOnly Day, DateTimeOffset CreatedAt, DateTimeOffset? AppliedAt,
     int ActorId=0,string? ActorName=null,int NewJobs=0,int NewTests=0,int UpdatedJobs=0,int WipChanges=0,int ReviewCases=0);
@@ -102,6 +104,7 @@ public sealed record PlanningImportInspectionRow(string Category,string Job,Guid
     string? Laboratory,string? Service,DateOnly? InDate,DateOnly? DueDate,string? Buyer,string? Vendor,decimal? Usd,string? OfficialState,
     string Explanation,int SourceRow=0,int RelatedJobs=1,bool NoProgram=false)
 {
+    public string? PlanningTest=>Equivalence??OriginalTest;
     public string InDateText=>InDate?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)??"No informado";
     public string DueDateText=>DueDate?.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)??"No informado";
 }

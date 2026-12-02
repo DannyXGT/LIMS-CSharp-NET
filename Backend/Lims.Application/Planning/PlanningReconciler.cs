@@ -83,21 +83,22 @@ public static class PlanningReconciler
                     .Select(s=>s.ExecutionId).Distinct().ToArray())).ToArray();
                 if(id is not null && linked.All(l=>l.Ids.Length==1 && testsByEpisode[id.Value].Any(t=>t.Id==l.Ids[0]&&TestKey(t.OriginalTest)==group.Key)))
                 {
-                    foreach(var link in linked)
+                    foreach(var identity in linked.GroupBy(l=>l.Ids[0]))
                     {
+                        var link=identity.First();
                         var linkedExecution=testsByEpisode[id.Value].Single(t=>t.Id==link.Ids[0]);
                         map.TryGetValue(group.Key,out var current);
                         var reactAuthority=side2||(input.Cut.Policy is "HtmlReact" or "ReactTable")&&!ManualClassification(linkedExecution);
                         executions.Add(new(linkedExecution.Id,id.Value,row.Job,linkedExecution.OriginalTest,
                             reactAuthority?current?.Equivalence:ManualClassification(linkedExecution)?linkedExecution.Equivalence:current?.Equivalence??linkedExecution.Equivalence,
                             reactAuthority?current?.Laboratory:ManualClassification(linkedExecution)?linkedExecution.Laboratory:current?.Laboratory??linkedExecution.Laboratory,
-                            ManualClassification(linkedExecution)&&!side2?linkedExecution.NoProgram:current?.NoProgram==true,"Observe",[link.Source.Row],side2?"ReactSide2:v1":linkedExecution.ExecutionType,Origin:linkedExecution.Origin,ReactRowId:link.Source.ReactRowId));
+                            ManualClassification(linkedExecution)&&!side2?linkedExecution.NoProgram:current?.NoProgram==true,"Observe",identity.Select(l=>l.Source.Row).ToArray(),side2?"ReactSide2:v1":linkedExecution.ExecutionType,Origin:linkedExecution.Origin,ReactRowId:link.Source.ReactRowId));
                         ClassificationChange(linkedExecution,executions[^1]);
                         if(linkedExecution.Origin=="Manual")reviews.Add(new("ManualManaged",row.Job,id,row.Test,"Vínculo fuente ya conciliado: se conserva la ejecución manual y su marcado.",link.Source.Row));
                     }
                     continue;
                 }
-                if (id is null || group.Count() > 1)
+                if (id is null || group.Count() > 1&&input.Cut.Policy!="HtmlReact")
                 { foreach (var source in group) reviews.Add(new("ExecutionIdentity", row.Job, id, source.Test, "La fuente no distingue episodios/repeticiones. Vincule explícitamente o cree una ejecución autorizada.", source.Row)); continue; }
                 var candidates = testsByEpisode[id.Value].Where(t => TestKey(t.OriginalTest) == group.Key).ToArray();
                 if (candidates.Length > 1)
@@ -118,6 +119,7 @@ public static class PlanningReconciler
         }
         foreach (var episode in episodes.Where(e => e.HasSummary && !reportJobs.Contains(e.Job)))
         {
+            if(input.Cut.Policy=="HtmlReact"&&PlanningImportRules.IsRevision(episode.Job))continue;
             if(existingByJob[episode.Job].Any(e=>testsByEpisode[e.Id].Any()))
             {
                 if(testsByEpisode[episode.Id].Any(t=>t.Origin=="Manual"))reviews.Add(new("ManualManaged",episode.Job,episode.Id,null,"Pruebas manuales conservadas"));

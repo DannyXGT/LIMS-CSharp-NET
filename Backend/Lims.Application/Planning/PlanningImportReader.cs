@@ -19,7 +19,8 @@ public static partial class PlanningImportReader
         var files = new List<FileCoverage>();
         ReadFile("Summary", summaryName, summary, ["Report #", "Reg Date", "Delivery Date"]);
         ReadFile("Report List", reportName, report, ["Report_no", "Test_Name"]);
-        var fingerprint = Hash(Encoding.UTF8.GetBytes($"{PlanningLimits.ReaderProfile}|{cut.Policy}|{cut.TargetInDate:yyyy-MM-dd}|{cut.Window}|{cut.Day:yyyy-MM-dd}|{Hash(summary)}|{Hash(report)}"));
+        var profile=cut.Policy=="HtmlReact"?$"{PlanningLimits.ReaderProfile}|{PlanningImportRules.Version}":PlanningLimits.ReaderProfile;
+        var fingerprint = Hash(Encoding.UTF8.GetBytes($"{profile}|{cut.Policy}|{cut.TargetInDate:yyyy-MM-dd}|{cut.Window}|{cut.Day:yyyy-MM-dd}|{Hash(summary)}|{Hash(report)}"));
         return new(cut, summary, report, Path.GetFileName(summaryName), Path.GetFileName(reportName), fingerprint, files, rows, issues);
 
         void ReadFile(string file, string name, byte[] bytes, string[] headers)

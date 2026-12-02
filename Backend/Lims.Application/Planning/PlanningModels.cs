@@ -18,7 +18,7 @@ public sealed record ProposedExecution(Guid Id, Guid EpisodeId, string Job, stri
     string? Laboratory, bool NoProgram, string Action, IReadOnlyList<int> SourceRows,string? Rule=null,Guid? ParentExecutionId=null,string Origin="ReportList",long? ReactRowId=null);
 public sealed record PlanningPlan(IReadOnlyList<ProposedEpisode> Episodes, IReadOnlyList<ProposedExecution> Executions,
     IReadOnlyList<ImportChange> Changes, IReadOnlyList<ImportReview> Reviews, IReadOnlyList<ImportIssue> Issues,
-    IReadOnlyList<PlanningAdmission>? Admissions=null,string? ReactStateToken=null);
+    IReadOnlyList<PlanningAdmission>? Admissions=null,string? ReactStateToken=null,string? RulesVersion=null);
 public sealed class PlanningConflictException(string message) : Exception(message);
 public sealed class PlanningValidationException(string message) : Exception(message);
 

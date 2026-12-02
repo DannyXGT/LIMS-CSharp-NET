@@ -65,7 +65,7 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
     }
     private static Button Action(string text,LimsIconKind icon,Func<Task> action,bool primary=false)
     {
-        var button=PlanningUi.Button(text,action,primary);LimsAction.SetIcon(button,icon);AutomationProperties.SetName(button,text);button.MinHeight=34;return button;
+        var button=PlanningImportVisuals.Action(text,icon,action,primary);button.MinHeight=34;return button;
     }
     private static Border Surface(UIElement child,Thickness? padding=null)=>new(){Child=child,Background=PlanningUi.Brush("LimsSurfaceBrush"),BorderBrush=PlanningUi.Brush("LimsBorderBrush"),BorderThickness=new(1),CornerRadius=new(8),Padding=padding??new Thickness(12)};
     private static Grid Split(FrameworkElement left,FrameworkElement right)

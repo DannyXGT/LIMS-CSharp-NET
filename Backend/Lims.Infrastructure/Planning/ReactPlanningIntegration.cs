@@ -70,7 +70,7 @@ public sealed partial class PostgresPlanningStore
             string? Get(string name)=>Field(j,name);
             var test=Get("nombre_tecnico")??Get("test_name_tecnico");if(string.IsNullOrWhiteSpace(test))continue;
             var eq=Field(master.RootElement,"nombre_planificacion")??Get("nombre_planificacion")??Get("nombre_prueba_plan");var lab=Get("lab");
-            var no=Get("activo")=="False"||Get("activo")=="false"||blacklist.Contains(PlanningReconciler.TestKey(test))||PlanningImportRules.Token(lab)=="NO PROGRAMAR";
+            var no=Get("activo")=="False"||Get("activo")=="false"||blacklist.Contains(PlanningReconciler.TestKey(test));
             source.Add((test,no?null:eq,no?null:lab,no,raw+masterRaw));
         }
         return source.GroupBy(s=>PlanningReconciler.TestKey(s.Test),StringComparer.Ordinal).Select(g=>
@@ -154,6 +154,7 @@ public sealed partial class PostgresPlanningStore
         var executions=plan.Executions.ToDictionary(x=>x.Id);
         var episodes=(await Episodes(c,tx,plan.Executions.Select(x=>x.Job).Distinct().ToArray(),ct).ConfigureAwait(false))
             .ToDictionary(e=>e.Id,e=>new ProposedEpisode(e.Id,e.Job,e.Wip,false,0,e.Official));
+        var inserted=await InsertNewReactRows(c,tx,plan,episodes,ct).ConfigureAwait(false);
         await using var writes=new NpgsqlBatch(c,tx);
         void Queue(string sql,params (string Name,object? Value)[] args)
         {
@@ -174,6 +175,7 @@ public sealed partial class PostgresPlanningStore
         foreach(var admission in plan.Admissions??[])
         {
             var x=executions[admission.ExecutionId];var state=admission.State;var reason=admission.Reason;long? reactId=null;
+            var fresh=inserted.TryGetValue(x.Job+" - "+x.Equivalence,out var insertedId);
             var e=episodes.GetValueOrDefault(x.EpisodeId);
             if(e is null)
             {
@@ -183,8 +185,11 @@ public sealed partial class PostgresPlanningStore
             if(state=="Active")
             {
                 // Active projections can share an operational row; preceding identity writes must be visible.
-                await Flush().ConfigureAwait(false);
+                if(!fresh)await Flush().ConfigureAwait(false);
                 var key=x.Job+" - "+x.Equivalence;
+                if(fresh)reactId=insertedId;
+                else
+                {
                 await using(var prior=Command(c,tx,"""
                     SELECT own.react_row_id FROM planning.react_execution_links own WHERE own.execution_id=@id
                     AND NOT EXISTS(SELECT 1 FROM planning.react_execution_links other JOIN planning.executions member ON member.id=other.execution_id
@@ -209,6 +214,7 @@ public sealed partial class PostgresPlanningStore
                     {throw new PlanningConflictException("La identidad React cambió después de la revisión. Valide nuevamente.");}
                     else reactId=r.GetInt64(0);
                 }
+                }
                 if(state=="Active"&&reactId is null)
                 {
                     await using var cmd=Command(c,tx,"""
@@ -227,6 +233,10 @@ public sealed partial class PostgresPlanningStore
                 }
                 if(reactId is not null&&x.ReactRowId is null)
                 {
+                    if(fresh)
+                        Queue("UPDATE public.planificacion_activa SET test_name_tecnico=@test WHERE id=@id",("test",x.OriginalTest),("id",reactId));
+                    else
+                    {
                     await Execute(c,tx,"UPDATE public.planificacion_activa SET job_prueba=@key,prueba=@eq,nombre_prueba_plan=@eq,test_name_tecnico=@test,laboratorio=@lab,lab=@lab WHERE id=@id",ct,
                         ("key",key),("eq",x.Equivalence),("test",x.OriginalTest),("lab",x.Laboratory),("id",reactId)).ConfigureAwait(false);
                     if(x.Rule=="ReactSide2:v1")
@@ -242,6 +252,7 @@ public sealed partial class PostgresPlanningStore
                         WHERE id=@id AND NOT manual_pinned
                         """,ct,("id",reactId),("indate",e.Source.InDate),("due",e.Source.DueDate),("buyer",e.Source.Buyer),("vendor",e.Source.Vendor),("service",e.Source.Service),
                         ("usd",e.Source.Usd),("over250",e.Source.Usd is null?null:e.Source.Usd>250?"SI":"NO"),("amount",e.Source.Amount),("currency",e.Source.Currency),("status",e.Official?.SampleStatus),("close",e.Official?.CloseDate)).ConfigureAwait(false);
+                    }
                 }
             }
             if(state=="MissingEquivalence")
@@ -266,7 +277,7 @@ public sealed partial class PostgresPlanningStore
             Queue("INSERT INTO planning.history(id,episode_id,action,actor_id,reason,details) VALUES(@id,@episode,'ImportAdmission',@actor,@reason,@details::jsonb)",
                 ("id",Guid.NewGuid()),("episode",x.EpisodeId),("actor",actor),("reason",reason),
                 ("details",Serialize(new{ExecutionId=x.Id,ReactRowId=reactId,State=state,admission.Rule,x.ParentExecutionId,Version=PlanningImportRules.Version,BatchId=batch})));
-            if(state=="Active"||writes.BatchCommands.Count>=384)await Flush().ConfigureAwait(false);
+            if(state=="Active"&&!fresh||writes.BatchCommands.Count>=384)await Flush().ConfigureAwait(false);
         }
         await Flush().ConfigureAwait(false);
     }

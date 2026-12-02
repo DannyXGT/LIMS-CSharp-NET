@@ -27,7 +27,7 @@ foreach($scenario in @('empty','selected','timeout','review')){
     Copy-Item -LiteralPath (Join-Path $evidence ('planning-import-'+$scenario+'.json')) -Destination (Join-Path $evidence ('planning-import-'+$scenario+'-'+$Width+'x'+$Height+'.json'))
     Copy-Item -LiteralPath (Join-Path $evidence ('import-'+$scenario+'.png')) -Destination (Join-Path $evidence ('import-'+$scenario+'-'+$Width+'x'+$Height+'.png'))
     if($scenario -eq 'review'){
-        foreach($reviewImage in @('review-content','review-equivalences')){
+        foreach($reviewImage in @('review-content','review-equivalences','review-saving','import-summary')){
             Copy-Item -LiteralPath (Join-Path $evidence ($reviewImage+'.png')) -Destination (Join-Path $evidence ($reviewImage+'-'+$Width+'x'+$Height+'.png'))
         }
     }

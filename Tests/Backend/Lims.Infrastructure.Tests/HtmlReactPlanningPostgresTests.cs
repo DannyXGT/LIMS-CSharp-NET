@@ -23,6 +23,29 @@ public sealed partial class PlanningPostgresTests
         """;
     private static PlanningImportInput ReactInput(params PlanningSourceRow[] rows)=>Input(rows) with{Cut=new("Noon",new(2026,11,16),"HtmlReact")};
     [PlanningDatabaseFact]
+    public async Task IncrementalReviewCountsCanonicalCombinationsAgainstReactWithoutLosingTechnicalSources()
+    {
+        await using var db=await TestDatabase.Create();await db.Sql(ReactFixture+ReactPlanningSchema.Sql);
+        await db.Sql("INSERT INTO public.planificacion_test_map(nombre_tecnico,nombre_planificacion,lab) VALUES('Technical A','DIMENSIONAL','Physical'),('Technical B','DIMENSIONAL','Physical'); INSERT INTO public.planificacion_activa(job_prueba,jobs,test_name_tecnico,fecha_ingreso) VALUES('EXISTING - DIMENSIONAL','EXISTING','Technical A','2026-11-16')");
+        var seed=Summary();var input=ReactInput(
+            seed with{Job="EXISTING"},Report(2,"Technical A") with{Job="EXISTING"},Report(3,"Technical B") with{Job="EXISTING"},
+            seed with{Row=3,Job="NEW",Wip=seed.Wip! with{InDate=new(2026,11,15),Service="Express"}},Report(4,"Technical A") with{Job="NEW"},Report(5,"Technical B") with{Job="NEW"},Report(6,"Technical B") with{Job="NEW"},
+            seed with{Row=4,Job="ONLY-REV1"},Report(7,"Technical A") with{Job="REPORT-ONLY"});
+        var preview=await db.Store.PreviewAsync(input,1,default);var operational=Assert.IsType<PlanningOperationalImport>(preview.Operational);
+        Assert.Equal(1,operational.NewTests);Assert.Equal(1,operational.NewJobs);Assert.Equal(2,operational.ExistingTests);
+        var inspection=(await db.Store.InspectImportAsync(preview.Id,default))!;
+        Assert.Equal("DIMENSIONAL",Assert.Single(inspection.Items,r=>r.Category=="Emergency").PlanningTest);
+        Assert.DoesNotContain(inspection.Items,r=>r.Category=="SummaryWithoutReport"&&r.Job=="ONLY-REV1");
+        await db.Store.ConfirmAsync(preview.Id,1,default);
+        Assert.Equal(2L,await db.Scalar("SELECT count(*) FROM planning.executions x JOIN planning.episodes e ON e.id=x.episode_id WHERE e.job='NEW'"));
+        Assert.Equal(3L,await db.Scalar("SELECT count(*) FROM planning.source_rows WHERE job='NEW' AND file='Report List' AND execution_id IS NOT NULL"));
+        Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM public.planificacion_activa WHERE jobs='NEW'"));
+        var repeated=await db.Store.PreviewAsync(input with{Fingerprint=Guid.NewGuid().ToString("N")},1,default);
+        Assert.Equal(0,repeated.NewTests);Assert.Equal(0,repeated.Operational!.NewTests);
+        await db.Store.ConfirmAsync(repeated.Id,1,default);
+        Assert.Equal(2L,await db.Scalar("SELECT count(*) FROM planning.executions x JOIN planning.episodes e ON e.id=x.episode_id WHERE e.job='NEW'"));
+    }
+    [PlanningDatabaseFact]
     public Task HtmlReactLargeConfirmationCommitsActiveAndDeferredRowsWithHistoryAndIdempotency()=>ConfirmLargeVolume(8255,110);
     [PlanningDatabaseFact]
     public Task HtmlReactLargeActiveConfirmationPreservesAllExecutionLinks()=>ConfirmLargeVolume(1500,1500);
@@ -34,7 +57,8 @@ public sealed partial class PlanningPostgresTests
         var rows=Enumerable.Range(1,count).SelectMany(i=>new[]{
             seed with{Row=i+2,Job=$"VOLUME{i:D6}",Wip=seed.Wip! with{InDate=new(2026,11,i<=active?16:15)}},
             Report(i+2,"Technical source") with{Job=$"VOLUME{i:D6}"}}).ToArray();
-        var preview=await db.Store.PreviewAsync(ReactInput(rows),1,default);
+        var input=ReactInput(rows);input=input with{Cut=input.Cut with{TargetInDate=new(2026,11,16)}};
+        var preview=await db.Store.PreviewAsync(input,1,default);
         Assert.Equal(active,preview.Admissions!.Count(a=>a.State=="Active"));
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(25));
         var result=await db.Store.ConfirmAsync(preview.Id,1,deadline.Token);
@@ -47,7 +71,7 @@ public sealed partial class PlanningPostgresTests
         Assert.Equal(before,await db.Scalar("SELECT count(*) FROM planning.history"));
     }
     [PlanningDatabaseFact]
-    public async Task HtmlReactLargePreviewBatchesIdentitiesAndKeepsAmbiguousRepeatsForReview()
+    public async Task HtmlReactLargePreviewBatchesIdentitiesAndKeepsDuplicateSourceRowsOnOneExecution()
     {
         await using var db=await TestDatabase.Create();await db.Sql(ReactFixture+ReactPlanningSchema.Sql);
         await db.Sql("INSERT INTO public.planificacion_test_map(nombre_tecnico,nombre_planificacion,lab) VALUES('Technical source','Canonical name','Chemical')");
@@ -56,10 +80,10 @@ public sealed partial class PlanningPostgresTests
         using var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(25));
         var preview=await db.Store.PreviewAsync(ReactInput(rows),1,deadline.Token);
         var admissions=Assert.IsAssignableFrom<IReadOnlyList<PlanningAdmission>>(preview.Admissions);
-        Assert.Equal(1501,preview.NewTests);Assert.Equal(1501,admissions.Select(a=>a.ExecutionId).Distinct().Count());
-        Assert.Equal(1500,admissions.Count(a=>a.State=="Active"));
+        Assert.Equal(1502,preview.NewTests);Assert.Equal(1502,admissions.Select(a=>a.ExecutionId).Distinct().Count());
+        Assert.Equal(1501,admissions.Count(a=>a.State=="Active"));
         Assert.Equal("Unclassified source",Assert.Single(admissions,a=>a.State=="MissingEquivalence").OriginalTest);
-        Assert.Equal(2,preview.Reviews.Count(r=>r.Job=="REPEATED"&&r.Category=="ExecutionIdentity"));
+        Assert.DoesNotContain(preview.Reviews,r=>r.Job=="REPEATED"&&r.Category=="ExecutionIdentity");
         var inspection=await db.Store.InspectImportAsync(preview.Id,deadline.Token);
         Assert.Equal("Unclassified source",Assert.Single(inspection!.Items,r=>r.Category=="MissingEquivalence").OriginalTest);
         Assert.Equal(0L,await db.Scalar("SELECT count(*) FROM public.planificacion_activa"));

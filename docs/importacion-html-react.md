@@ -2,6 +2,10 @@
 
 ## Corrección del 2 de diciembre de 2026
 
+La revisión de Side 1 ahora presenta la proyección incremental de JOB + prueba clasificada, separada de las ejecuciones técnicas retenidas en procedencia. Cruza Summary y Report List, excluye revisiones y cierres, respeta el catálogo activo y los archivados manuales, agrupa los nombres técnicos que tienen una misma clasificación y compara con las claves activas de React. Las emergencias se cuentan por combinación nueva y muestran el nombre clasificado. Los REV no aparecen como Summary sin Report List. Los faltantes de clasificación enumeran solamente los JOBs candidatos de esta carga.
+
+Se ejecutó el lector original de React en una transacción de solo lectura y .NET sobre una copia desechable de la misma instantánea local, con `a0_-_pro-invoice_summary_03Dec2026021754673.xlsx` y `a0_-_delay_report_list_based_on_due_date_03Dec2026021810118.xlsx`: ambos obtuvieron 199 combinaciones, 22 JOBs, 168 clasificados, 31 pendientes y 28 emergencias; coincidieron los nombres y no hubo JOBs sin Report List. La confirmación preservó las 4,542 filas fuente y dejó visibles GUAT26026994 y GUAT26026995 en la consulta operativa. Esta instantánea local no es el estado actual del servidor y no acredita las cantidades 174/21/8 de la captura. La conexión directa al PostgreSQL remoto expiró. Evidencia local: `artifacts/validation/import-parity-dec02/`; prueba reproducible: `ExplicitWorkbooksMatchReactIncrementalProjectionWithTheSameReadOnlySnapshot` con `LIMS_IMPORT_SNAPSHOT` y `LIMS_IMPORT_REFERENCE` además de las variables de los XLSX.
+
 El cliente usaba el límite general de 30 segundos también para preparar, inspeccionar y confirmar una importación. Estas tres operaciones ahora tienen un cliente HTTP autorizado con cinco minutos de presupuesto; conserva sesión, renovación del token y correlación. Las consultas normales conservan su límite anterior. Mientras espera, la ventana muestra tiempo transcurrido; una respuesta fallida no borra los archivos seleccionados.
 
 La consulta de bandejas calculaba los mismos casos y su asignación exclusiva tres veces para contadores, total y página. Ahora devuelve los tres en una sola consulta y una misma instantánea. La comprobación de pruebas existentes lee únicamente las columnas de identidad disponibles en las tablas React; no convierte todos los campos de cada registro a JSON. Acepta `jobs`, `job` o `report_no`, conserva JOBs con guion y normaliza mayúsculas y espacios exteriores.
@@ -14,14 +18,16 @@ Validación reproducible: `PlanningCurrentFilesTests` admite `LIMS_IMPORT_SUMMAR
 
 El diseño se verifica con el harness WinUI del AppShell, a 125 % de escala, usando archivos y transporte ficticios. La instalación en el servidor y una importación autenticada desde el cliente conectado siguen siendo límites separados.
 
+La confirmación inserta las combinaciones activas nuevas en lotes de hasta 256 y agrupa sus vínculos y auditorías. Las filas existentes, las identidades explícitas y las asignaciones manuales conservan su validación individual. Todas las escrituras siguen dentro de la misma transacción; el token de estado y los bloqueos se comprueban antes de insertar.
+
 ## Contrato operativo
 
-La importación conserva fuente e identidades; la admisión decide qué aparece en trabajo activo. La secuencia es HTML primero, mejoras React después y persistencia sobre las tablas compartidas. El host, sesión, permisos y cliente WinUI existentes se conservan.
+La importación conserva fuente e identidades; la admisión decide qué aparece en trabajo activo. Side 1 usa la carga incremental de React; el filtro de fecha del HTML se aplica solo cuando el operador elige una fecha. El host, sesión, permisos y cliente WinUI existentes se conservan.
 
 - `Summary` aporta Buyer, Vendor, servicio, ingreso, vencimiento, importe, moneda, tasa y estados oficiales. Report List aporta las pruebas. Cada celda original queda archivada.
 - `Close Date`, `Report Closed` e `Invoice Generated` conservan el registro como histórico y excluyen nuevas admisiones operativas.
 - Un guion en el JOB se trata como revisión/reingreso por conciliar, siguiendo el HTML. La carga complementaria o la asignación manual son acciones explícitas y auditadas.
-- La fecha de ingreso objetivo puede seleccionarse; vacía utiliza la más reciente del WIP disponible. Un cambio de fecha objetivo no retira una ejecución ya admitida.
+- La fecha de ingreso objetivo puede seleccionarse; vacía incluye todas las fechas de Summary. Un cambio de fecha objetivo no retira una ejecución ya admitida.
 - La falta de equivalencia produce una ejecución trazable fuera del trabajo activo y una fila en la cola React. Clasificarla reprocesa el lote persistido sin requerir nuevamente el archivo.
 - NO PROGRAMAR, subcontrato y laboratorio fuera de la lista del HTML quedan identificados fuera del trabajo activo. Falta de Summary y fechas incompletas se conservan para revisión.
 - La ausencia de una prueba en otra carga no borra ni archiva por sí sola registros anteriores. Los archivados manuales se respetan.

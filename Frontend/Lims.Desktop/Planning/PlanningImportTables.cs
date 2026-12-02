@@ -70,7 +70,8 @@ public sealed partial class PlanningImportsView
         _history.ItemTemplate=TableTemplate([("Created",160),("Actor",170),("Cut",170),("State",100),("Results",460),("Files",470)]);
         AutomationProperties.SetName(_history,"Historial de importaciones");
         var layout=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));layout.RowSpacing=8;
-        PlanningUi.Place(layout,PlanningUi.Row(Action("Consultar lote seleccionado",LimsIconKind.ViewDetail,OpenHistory),Action("Actualizar historial",LimsIconKind.Refresh,()=>LoadHistory(CancellationToken.None))),0);
+        var actions=PlanningUi.Row(Action("Consultar lote",LimsIconKind.ViewDetail,OpenHistory),Action("Actualizar",LimsIconKind.Refresh,()=>LoadHistory(CancellationToken.None)));
+        PlanningUi.Place(layout,Surface(ResponsiveSplit(PlanningImportVisuals.Heading(LimsIconKind.Traceability,"Historial de importaciones","Consulta el resultado, los archivos y la revisión de cada lote."),actions),new Thickness(14)),0);
         PlanningUi.Place(layout,TableBody(_history,TableHeader([("Fecha",160),("Usuario",170),("Día / corte",170),("Estado",100),("Resultados del lote",460),("Procedencia",470)]),1530),1);
         _history.DoubleTapped+=async(_,_)=>await OpenHistory();return layout;
     }

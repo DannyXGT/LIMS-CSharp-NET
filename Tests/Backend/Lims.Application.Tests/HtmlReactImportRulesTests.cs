@@ -22,6 +22,13 @@ public sealed class HtmlReactImportRulesTests
         Assert.Equal(expected,Assert.Single(plan.Admissions!).State);Assert.Single(plan.Executions);Assert.Equal(2,input.Rows.Count);
     }
     [Fact]
+    public void IncrementalImportIncludesEverySummaryDateWithoutAnImplicitLatestDateCut()
+    {
+        var input=Input(Summary("J1"),Summary("J2") with{Wip=Summary("J2").Wip! with{InDate=new(2026,11,17)}},Report("J1","Original"),Report("J2","Original"));
+        var plan=PlanningReconciler.Plan(input,[],[],[new("Original","Plan","Physical",false,0)]);
+        Assert.Equal(2,plan.Admissions!.Count(a=>a.State=="Active"));
+    }
+    [Fact]
     public void UnknownMappingStaysPendingRatherThanActive()
     {var plan=PlanningReconciler.Plan(Input(Summary("J1"),Report("J1","Unmapped")),[],[],[]);Assert.Equal("MissingEquivalence",Assert.Single(plan.Admissions!).State);}
     [Fact]
