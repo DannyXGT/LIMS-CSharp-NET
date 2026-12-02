@@ -8,14 +8,30 @@ public sealed partial class PostgresPlanningStore
     // execution origin, classification, date window or operational disposition.
     private static async Task<string> AssignedTestJobsSql(NpgsqlConnection c,NpgsqlTransaction tx,CancellationToken ct)
     {
-        var sql="SELECT e.job FROM planning.episodes e JOIN planning.executions x ON x.episode_id=e.id";
+        var sql="SELECT e.job FROM planning.episodes e JOIN planning.executions x ON x.episode_id=e.id WHERE nullif(trim(x.original_test),'') IS NOT NULL";
+        var columns=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
+        await using(var cmd=Command(c,tx,"SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('planificacion_activa','planificacion_archivada')"))
+        await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
+            while(await r.ReadAsync(ct).ConfigureAwait(false))
+            {
+                var table=r.GetString(0);if(!columns.TryGetValue(table,out var names))columns.Add(table,names=new(StringComparer.Ordinal));
+                names.Add(r.GetString(1));
+            }
         foreach(var table in new[]{"planificacion_activa","planificacion_archivada"})
         {
-            await using var cmd=Command(c,tx,"SELECT to_regclass(@table) IS NOT NULL",("table","public."+table));
-            if(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not true)continue;
+            if(!columns.TryGetValue(table,out var names))continue;
             // Archived installations can have fewer columns. Never split a composite
             // key: JOBs containing hyphens must keep their exact identity.
-            sql+=$" UNION SELECT coalesce(nullif(trim(to_jsonb(a)->>'jobs'),''),nullif(trim(to_jsonb(a)->>'report_no'),'')) FROM public.{table} a WHERE coalesce(nullif(trim(to_jsonb(a)->>'test_name_tecnico'),''),nullif(trim(to_jsonb(a)->>'prueba'),''),nullif(trim(to_jsonb(a)->>'nombre_prueba_plan'),'')) IS NOT NULL";
+            // Select only the known identity columns. Serializing entire operational
+            // records here repeated the work for every row and prevented filter pushdown.
+            string Value(IEnumerable<string> fields)
+            {
+                var available=fields.Where(names.Contains).Select(name=>$"nullif(trim(a.{name}),'')").ToArray();
+                return available.Length switch{0=>"NULL::text",1=>available[0],_=>"coalesce("+string.Join(',',available)+")"};
+            }
+            var job=Value(["jobs","job","report_no"]);var test=Value(["test_name_tecnico","prueba","nombre_prueba_plan"]);
+            if(job=="NULL::text"||test=="NULL::text")continue;
+            sql+=$" UNION ALL SELECT upper({job}) FROM public.{table} a WHERE {test} IS NOT NULL";
         }
         return sql;
     }

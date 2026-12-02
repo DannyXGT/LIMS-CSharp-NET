@@ -42,7 +42,7 @@ public sealed partial class PlanningImportsView
         _confirm=PlanningUi.Button("Confirmar lote revisado",Confirm,true,()=>!_busy&&_step==3&&_preview is{Status:"Preview"} p&&!p.Issues.Any(i=>i.Blocking));
         AutomationProperties.SetName(_confirm,"Confirmar lote revisado");LimsAction.SetIcon(_confirm,LimsIconKind.Save);
         var clear=Action("Limpiar",LimsIconKind.Cancel,()=>{BeginImport();return Task.CompletedTask;});
-        var side1=PlanningUi.Stack(PlanningUi.Text("Side 1",18),
+        var side1=PlanningUi.Stack(SourceHeading("01","Side 1 · Carga principal","Summary aporta los JOBs y sus datos. Report List aporta las pruebas."),
             FileCard("Report List",_reportName,_reportCoverage,()=>Pick(false)),FileCard("Summary",_summaryName,_summaryCoverage,()=>Pick(true)));side1.Spacing=8;
         var formActions=PlanningUi.Row(clear,_validate,_toConfirmation,_confirm);formActions.HorizontalAlignment=HorizontalAlignment.Right;
         var options=PlanningUi.Row(_window,_day,_targetInDate);options.Spacing=10;
@@ -51,27 +51,36 @@ public sealed partial class PlanningImportsView
         _importSide2=PlanningUi.Button("Importar Side 2",async()=>{_importingSide2=true;await Preview();},true,()=>!_busy&&_supplement is not null);
         LimsAction.SetIcon(_importSide2,LimsIconKind.Import);AutomationProperties.SetName(_importSide2,"Importar Side 2");
         _importSide2.HorizontalAlignment=HorizontalAlignment.Right;
-        var side2=PlanningUi.Stack(PlanningUi.Text("Side 2",18),
+        var side2=PlanningUi.Stack(SourceHeading("02","Side 2 · Carga complementaria","Agrega las pruebas y fechas declaradas en tu archivo de planificación."),
             FileCard("Planificación",_side2Name,_side2Coverage,PickSupplement),_importSide2);side2.Spacing=8;
         var side2Surface=Surface(side2);
-        var sources=new Grid{ColumnSpacing=12,RowSpacing=12};sources.ColumnDefinitions.Add(new());sources.ColumnDefinitions.Add(new());sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.Children.Add(side1Surface);sources.Children.Add(side2Surface);
-        sources.SizeChanged+=(_,e)=>{var stacked=e.NewSize.Width<1050;Grid.SetColumnSpan(side1Surface,stacked?2:1);Grid.SetColumn(side2Surface,stacked?0:1);Grid.SetRow(side2Surface,stacked?1:0);Grid.SetColumnSpan(side2Surface,stacked?2:1);};
+        var sources=new Grid{ColumnSpacing=16,RowSpacing=16};sources.ColumnDefinitions.Add(new(){Width=new(3,GridUnitType.Star)});sources.ColumnDefinitions.Add(new(){Width=new(2,GridUnitType.Star)});sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.RowDefinitions.Add(new(){Height=GridLength.Auto});sources.Children.Add(side1Surface);sources.Children.Add(side2Surface);
+        sources.SizeChanged+=(_,e)=>{var stacked=e.NewSize.Width<900;Grid.SetColumnSpan(side1Surface,stacked?2:1);Grid.SetColumn(side2Surface,stacked?0:1);Grid.SetRow(side2Surface,stacked?1:0);Grid.SetColumnSpan(side2Surface,stacked?2:1);};
         PlanningUi.Place(_flowBody,sources,0);
-        var settings=new Expander{Header="Corte y fechas",HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch,Content=new ScrollViewer{Content=options,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        var settings=new Expander{Header="Corte y fechas de la carga",HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch,Content=PlanningUi.Stack(options,PlanningUi.Text("Ingreso vacío: se utiliza el más reciente del WIP. Las pruebas ya asignadas se conservan.",12,true))};
         ToolTipService.SetToolTip(_targetInDate,"Vacío: ingreso más reciente");PlanningUi.Place(_flowBody,settings,2);
         var validation=PlanningUi.Stack(_validationSummary,_fileIssues);validation.Spacing=2;_validationPanel.Content=validation;PlanningUi.Place(_flowBody,_validationPanel,4);
         _fileIssues.ItemTemplate=TableTemplate([("File",95),("Code",180),("Message",740)]);
-        _flowScroll.Content=_flowBody;_flow.Content=_flowScroll;_flowBody.Margin=new(0,0,0,4);_flowBody.HorizontalAlignment=HorizontalAlignment.Stretch;SetStep(0);
+        _flowScroll.Content=_flowBody;_flow.Content=_flowScroll;_flowBody.Margin=new(0,0,0,4);_flowBody.HorizontalAlignment=HorizontalAlignment.Stretch;
+        _flowScroll.SizeChanged+=(_,e)=>{if(e.NewSize.Width>0)_flowBody.MaxWidth=e.NewSize.Width;};SetStep(0);
         _window.SelectionChanged+=(_,_)=>InvalidateCut();_day.DateChanged+=(_,_)=>InvalidateCut();
         _targetInDate.DateChanged+=(_,_)=>InvalidateCut();
     }
+    private static Grid SourceHeading(string number,string title,string description)
+    {
+        var badge=new Border{Width=34,Height=34,CornerRadius=new(8),Background=PlanningUi.Brush("LimsAccentSoftBrush"),Child=new TextBlock{Text=number,FontSize=13,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Foreground=PlanningUi.Brush("LimsAccentBrush"),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center}};
+        var caption=PlanningUi.Text(title,17);caption.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
+        var detail=PlanningUi.Text(description,12,true);detail.TextWrapping=TextWrapping.Wrap;
+        var text=PlanningUi.Stack(caption,detail);text.Spacing=3;
+        var heading=new Grid{ColumnSpacing=12,Margin=new(2,2,2,10)};heading.ColumnDefinitions.Add(new(){Width=GridLength.Auto});heading.ColumnDefinitions.Add(new());heading.Children.Add(badge);Grid.SetColumn(text,1);heading.Children.Add(text);return heading;
+    }
     private static Border FileCard(string label,TextBlock filename,TextBlock coverage,Func<Task> pick)
     {
-        filename.MaxLines=1;filename.TextTrimming=TextTrimming.CharacterEllipsis;
+        filename.MaxLines=2;filename.TextWrapping=TextWrapping.Wrap;filename.TextTrimming=TextTrimming.CharacterEllipsis;
         var button=Action("Seleccionar",LimsIconKind.Import,pick);AutomationProperties.SetName(button,"Seleccionar archivo "+label);var title=PlanningUi.Text(label,14);title.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
-        var row=new Grid{ColumnSpacing=12,MinHeight=38};foreach(var width in new[]{new GridLength(115),new GridLength(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto})row.ColumnDefinitions.Add(new(){Width=width});
-        var elements=new FrameworkElement[]{title,filename,coverage,button};for(var i=0;i<elements.Length;i++){elements[i].VerticalAlignment=VerticalAlignment.Center;Grid.SetColumn(elements[i],i);row.Children.Add(elements[i]);}
-        return Surface(row,new Thickness(10,6,10,6));
+        var row=new Grid{ColumnSpacing=10,RowSpacing=4,MinHeight=56};row.ColumnDefinitions.Add(new());row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});row.RowDefinitions.Add(new(){Height=GridLength.Auto});row.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        row.Children.Add(title);Grid.SetColumn(coverage,1);row.Children.Add(coverage);Grid.SetColumn(button,2);Grid.SetRowSpan(button,2);button.VerticalAlignment=VerticalAlignment.Center;row.Children.Add(button);Grid.SetRow(filename,1);Grid.SetColumnSpan(filename,2);row.Children.Add(filename);
+        return Surface(row,new Thickness(12,10,12,10));
     }
     private void InvalidateCut()
     {if(_updatingFlow||_busy||_preview?.Status!="Preview")return;InvalidatePreview();Message("El corte cambió. Vuelve a validar los archivos antes de confirmar.");}

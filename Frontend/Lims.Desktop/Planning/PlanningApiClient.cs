@@ -130,7 +130,11 @@ public sealed class PlanningApiClient(IHttpClientFactory clients)
         {
             using var request=new HttpRequestMessage(method,path);
             request.Content=body is HttpContent content?content:body is null?null:JsonContent.Create(body,options:Json);
-            using var response=await clients.CreateClient(ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
+            // Workbooks and persisted inspection can take longer than a small interactive query.
+            // Keep the same session and authorization pipeline, with an import-specific budget.
+            var importing=path.StartsWith("/api/planning/imports/",StringComparison.Ordinal)&&
+                (path.EndsWith("/preview",StringComparison.Ordinal)||path.EndsWith("/inspection",StringComparison.Ordinal)||path.EndsWith("/confirm",StringComparison.Ordinal));
+            using var response=await clients.CreateClient(importing?ApiClientNames.PlanningImport:ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
             if(!response.IsSuccessStatusCode)return new(false,default,await Error(response,ct).ConfigureAwait(false),(int)response.StatusCode);
             if(response.StatusCode==System.Net.HttpStatusCode.NoContent)return new(true,default,null,204);
             return new(true,await response.Content.ReadFromJsonAsync<T>(Json,ct).ConfigureAwait(false),null,(int)response.StatusCode);

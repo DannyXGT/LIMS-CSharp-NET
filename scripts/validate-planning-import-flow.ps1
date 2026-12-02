@@ -1,8 +1,8 @@
-param([switch]$SkipBuild,[switch]$SkipStart,[int]$Width=1366,[int]$Height=768,[switch]$Expanded)
+param([switch]$SkipBuild,[switch]$SkipStart,[int]$Width=1366,[int]$Height=768,[switch]$Expanded,[string]$EvidenceFolder='import-flow-20261126')
 $ErrorActionPreference='Stop'
 $workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $driver=Join-Path $PSScriptRoot 'validate-standards-visual.ps1'
-$folder='import-flow-20261126'
+$folder=$EvidenceFolder
 $evidence=Join-Path $workspace ('artifacts/validation/'+$folder)
 if(-not $SkipBuild){
     dotnet build (Join-Path $workspace 'Tests/Frontend/Lims.Desktop.VisualHarness/Lims.Desktop.VisualHarness.csproj') --no-restore -p:Platform=x64 -m:1 -p:UseSharedCompilation=false -v:minimal

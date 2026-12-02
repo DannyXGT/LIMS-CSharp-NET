@@ -58,4 +58,40 @@ public sealed partial class PlanningPostgresTests
         Assert.Equal("Resolved",await db.Scalar("SELECT i.state FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id WHERE i.kind='SummaryWithoutReport' AND e.job='OLDJOB'"));
         Assert.Equal(2L,await db.Scalar("SELECT count(*) FROM public.planificacion_activa"));
     }
+
+    [PlanningDatabaseFact]
+    public async Task QueueUsesCurrentJobAssignmentsAndPartyDataInsteadOfStaleIncidents()
+    {
+        await using var db=await TestDatabase.Create();await db.Sql(ReactFixture+ReactPlanningSchema.Sql);
+        var preview=await db.Store.PreviewAsync(ReactInput(Summary() with{Job="CURRENTJOB"}),1,default);
+        await db.Store.ConfirmAsync(preview.Id,1,default);
+        Assert.NotEmpty((await db.Store.ReviewWorkspaceAsync(new(Category:"SummaryWithoutReport"),default)).Items);
+        // Another application assigned the test and completed Vendor; stored incidents remain stale.
+        await db.Sql("""
+            INSERT INTO public.planificacion_activa(job_prueba,jobs,test_name_tecnico) VALUES('CURRENTJOB - PH',' currentjob ','PH');
+            UPDATE planning.episodes SET vendor='Verified vendor' WHERE job='CURRENTJOB';
+            """);
+        foreach(var category in new[]{"SummaryWithoutReport","MissingTests","MissingParty"})
+            Assert.Empty((await db.Store.ReviewWorkspaceAsync(new(Category:category,Search:"CURRENTJOB"),default)).Items);
+        Assert.DoesNotContain((await db.Store.InspectImportAsync(preview.Id,default))!.Items,r=>r.Category=="SummaryWithoutReport");
+        Assert.Equal("Pending",await db.Scalar("SELECT state FROM planning.incidents WHERE kind='SummaryWithoutReport'"));
+        Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM public.planificacion_activa"));
+    }
+
+    [PlanningDatabaseFact]
+    public async Task ManualTestOnAnotherEpisodeRemovesTheJobFromBothMissingTestQueues()
+    {
+        await using var db=await TestDatabase.Create();
+        var first=await db.Store.PreviewAsync(Input(Summary()),1,default);await db.Store.ConfirmAsync(first.Id,1,default);
+        var next=await db.Store.PreviewAsync(Input(Summary() with{Wip=Summary().Wip! with{InDate=new(2026,11,17)}}),1,default);
+        await db.Store.ConfirmAsync(next.Id,1,default);
+        var old=(await db.Store.InspectImportAsync(first.Id,default))!.Items.Single(r=>r.Category=="SummaryWithoutReport");
+        var dossier=(await db.Store.DossierAsync(old.EpisodeId!.Value,default))!;
+        await db.Store.AddManualTestAsync(dossier.EpisodeId,new(dossier.Version,"Verified PH","PH","Chemical","Fuente física verificada"),1,default);
+        foreach(var category in new[]{"SummaryWithoutReport","MissingTests"})
+            Assert.Empty((await db.Store.ReviewWorkspaceAsync(new(Category:category,Search:"J1"),default)).Items);
+        Assert.DoesNotContain((await db.Store.InspectImportAsync(next.Id,default))!.Items,r=>r.Category=="SummaryWithoutReport");
+        Assert.Equal(2L,await db.Scalar("SELECT count(*) FROM planning.episodes"));
+        Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM planning.executions"));
+    }
 }

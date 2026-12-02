@@ -37,7 +37,9 @@ public sealed partial class PostgresPlanningStore
           FROM planning.episodes e WHERE strpos(e.job,'-')>0 OR strpos(lower(e.job),'rev')>0
           UNION ALL
           SELECT i.id::text AS key,i.kind AS category,i.episode_id,i.id AS incident_id,NULL::uuid AS execution_id,
-            e.job,CASE WHEN i.kind='SummaryWithoutReport' AND EXISTS(SELECT 1 FROM assigned_test_jobs a WHERE a.job=e.job) THEN 'Resolved' ELSE i.state END,i.reason,i.version,NULL::text AS original_test,NULL::text AS equivalence,NULL::text AS laboratory,
+            e.job,CASE WHEN i.kind='SummaryWithoutReport' AND EXISTS(SELECT 1 FROM assigned_test_jobs a WHERE a.job=e.job) THEN 'Resolved'
+              WHEN i.kind='ReportWithoutSummary' AND EXISTS(SELECT 1 FROM planning.source_rows s WHERE s.episode_id=e.id AND s.file IN ('Summary','Side2','React Active')) THEN 'Resolved'
+              WHEN i.kind='MissingVendor' AND nullif(trim(e.vendor),'') IS NOT NULL THEN 'Resolved' ELSE i.state END,i.reason,i.version,NULL::text AS original_test,NULL::text AS equivalence,NULL::text AS laboratory,
             e.source_batch_id AS batch_id,coalesce(e.source_row,0) AS source_row
           FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id
           WHERE i.kind IN ('SummaryWithoutReport','ReportWithoutSummary','MissingVendor')
@@ -59,7 +61,8 @@ public sealed partial class PostgresPlanningStore
           UNION ALL
           SELECT CASE WHEN nullif(trim(e.vendor),'') IS NOT NULL AND nullif(trim(e.buyer),'') IS NULL THEN 'buyer:'||e.id::text ELSE coalesce(i.id::text,'buyer:'||e.id::text) END,'MissingParty',e.id,
             CASE WHEN nullif(trim(e.vendor),'') IS NOT NULL AND nullif(trim(e.buyer),'') IS NULL THEN NULL::uuid ELSE i.id END,NULL::uuid,e.job,
-            CASE WHEN nullif(trim(e.vendor),'') IS NOT NULL AND nullif(trim(e.buyer),'') IS NULL THEN 'Pending' ELSE coalesce(i.state,'Pending') END,
+            CASE WHEN nullif(trim(e.vendor),'') IS NOT NULL AND nullif(trim(e.buyer),'') IS NOT NULL THEN 'Resolved'
+                 WHEN nullif(trim(e.vendor),'') IS NOT NULL AND nullif(trim(e.buyer),'') IS NULL THEN 'Pending' ELSE coalesce(i.state,'Pending') END,
             CASE WHEN nullif(trim(e.buyer),'') IS NULL AND nullif(trim(e.vendor),'') IS NULL THEN 'Faltan Buyer y Vendor'
                  WHEN nullif(trim(e.buyer),'') IS NULL THEN 'Falta Buyer' WHEN nullif(trim(e.vendor),'') IS NULL THEN 'Falta Vendor'
                  ELSE 'Datos Buyer y Vendor disponibles' END,
@@ -67,7 +70,9 @@ public sealed partial class PostgresPlanningStore
           FROM planning.episodes e LEFT JOIN planning.incidents i ON i.episode_id=e.id AND i.kind='MissingVendor'
           WHERE i.id IS NOT NULL OR nullif(trim(e.buyer),'') IS NULL
           UNION ALL
-          SELECT i.id::text,'MissingTests',e.id,i.id,NULL::uuid,e.job,i.state,i.reason,i.version,NULL,NULL,NULL,e.source_batch_id,coalesce(e.source_row,0)
+          SELECT i.id::text,'MissingTests',e.id,i.id,NULL::uuid,e.job,
+            CASE WHEN EXISTS(SELECT 1 FROM assigned_test_jobs a WHERE a.job=e.job) THEN 'Resolved' ELSE i.state END,
+            i.reason,i.version,NULL,NULL,NULL,e.source_batch_id,coalesce(e.source_row,0)
           FROM planning.incidents i JOIN planning.episodes e ON e.id=i.episode_id WHERE i.kind='MissingTests'
           UNION ALL
           SELECT 'dates:'||e.id::text,'IncompleteData',e.id,NULL::uuid,NULL::uuid,e.job,
@@ -192,18 +197,24 @@ public sealed partial class PostgresPlanningStore
             FROM planning.react_execution_links l JOIN planning.executions x ON x.id=l.execution_id
             JOIN planning.episodes e ON e.id=x.episode_id
             """:"",StringComparison.Ordinal)+ExclusiveReviewQueuesSql;
-        var counters=new List<PlanningReviewCounter>();
-        await using(var cmd=Command(c,tx,reviewCases+"SELECT queue_category,count(*)::int,count(*) FILTER(WHERE state='Pending')::int,count(*) FILTER(WHERE state='Held')::int,count(*) FILTER(WHERE state='Resolved')::int,count(*) FILTER(WHERE state='Excluded')::int FROM assigned enriched WHERE "+scope+filters+" GROUP BY queue_category",args.ToArray()))
-        await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))while(await r.ReadAsync(ct).ConfigureAwait(false))counters.Add(new(r.GetString(0),r.GetInt32(1),r.GetInt32(2),r.GetInt32(3),r.GetInt32(4),r.GetInt32(5)));
-        foreach(var category in ReviewCategories)if(counters.All(c=>c.Category!=category))counters.Add(new(category,0,0,0,0));
-        int total;
-        await using(var cmd=Command(c,tx,reviewCases+"SELECT count(*)::int "+where+filters,args.ToArray()))total=(int)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+        var counters=new List<PlanningReviewCounter>();var total=0;
         var items=new List<PlanningReviewCase>();
-        var sql=reviewCases+"""
+        // Compute ownership and live conditions once for counters, total and page.
+        // Running this reconciliation three times made a full Summary exceed the query budget.
+        var sql=reviewCases+", filtered AS MATERIALIZED (SELECT * "+where+filters+"), counter_values AS ("+"""
+            SELECT queue_category AS category,count(*)::int AS total,count(*) FILTER(WHERE state='Pending')::int AS pending,
+              count(*) FILTER(WHERE state='Held')::int AS held,count(*) FILTER(WHERE state='Resolved')::int AS resolved,
+              count(*) FILTER(WHERE state='Excluded')::int AS excluded
+            FROM assigned enriched WHERE
+            """+scope+filters+" GROUP BY queue_category) "+"""
             SELECT p.key,p.category,p.episode_id,p.incident_id,p.execution_id,p.job,p.in_date,p.due_date,p.official_state,
               p.buyer,p.vendor,p.service,p.usd,p.state,p.reason,p.version,p.original_test,p.equivalence,p.laboratory,p.batch_id,p.source_row,
-              coalesce(du.nombre,decision.actor_name),coalesce(p.decided_at,decision.at),p.origin,p.imported_at,p.queue_category FROM (SELECT *
-            """+where+filters+" ORDER BY "+sort+(query.Descending?" DESC":" ASC")+" NULLS LAST,key LIMIT @take OFFSET @skip) p "+"""
+              coalesce(du.nombre,decision.actor_name),coalesce(p.decided_at,decision.at),p.origin,p.imported_at,p.queue_category,
+              summary.total,summary.counters::text
+            FROM (SELECT (SELECT count(*)::int FROM filtered) AS total,
+              (SELECT coalesce(jsonb_agg(to_jsonb(v)),'[]'::jsonb) FROM counter_values v) AS counters) summary
+            LEFT JOIN LATERAL (SELECT * FROM filtered ORDER BY
+            """+" "+sort+(query.Descending?" DESC":" ASC")+" NULLS LAST,key LIMIT @take OFFSET @skip) p ON true "+"""
             LEFT JOIN planning.actors du ON du.id=p.decision_actor LEFT JOIN LATERAL (
               SELECT u.nombre AS actor_name,h.at FROM planning.history h JOIN planning.actors u ON u.id=h.actor_id
               WHERE p.incident_id IS NOT NULL AND h.episode_id=p.episode_id AND h.action='IncidentDecision'
@@ -212,7 +223,12 @@ public sealed partial class PostgresPlanningStore
             """;
         await using(var cmd=Command(c,tx,sql,args.ToArray()))
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))while(await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            if(counters.Count==0){total=r.GetInt32(26);counters=Read<List<PlanningReviewCounter>>(r.GetString(27));}
+            if(r.IsDBNull(0))continue;
             items.Add(new(r.GetString(0),r.GetString(1),r.IsDBNull(2)?null:r.GetGuid(2),r.IsDBNull(3)?null:r.GetGuid(3),r.IsDBNull(4)?null:r.GetGuid(4),r.GetString(5),NullableDate(r,6),NullableDate(r,7),NullableString(r,8),NullableString(r,9),NullableString(r,10),NullableString(r,11),r.IsDBNull(12)?null:r.GetDecimal(12),r.GetString(13),NullableString(r,14),r.GetInt64(15),NullableString(r,16),NullableString(r,17),NullableString(r,18),r.IsDBNull(19)?null:r.GetGuid(19),r.GetInt32(20),NullableString(r,21),r.IsDBNull(22)?null:r.GetFieldValue<DateTimeOffset>(22),NullableString(r,23),r.IsDBNull(24)?null:r.GetFieldValue<DateTimeOffset>(24),r.GetString(25)));
+        }
+        foreach(var category in ReviewCategories)if(counters.All(c=>c.Category!=category))counters.Add(new(category,0,0,0,0));
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return new(items,total,page,size,counters,(query.Scope=="Batch"?"Lote seleccionado":"Histórico acumulado")+" · una sola bandeja por JOB. Los otros motivos se conservan en la misma bandeja y el expediente.");
     }

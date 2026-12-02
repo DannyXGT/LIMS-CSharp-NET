@@ -16,6 +16,9 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
     private bool _busy,_initialized,_shortWindow;
     private readonly TextBlock _status=PlanningUi.Text("",12,true);
     private readonly ProgressBar _progress=new(){Height=2,Visibility=Visibility.Collapsed};
+    private readonly DispatcherTimer _operationTimer=new(){Interval=TimeSpan.FromSeconds(1)};
+    private string _operationText="";
+    private DateTimeOffset _operationStarted;
     private readonly ContentControl _section=new(){HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
     private readonly LimsTabStrip _tabs=new();
     private readonly LimsTabItem _previewTab=new(){Label="Nueva importación"};
@@ -32,6 +35,7 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
     public PlanningImportsView(PlanningApiClient api,Func<Guid,Task> open,Func<IReadOnlyList<string>> permissions)
     {
         _api=api;_open=open;_permissions=permissions;RowSpacing=0;
+        _operationTimer.Tick+=(_,_)=>{if(_busy&&!string.IsNullOrEmpty(_operationText)){var elapsed=(int)(DateTimeOffset.UtcNow-_operationStarted).TotalSeconds;Message(_operationText+$" · {elapsed / 60:00}:{elapsed % 60:00}"+(elapsed>=15?" · Esperando la respuesta del servidor":""));}};
         foreach(var height in new[]{GridLength.Auto,GridLength.Auto,GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star)})RowDefinitions.Add(new(){Height=height});
         var title=PlanningUi.Text("Centro de Importaciones",20);title.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;title.VerticalAlignment=VerticalAlignment.Center;
         var icon=new Border{Width=34,Height=34,CornerRadius=new(6),Background=PlanningUi.Brush("LimsAccentSoftBrush"),Child=new LimsIcon{Icon=LimsIconKind.Import,Size=20,Foreground=PlanningUi.Brush("LimsAccentBrush")}};
@@ -76,6 +80,8 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
     private void Message(string text){_status.Text=text;_status.Visibility=string.IsNullOrEmpty(text)?Visibility.Collapsed:Visibility.Visible;}
     private void Busy(bool busy,string? text=null)
     {
+        _operationTimer.Stop();
+        if(busy){_operationText=text??"Procesando la importación…";_operationStarted=DateTimeOffset.UtcNow;_operationTimer.Start();}
         _busy=busy;_new.IsEnabled=!busy;_progress.IsIndeterminate=busy;_progress.Visibility=busy?Visibility.Visible:Visibility.Collapsed;
         _flow.IsEnabled=!busy;_confirm.IsEnabled=!busy&&_step==3&&_preview is{Status:"Preview"} p&&!p.Issues.Any(i=>i.Blocking);
         UpdateImportActions();
@@ -155,6 +161,6 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
         TrackImportWindow(new PlanningImportSummaryWindow(data,async batch=>{if(OpenImportedJobs is{} open)await open(batch);},batch=>OpenReviewWorkspace(batch)));
     }
     public void Cancel(){_searchDelay.Stop();_detailDelay.Stop();_detailLoad?.Cancel();_load?.Cancel();_load?.Dispose();_load=null;_reviewLoad?.Cancel();}
-    public void Clear(){Cancel();foreach(var window in _manualWindows.ToArray())window.Close();foreach(var window in _importWindows.ToArray())window.Close();_preview=null;_initialized=false;_summary=_report=null;_reviewRows=[];_reviewCells.Model.Rows.Clear();CloseReviewDetail();_changes.ItemsSource=null;_history.ItemsSource=null;_resultHost.Content=null;Message("");_flow.IsExpanded=false;}
-    public void Dispose(){Clear();_reviewLoad?.Dispose();foreach(var window in _manualWindows.ToArray())window.Close();}
+    public void Clear(){_operationTimer.Stop();Cancel();foreach(var window in _manualWindows.ToArray())window.Close();foreach(var window in _importWindows.ToArray())window.Close();_preview=null;_initialized=false;_summary=_report=null;_reviewRows=[];_reviewCells.Model.Rows.Clear();CloseReviewDetail();_changes.ItemsSource=null;_history.ItemsSource=null;_resultHost.Content=null;Message("");_flow.IsExpanded=false;}
+    public void Dispose(){_operationTimer.Stop();Clear();_reviewLoad?.Dispose();foreach(var window in _manualWindows.ToArray())window.Close();}
 }

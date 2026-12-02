@@ -8,6 +8,17 @@ namespace Lims.Desktop.Tests;
 
 public sealed class PlanningCompatibilityTests
 {
+    private static readonly string[] ImportClientSequence=["Lims.PlanningImport","Lims.PlanningImport","Lims.PlanningImport","Lims.PlanningImport","Lims.Authorized"];
+    [Fact]
+    public async Task WorkbookPreviewInspectionAndConfirmationUseTheImportClientWhileQueriesKeepTheirClient()
+    {
+        using var factory=new ClientFactory(_=>new(HttpStatusCode.NoContent));
+        var api=new PlanningApiClient(factory);var id=Guid.NewGuid();
+        await api.Preview("Summary.xlsx",[],"Report.xlsx",[],new("First",new(2026,12,2)),default);
+        await api.PreviewSupplement("Side2.xlsx",[],new(2026,12,2),default);
+        await api.InspectImport(id,default);await api.Confirm(id,default);await api.Batches(default);
+        Assert.Equal(ImportClientSequence,factory.ClientNames);
+    }
     [Fact]
     public async Task ImportTimeoutDistinguishesAnUnconfirmedPreviewFromAnUncertainConfirmation()
     {
@@ -75,8 +86,9 @@ public sealed class PlanningCompatibilityTests
     private sealed class ClientFactory : IHttpClientFactory,IDisposable
     {
         private readonly HttpClient _client;
+        public List<string> ClientNames{get;}=[];
         public ClientFactory(Func<HttpRequestMessage,HttpResponseMessage> response)=>_client=new(new Handler(response)){BaseAddress=new Uri("https://localhost")};
-        public HttpClient CreateClient(string name)=>_client;
+        public HttpClient CreateClient(string name){ClientNames.Add(name);return _client;}
         public void Dispose()=>_client.Dispose();
         private sealed class Handler(Func<HttpRequestMessage,HttpResponseMessage> response):HttpMessageHandler
         {protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)=>Task.FromResult(response(request));}

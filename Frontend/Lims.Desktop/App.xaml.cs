@@ -91,6 +91,11 @@ public partial class App : Application
             client.BaseAddress = baseAddress;
             client.Timeout = timeout;
         }).AddHttpMessageHandler<AuthorizedApiHandler>();
+        builder.Services.AddHttpClient(ApiClientNames.PlanningImport, client =>
+        {
+            client.BaseAddress = baseAddress;
+            client.Timeout = TimeSpan.FromMinutes(5);
+        }).AddHttpMessageHandler<CorrelationIdHandler>().AddHttpMessageHandler<AuthorizedApiHandler>();
         builder.Services.AddOpenTelemetry()
             .WithTracing(tracing => tracing
                 .AddSource("Lims.Desktop")

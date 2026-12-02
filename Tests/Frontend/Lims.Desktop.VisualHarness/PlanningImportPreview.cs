@@ -33,7 +33,7 @@ public partial class App
         const BindingFlags fields=BindingFlags.Instance|BindingFlags.NonPublic;
         if(scenario is "selected" or "timeout")
         {
-            foreach(var (field,name) in new[]{("_summary","Summary-fixture.xlsx"),("_report","Report-fixture.xlsx"),("_supplement","Side2-fixture.xlsx")})
+            foreach(var (field,name) in new[]{("_summary","a0_-_pro-invoice_summary_02Dec2026105824541.xlsx"),("_report","a0_-_delay_report_list_based_on_due_date_02Dec2026105910231.xlsx"),("_supplement","Planificacion-complementaria-fixture.xlsx")})
             {
                 var path=Path.Combine(_directory,name);File.WriteAllBytes(path,[]);
                 typeof(PlanningImportsView).GetField(field,fields)!.SetValue(_importPreview,path);

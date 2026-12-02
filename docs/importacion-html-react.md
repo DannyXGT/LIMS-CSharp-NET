@@ -1,5 +1,19 @@
 # Importación: HTML de Consulta de Jobs y tablas LIMS React
 
+## Corrección del 2 de diciembre de 2026
+
+El cliente usaba el límite general de 30 segundos también para preparar, inspeccionar y confirmar una importación. Estas tres operaciones ahora tienen un cliente HTTP autorizado con cinco minutos de presupuesto; conserva sesión, renovación del token y correlación. Las consultas normales conservan su límite anterior. Mientras espera, la ventana muestra tiempo transcurrido; una respuesta fallida no borra los archivos seleccionados.
+
+La consulta de bandejas calculaba los mismos casos y su asignación exclusiva tres veces para contadores, total y página. Ahora devuelve los tres en una sola consulta y una misma instantánea. La comprobación de pruebas existentes lee únicamente las columnas de identidad disponibles en las tablas React; no convierte todos los campos de cada registro a JSON. Acepta `jobs`, `job` o `report_no`, conserva JOBs con guion y normaliza mayúsculas y espacios exteriores.
+
+Una ausencia del Report List seleccionado no acredita ausencia de pruebas: se consultan todas las ejecuciones nativas y las asignaciones activas o archivadas de React. Las bandejas de pruebas pendientes, Buyer/Vendor y Summary se recalculan desde los datos actuales, aunque una incidencia anterior aún diga pendiente. Agregar una prueba manual retira el JOB de ambas colas de falta de pruebas, incluso si el mismo JOB tiene otro episodio; cada episodio y su historial se conservan.
+
+Comparación de fuente revisada: `Job_Consulta_V_final.html`, función `pruProcesar`, procesa las pruebas para la fecha WIP elegida y compara las ya existentes. React, `_parse_side1_frames` y `_prepare_side1_incremental`, cruza Summary/Report List y comprueba las claves activas antes de proponer altas. El flujo .NET conserva una revisión persistida intermedia y los archivos originales. Esa diferencia de arquitectura existe; pasar estas pruebas no demuestra equivalencia total con ambos programas, cuyas reglas tampoco son idénticas entre sí. Se conservan las decisiones existentes sobre identidad por ejecución y conversión USD documentadas abajo.
+
+Validación reproducible: `PlanningCurrentFilesTests` admite `LIMS_IMPORT_SUMMARY`, `LIMS_IMPORT_REPORT` y `LIMS_IMPORT_EVIDENCE`, además de la conexión CI local de los scripts existentes. Con los dos XLSX del 2 de diciembre se procesaron 24,989 filas, se confirmó y se verificó reimportación idempotente en una base `lims_planning_ci_*` desechable. La consulta de bandejas pasó de fallar por timeout a 1,371 ms en esa ejecución. El catálogo de clasificación estaba vacío: este resultado verifica lectura, persistencia y rendimiento con los archivos reales, no clasificación ni cantidades operativas de producción. Evidencia: `artifacts/validation/import-dec02-after.json` y `artifacts/validation/import-dec02/`.
+
+El diseño se verifica con el harness WinUI del AppShell, a 125 % de escala, usando archivos y transporte ficticios. La instalación en el servidor y una importación autenticada desde el cliente conectado siguen siendo límites separados.
+
 ## Contrato operativo
 
 La importación conserva fuente e identidades; la admisión decide qué aparece en trabajo activo. La secuencia es HTML primero, mejoras React después y persistencia sobre las tablas compartidas. El host, sesión, permisos y cliente WinUI existentes se conservan.
