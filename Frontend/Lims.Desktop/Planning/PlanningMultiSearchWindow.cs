@@ -41,7 +41,7 @@ internal sealed class PlanningMultiSearchWindow : Window,IDisposable
                 var match=await PlanningMultipleLookup.Find(api,list,_lifetime.Token);
                 if(_lifetime.IsCancellationRequested)return;
                 found.ItemsSource=match.Found;missing.ItemsSource=match.Missing;results.Visibility=Visibility.Visible;
-                message.Text=$"{match.Found.Count:N0} encontrados · {match.Missing.Count:N0} no encontrados · {match.Executions:N0} ejecuciones";
+                message.Text=$"{match.Found.Count:N0} encontrados · {match.Missing.Count:N0} no encontrados · {match.Executions:N0} pruebas clasificadas";
                 await search(list.Search);
             }
             catch(Exception e)when(e is FormatException or InvalidOperationException){message.Text=e.Message;}

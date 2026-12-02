@@ -18,26 +18,31 @@ public sealed record PlanningQuery(string? Search = null, string? Test = null, s
     string Sort = "job", bool Descending = false, int Page = 1, int PageSize = 100,
     string? Buyer = null, string? Vendor = null, string? Equivalence = null, string? Incident = null,
     string SearchMode = "Contains", DateOnly? InFrom = null, DateOnly? InUntil = null, bool Overdue = false,
-    string Scope = "History", bool? OnHold = null, bool? Tagged = null, string? Label = null, string? ColumnFilters = null,Guid? BatchId=null);
+    string Scope = "History", bool? OnHold = null, bool? Tagged = null, string? Label = null, string? ColumnFilters = null,Guid? BatchId=null,string Projection="Executions");
+public sealed record PlanningConsultationSource(string Source,string Id,Guid? EpisodeId=null,Guid? ExecutionId=null,
+    string? OriginalTest=null,string? Equivalence=null,DateOnly? InDate=null,string? DigitizationState=null);
 public sealed record PlanningRow(Guid EpisodeId, Guid? ExecutionId, string Job, DateOnly? InDate, DateOnly? DueDate,
     string? OriginalTest, string? Equivalence, string? Laboratory, string? Service, DateTimeOffset? DigitizedAt,
     DateOnly? TestedOn, string DigitizationState, string? DigitizedBy, string? ExecutionType, string Origin,
     string? Buyer, string? Vendor, bool HasIncidents, string? Responsible = null, string? Observation = null, long NoteVersion = 0,
     bool OnHold = false, string? JobLabel = null, string? HoldReason = null, long ControlVersion = 0, decimal? Usd = null,bool NoProgram=false,string? SampleStatus=null,string? OfficialJobStatus=null,
-    string? ScheduleReviewState=null,string? ScheduleReviewedBy=null,DateTimeOffset? ScheduleReviewedAt=null,Guid? DigitizationSessionId=null)
+    string? ScheduleReviewState=null,string? ScheduleReviewedBy=null,DateTimeOffset? ScheduleReviewedAt=null,Guid? DigitizationSessionId=null,
+    string? Progress=null,int? ProgressPercent=null,string? Priority=null,DateOnly? RealizedOn=null,bool? InCurrentPlanning=null,
+    string? SourceTime=null,IReadOnlyList<PlanningConsultationSource>? ConsultationSources=null,bool ConsultationConflict=false)
 {
-    public string PlanningTest => ExecutionId is null ? "WIP sin pruebas" : NoProgram ? "NO PROGRAMAR" : string.IsNullOrWhiteSpace(Equivalence) ? "Sin equivalencia" : Equivalence;
+    public string PlanningTest => ExecutionId is null&&(ConsultationSources is null||OriginalTest is null&&Equivalence is null) ? "WIP sin pruebas" : NoProgram ? "NO PROGRAMAR" : string.IsNullOrWhiteSpace(Equivalence) ? "Sin equivalencia" : Equivalence;
+    public bool CanEditNotes=>ExecutionId is not null;
     public string JobState => SampleStatus ?? OfficialJobStatus ?? "No informado";
-    public bool Complete => ExecutionId is not null && DigitizedAt is not null && TestedOn is not null;
-    public bool OperationalPending => ExecutionId is not null && !OnHold && !Complete;
-    [System.Text.Json.Serialization.JsonIgnore] public string OriginLabel => Origin == "ReportList" ? "Report List" : Origin == "Manual" ? "Manual" : "Summary";
+    public bool Complete => ConsultationSources is not null?DigitizationState=="Digitado":ExecutionId is not null && DigitizedAt is not null && TestedOn is not null;
+    public bool OperationalPending => !OnHold&&(Progress is not null?Progress is "PENDIENTE" or "MUESTREO" or "PREPARACION" or "EQUIPOS":ExecutionId is not null&&!Complete);
+    [System.Text.Json.Serialization.JsonIgnore] public string OriginLabel => Origin switch{"ReportList"=>"Report List","Manual"=>"Manual","ReactActive"=>"React · activo","ReactArchived"=>"React · archivado","Tracking"=>"Seguimiento","Combined"=>"Fuentes combinadas",_=>"Summary"};
     public override string ToString() => $"{Job} · {PlanningTest} · {DigitizationState}";
 }
 public sealed record PlanningCounts(int Jobs,int Executions,int Digitized,int Pending,int Unknown,
     int Records = 0,int Overdue = 0,int OnHoldTests = 0,int OnHoldJobs = 0,int TaggedJobs = 0);
 public sealed record PlanningScopeInfo(string Mode,DateOnly? DueFrom,DateOnly Today,int MissingTests,int MissingDueDates,
     int MissingDigitization,string Notice);
-public sealed record PlanningPage(IReadOnlyList<PlanningRow> Items, int Total, int Page, int PageSize, PlanningCounts? Counts = null,PlanningScopeInfo? Scope = null);
+public sealed record PlanningPage(IReadOnlyList<PlanningRow> Items, int Total, int Page, int PageSize, PlanningCounts? Counts = null,PlanningScopeInfo? Scope = null,string Projection="Executions");
 public sealed record PlanningJobControl(string Job,bool OnHold,string? Label,string? HoldReason,long Version,DateTimeOffset? UpdatedAt=null,int? UpdatedBy=null);
 public sealed record PlanningControlEdit(long Version,bool OnHold,string? Label,string Reason);
 public sealed record PlanningNoteCell(Guid ExecutionId,long Version,string Column,string? Value);
@@ -51,7 +56,7 @@ public sealed record PlanningSource(Guid BatchId, string File, string Sheet, int
 public sealed record PlanningOfficialState(string? SampleStatus=null,string? JobStatus=null,DateOnly? CloseDate=null,decimal? ExchangeRate=null,string? CustomerStatus=null);
 public sealed record JobDossier(Guid EpisodeId, string Job, WipValues Wip, long Version,
     IReadOnlyList<PlanningRow> Tests, IReadOnlyList<PlanningIncident> Incidents,
-    IReadOnlyList<PlanningHistory> History, IReadOnlyList<PlanningSource> Sources,PlanningJobControl? Control=null,PlanningOfficialState? Official=null);
+    IReadOnlyList<PlanningHistory> History, IReadOnlyList<PlanningSource> Sources,PlanningJobControl? Control=null,PlanningOfficialState? Official=null,bool ReadOnly=false,string? CoverageNotice=null);
 public sealed record WipEdit(long Version, WipValues Values, string Reason, string? UsdEvidence = null);
 public sealed record ManualTestRequest(long Version, string OriginalTest, string Equivalence, string Laboratory, string Reason,long? CatalogueVersion=null);
 public sealed record IncidentDecision(long Version, string State, string Reason);

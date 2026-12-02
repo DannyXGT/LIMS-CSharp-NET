@@ -20,6 +20,8 @@ public sealed partial class PostgresPlanningStore
     private async Task<PlanningPage> QueryPage(PlanningQuery query,int maximum,CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
+        if(query.Projection=="Jobs")return await ConsultationPage(query,maximum,ct).ConfigureAwait(false);
+        if(query.Projection!="Executions")throw new Application.Planning.PlanningValidationException("Proyección de consulta inválida.");
         var size=Math.Clamp(query.PageSize,1,maximum);var page=Math.Clamp(query.Page,1,1000000);
         var sort=query.Sort switch { "scheduleReviewState"=>ScheduleReviewStateSql,"scheduleReviewedBy"=>ScheduleReviewField("ra.nombre"),"scheduleReviewedAt"=>ScheduleReviewField("rg.reviewed_at"),"executionId"=>"x.id","jobState"=>OfficialStateSql, "inDate"=>"e.in_date", "dueDate"=>"e.due_date", "test"=>PlanningTestSql, "originalTest"=>"x.original_test", "equivalence"=>"x.equivalence", "laboratory"=>"x.laboratory", "service"=>"e.service", "digitizedAt"=>"(x.digitized_at AT TIME ZONE 'America/Guatemala')::time", "testedOn"=>"x.tested_on", "digitizedBy"=>"x.digitized_by", "state"=>DigitizationSql, "responsible"=>"x.responsible", "observation"=>"x.observation", "executionType"=>"x.execution_type", "origin"=>"x.origin","buyer"=>"e.buyer","vendor"=>"e.vendor","usd"=>"e.usd","onHold"=>"coalesce(jc.on_hold,false)","jobLabel"=>"jc.label","noProgram"=>"x.no_program", _=>"e.job" };
         if(query.SearchMode is not ("Contains" or "Exact" or "Prefix"))throw new Application.Planning.PlanningValidationException("Modo de búsqueda inválido.");
@@ -99,7 +101,13 @@ public sealed partial class PostgresPlanningStore
             return "\""+text.Replace("\"","\"\"",StringComparison.Ordinal)+"\"";
         }
         var csv=new System.Text.StringBuilder("\uFEFFFecha Ingreso,Due Date,Estado,JOB,Prueba,Nombre t?cnico original,Equivalencia,Laboratorio,Hora,Fecha Prueba,Estado de digitación,Digitado por,Servicio,Buyer,Vendor,USD,On Hold,Etiqueta,NO PROGRAMAR,Responsable,Observación,Tipo ejecución,Origen,Episodio,Ejecución,Alcance,Chequeo de horario,Chequeado por,Fecha de chequeo,Sesión de digitación\r\n");
-        foreach(var row in page.Items)csv.AppendLine(string.Join(',',new object?[]{row.InDate,row.DueDate,row.JobState,row.Job,row.PlanningTest,row.OriginalTest,row.Equivalence,row.Laboratory,row.DigitizedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture),row.TestedOn,row.DigitizationState,row.DigitizedBy,row.Service,row.Buyer,row.Vendor,row.Usd,row.OnHold,row.JobLabel,row.NoProgram,row.Responsible,row.Observation,row.ExecutionType,row.Origin,row.EpisodeId,row.ExecutionId,page.Scope?.Mode,row.ScheduleReviewState,row.ScheduleReviewedBy,row.ScheduleReviewedAt,row.DigitizationSessionId}.Select(Cell)));
+        if(page.Projection=="Jobs"){csv.Length-=2;csv.Append(",Avance,Avance porcentaje,Prioridad,Fecha de realizado,En Programación,Identidades de origen\r\n");}
+        foreach(var row in page.Items)
+        {
+            IEnumerable<object?> values=new object?[]{row.InDate,row.DueDate,row.JobState,row.Job,row.PlanningTest,row.OriginalTest,row.Equivalence,row.Laboratory,row.SourceTime??row.DigitizedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture),row.TestedOn,row.DigitizationState,row.DigitizedBy,row.Service,row.Buyer,row.Vendor,row.Usd,row.OnHold,row.JobLabel,row.NoProgram,row.Responsible,row.Observation,row.ExecutionType,row.Origin,row.EpisodeId,row.ExecutionId,page.Scope?.Mode,row.ScheduleReviewState,row.ScheduleReviewedBy,row.ScheduleReviewedAt,row.DigitizationSessionId};
+            if(page.Projection=="Jobs")values=values.Concat(new object?[]{row.Progress,row.ProgressPercent,row.Priority,row.RealizedOn,row.InCurrentPlanning,Serialize(row.ConsultationSources??[])});
+            csv.AppendLine(string.Join(',',values.Select(Cell)));
+        }
         return System.Text.Encoding.UTF8.GetBytes(csv.ToString());
     }
     public async Task<JobDossier?> DossierAsync(Guid episodeId,CancellationToken ct)

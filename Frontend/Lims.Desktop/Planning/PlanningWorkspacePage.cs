@@ -28,7 +28,7 @@ public sealed class PlanningWorkspacePage : Page, IDisposable
     public PlanningWorkspacePage(PlanningApiClient api,Action back,Func<int?>? userId=null)
     {
         _api=api;_back=back;Background=PlanningUi.Brush("LimsBackgroundBrush");
-        _jobs=new(api,OpenDossier,()=>_current?.Permissions??[]);_imports=new(api,OpenDossier,()=>_current?.Permissions??[]);
+        _jobs=new(api,OpenDossier,()=>_current?.Permissions??[],OpenConsultationDossier);_imports=new(api,OpenDossier,()=>_current?.Permissions??[]);
         _reportList=new(api,OpenDossier,()=>_current?.Permissions??[],()=>_current?.Administration==true,userId);
         _closures=new(api,OpenDossier,()=>_current?.Permissions??[]);
         _closures.Changed+=RefreshClosureDossiers;
@@ -75,6 +75,11 @@ public sealed class PlanningWorkspacePage : Page, IDisposable
     {
         if(_current is null)return Task.CompletedTask;
         var window=new PlanningDossierWindow(_api,id,_current.Permissions);window.ControlChanged+=()=>ReferenceEquals(_content.Content,_jobs)?_jobs.RefreshPreservingSelection():ReferenceEquals(_content.Content,_imports)?_imports.Load():Task.CompletedTask;_windows.Add(window);PlanningUi.Track(window);window.Closed+=(_,_)=>_windows.Remove(window);window.Activate();return Task.CompletedTask;
+    }
+    private Task OpenConsultationDossier(string job)
+    {
+        if(_current is null)return Task.CompletedTask;
+        var window=new PlanningDossierWindow(_api,job,_current.Permissions);window.ControlChanged+=()=>_jobs.RefreshPreservingSelection();_windows.Add(window);PlanningUi.Track(window);window.Closed+=(_,_)=>_windows.Remove(window);window.Activate();return Task.CompletedTask;
     }
     public void Clear()
     {

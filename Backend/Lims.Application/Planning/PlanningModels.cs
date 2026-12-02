@@ -41,6 +41,7 @@ public interface IPlanningStore
     Task<PlanningPage> QueryAsync(PlanningQuery query, CancellationToken ct);
     Task<byte[]> ExportAsync(PlanningQuery query, CancellationToken ct);
     Task<JobDossier?> DossierAsync(Guid episodeId, CancellationToken ct);
+    Task<JobDossier?> ConsultationDossierAsync(string job,CancellationToken ct)=>throw new NotSupportedException();
     Task<PlanningJobControl> SaveControlAsync(Guid episodeId,PlanningControlEdit request,int actor,CancellationToken ct);
     Task<IReadOnlyList<PlanningNoteSaved>> EditNotesAsync(PlanningNoteBatch request,int actor,CancellationToken ct);
     Task<PlanningImportPreview> PreviewAsync(PlanningImportInput input, int actor, CancellationToken ct);

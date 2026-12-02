@@ -49,6 +49,7 @@ internal static class PlanningEndpoints
             catch(PlanningValidationException e){return Results.Problem(statusCode:400,title:"Validación de Planificación",detail:e.Message);}
         });
         group.MapGet("/jobs",async([AsParameters]PlanningQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.QueryAsync(query,ct).ConfigureAwait(false)));
+        group.MapGet("/consultation/job",async(string job,IPlanningStore store,CancellationToken ct)=>await store.ConsultationDossierAsync(job,ct).ConfigureAwait(false) is{} dossier?Results.Ok(dossier):Results.NotFound());
         group.MapGet("/report-list",async([AsParameters]ReportListQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.ReportListAsync(query,ct).ConfigureAwait(false)));
         group.MapPost("/report-list/digitize",async(ReportDigitization request,IPlanningStore store,HttpContext context,CancellationToken ct)=>
         {

@@ -36,16 +36,16 @@ public sealed partial class PlanningJobsView
     {
         var column=PlanningSheetModel.AvailableColumns.Single(c=>c.Key==key);_columnFilters.TryGetValue(key,out var current);
         var flyout=new Flyout();FrameworkElement input;Func<string?> read;
-        if(key is "InDate" or "DueDate" or "TestedOn")
+        if(key is "InDate" or "DueDate" or "TestedOn" or "RealizedOn")
         {
             var date=new CalendarDatePicker{PlaceholderText="Seleccione fecha exacta",Width=280};AutomationProperties.SetName(date,"Fecha para filtrar "+column.Title);
             if(DateTimeOffset.TryParseExact(current,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var parsed))date.Date=parsed;
             input=date;read=()=>date.Date?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
         }
-        else if(key is "OnHold" or "NoProgram" or "DigitizationState")
+        else if(key is "OnHold" or "NoProgram" or "DigitizationState" or "InCurrentPlanning")
         {
             var values=key=="DigitizationState"?new[]{"","Digitado","Sin información","Información incompleta"}:new[]{"","true","false"};
-            var names=key=="DigitizationState"?new[]{"Todos","Digitada (hora y fecha)","Sin información","Información incompleta"}:key=="OnHold"?new[]{"Todos","On Hold","Activo"}:new[]{"Todos","NO PROGRAMAR","Sin NO PROGRAMAR"};
+            var names=key=="DigitizationState"?new[]{"Todos","Digitada (hora y fecha)","Sin información","Información incompleta"}:key=="OnHold"?new[]{"Todos","On Hold","Activo"}:key=="InCurrentPlanning"?new[]{"Todos","En Programación","Historial"}:new[]{"Todos","NO PROGRAMAR","Sin NO PROGRAMAR"};
             var combo=new ComboBox{ItemsSource=names,SelectedIndex=Math.Max(0,Array.IndexOf(values,current??"")),Width=280};AutomationProperties.SetName(combo,"Valor para filtrar "+column.Title);input=combo;read=()=>values[combo.SelectedIndex];
         }
         else

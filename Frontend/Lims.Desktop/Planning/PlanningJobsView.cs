@@ -15,6 +15,7 @@ namespace Lims.Desktop.Planning;
 public sealed partial class PlanningJobsView : Grid,IDisposable
 {
     private readonly PlanningApiClient _api;private readonly Func<Guid,Task> _open;private readonly Func<IReadOnlyList<string>> _permissions;
+    private readonly Func<string,Task>? _openConsultation;
     private readonly PlanningSheetGrid _sheet=new();
     private readonly TextBox _search=Field("Buscar JOB",330,20000),_test=Field("Filtrar prueba",200),_lab=Field("Laboratorio",155),_service=Field("Servicio",155),_buyer=Field("Buyer / marca",155),_vendor=Field("Vendor",155),_equivalence=Field("Equivalencia",155);
     private readonly TextBox _from=Field("Vence desde · yyyy-MM-dd",165,10),_until=Field("Vence hasta · yyyy-MM-dd",165,10),_inFrom=Field("Ingreso desde · yyyy-MM-dd",165,10),_inUntil=Field("Ingreso hasta · yyyy-MM-dd",165,10);
@@ -37,9 +38,9 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
     private readonly FrameworkElement _tools;
     private readonly ConsultationHeader _heading;
     private CancellationTokenSource? _load;private int _page=1,_total;private string _sort="job";private bool _descending,_solo,_editing,_saving;
-    public PlanningJobsView(PlanningApiClient api,Func<Guid,Task> open,Func<IReadOnlyList<string>>? permissions=null)
+    public PlanningJobsView(PlanningApiClient api,Func<Guid,Task> open,Func<IReadOnlyList<string>>? permissions=null,Func<string,Task>? openConsultation=null)
     {
-        _api=api;_open=open;_permissions=permissions??(()=>[]);RowSpacing=12;
+        _api=api;_open=open;_permissions=permissions??(()=>[]);_openConsultation=openConsultation;RowSpacing=12;
         foreach(var height in new[]{GridLength.Auto,GridLength.Auto,new GridLength(1,GridUnitType.Star)})RowDefinitions.Add(new(){Height=height});
         var solo=ConsultationVisuals.Action("Solo tabla",LimsIconKind.Maximize,()=>
         {
@@ -150,7 +151,7 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
         _batchId=id;_scope.SelectedIndex=1;_page=1;UpdateFilters();await Load();Notify("Consulta filtrada por lote · "+id.ToString()[..8]);
     }
     private async Task ClearFilters()
-    {_batchId=null;foreach(var field in new[]{_search,_test,_lab,_service,_buyer,_vendor,_equivalence,_from,_until,_inFrom,_inUntil})field.Text="";_columnFilters.Clear();_holdFilter.SelectedIndex=_tagFilter.SelectedIndex=0;_state.SelectedIndex=_incident.SelectedIndex=_mode.SelectedIndex=0;_overdue.IsChecked=false;_target.SelectedIndex=0;UpdateFilters();_page=1;await Load();}
+    {_batchId=null;foreach(var field in new[]{_search,_test,_lab,_service,_buyer,_vendor,_equivalence,_from,_until,_inFrom,_inUntil})field.Text="";_columnFilters.Clear();_scope.SelectedIndex=_holdFilter.SelectedIndex=_tagFilter.SelectedIndex=0;_state.SelectedIndex=_incident.SelectedIndex=_mode.SelectedIndex=0;_overdue.IsChecked=false;_target.SelectedIndex=0;UpdateFilters();_page=1;await Load();}
     private PlanningQuery Query()
     {
         static DateOnly? Date(TextBox field)=>string.IsNullOrWhiteSpace(field.Text)?null:DateOnly.TryParseExact(field.Text,"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date)?date:throw new FormatException("Use fechas yyyy-MM-dd en los filtros.");
@@ -158,7 +159,7 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
         return new(_searchTarget=="JOB"?_search.Text:null,Combine(_test,"Prueba"),Combine(_lab,"Laboratorio"),_service.Text,_state.SelectedIndex switch{1=>"Pending",2=>"Digitado",3=>"Exceptions",4=>"NoProgramar",5=>"Unknown",6=>"Partial",_=>null},Date(_from),Date(_until),_sort,_descending,_page,100,Combine(_buyer,"Cliente / Buyer"),_vendor.Text,Combine(_equivalence,"Equivalencia"),
             _incident.SelectedIndex switch{1=>"MissingTests",2=>"MissingVendor",3=>"MissingEquivalence",_=>null},_mode.SelectedIndex switch{1=>"Exact",2=>"Prefix",_=>"Contains"},Date(_inFrom),Date(_inUntil),_overdue.IsChecked==true,
             Scope:_scope.SelectedIndex==0?"Operational":"History",OnHold:_holdFilter.SelectedIndex==0?null:_holdFilter.SelectedIndex==1,Tagged:_tagFilter.SelectedIndex==0?null:_tagFilter.SelectedIndex==1,
-            ColumnFilters:_columnFilters.Count==0?null:System.Text.Json.JsonSerializer.Serialize(_columnFilters),BatchId:_batchId);
+            ColumnFilters:_columnFilters.Count==0?null:System.Text.Json.JsonSerializer.Serialize(_columnFilters),BatchId:_batchId,Projection:"Jobs");
     }
     public async Task Load()
     {
@@ -169,8 +170,8 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
             var result=await _api.Jobs(Query(),ct);if(ct.IsCancellationRequested)return;
             if(!result.IsSuccess||result.Value is not{} page){_sheet.Model.Rows.Clear();_total=0;_recordCount.Text="— ejecuciones · — JOBs";_pager.Visibility=Visibility.Collapsed;foreach(var counter in _counters)counter.Text="—";ShowEmpty("No se pudo consultar",result.Error??"Revise su conexión y vuelva a intentar.");return;}
             if(page.Total>0&&(page.Page-1)*page.PageSize>=page.Total){_page=(page.Total+page.PageSize-1)/page.PageSize;await Load();return;}
-            _sheet.Model.Rows.Clear();foreach(var row in page.Items)_sheet.Model.Rows.Add(row);_total=page.Total;_page=page.Page;
-            _recordCount.Text=page.Counts is{} counts?$"{counts.Executions.ToString("N0",CultureInfo.InvariantCulture)} {(counts.Executions==1?"ejecución":"ejecuciones")} · {counts.Jobs.ToString("N0",CultureInfo.InvariantCulture)} {(counts.Jobs==1?"JOB":"JOBs")}":"— ejecuciones · — JOBs";
+            _sheet.Model.Rows.ReplaceWith(page.Items);_total=page.Total;_page=page.Page;
+            _recordCount.Text=page.Counts is{} counts?$"{counts.Executions.ToString("N0",CultureInfo.InvariantCulture)} {(page.Projection=="Jobs"?"pruebas clasificadas":counts.Executions==1?"ejecución":"ejecuciones")} · {counts.Jobs.ToString("N0",CultureInfo.InvariantCulture)} {(counts.Jobs==1?"JOB":"JOBs")}":"— pruebas · — JOBs";
             _sheet.Select(0,0);_sheet.SetSort(PlanningSheetModel.AvailableColumns.FirstOrDefault(c=>SortKey(c.Key)==_sort)?.Key??"Job",_descending);
             _pageLabel.Text=$"{((page.Page-1)*page.PageSize+1).ToString("N0",CultureInfo.InvariantCulture)}–{((page.Page-1)*page.PageSize+page.Items.Count).ToString("N0",CultureInfo.InvariantCulture)} de {page.Total.ToString("N0",CultureInfo.InvariantCulture)}";_pager.Visibility=page.Total>page.PageSize?Visibility.Visible:Visibility.Collapsed;
             if(page.Counts is{} c){_counters[0].Text=$"{c.Records:N0}";_counters[1].Text=$"{c.Pending:N0}";_counters[2].Text=$"{c.Overdue:N0}";_counters[3].Text=$"{c.OnHoldTests:N0}";}
@@ -186,7 +187,7 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
     {
         _emptyTitle.Text=title;_emptyDetail.Text=detail;_empty.Visibility=Visibility.Visible;_selection.Text="Sin celdas seleccionadas";Notify(detail);
     }
-    private Task Open()=>_sheet.Model.Rows.Count==0?Task.CompletedTask:_open(_sheet.Model.Rows[_sheet.Model.Active.Row].EpisodeId);
+    private Task Open()=>_sheet.Model.Rows.Count==0?Task.CompletedTask:_openConsultation is{} open?open(_sheet.Model.Rows[_sheet.Model.Active.Row].Job):_sheet.Model.Rows[_sheet.Model.Active.Row].EpisodeId!=Guid.Empty?_open(_sheet.Model.Rows[_sheet.Model.Active.Row].EpisodeId):Task.CompletedTask;
     public async Task RefreshPreservingSelection()
     {
         var anchor=_sheet.Model.Anchor;var end=_sheet.Model.End;var scroll=_sheet.ScrollPosition;

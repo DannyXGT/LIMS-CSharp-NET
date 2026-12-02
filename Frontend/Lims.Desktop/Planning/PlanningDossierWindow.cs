@@ -19,6 +19,7 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
     private readonly ContentControl _body=new(){HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
     private readonly DispatcherTimer _timer=new(){Interval=TimeSpan.FromSeconds(15)};
     private readonly CancellationTokenSource _lifetime=new();
+    private string? _consultationJob;
     private JobDossier? _dossier;
     private bool _loading;
     private bool _disposed;
@@ -29,6 +30,7 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
     private int _selectedTab;
     public event Func<Task>? ControlChanged;
     public Task RefreshData()=>Load();
+    public PlanningDossierWindow(PlanningApiClient api,string job,IReadOnlyList<string> permissions):this(api,Guid.Empty,permissions){_consultationJob=job;}
     public PlanningDossierWindow(PlanningApiClient api,Guid id,IReadOnlyList<string> permissions)
     {
         _api=api;_id=id;_permissions=permissions;Title="LIMS · Expediente del JOB";_layout.Padding=new Thickness(24);_layout.Background=PlanningUi.Brush("LimsBackgroundBrush");
@@ -53,7 +55,7 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
         if(_loading)return;_loading=true;_refresh.IsEnabled=false;_progress.Visibility=Visibility.Visible;_progress.IsIndeterminate=true;_message.Text="Actualizando expediente…";
         try
         {
-            var response=await _api.Dossier(_id,_lifetime.Token);if(_lifetime.IsCancellationRequested)return;
+            var response=_consultationJob is{} job?await _api.ConsultationDossier(job,_lifetime.Token):await _api.Dossier(_id,_lifetime.Token);if(_lifetime.IsCancellationRequested)return;
             if(!response.IsSuccess||response.Value is not {} dossier){_body.Content=null;_dossier=null;_message.Text=response.Error??"Expediente no disponible.";return;}
             _dossier=dossier;Title=$"Estado del JOB · {dossier.Job}";_title.Text=dossier.Job;_message.Text="Expediente actualizado";
             _identity.Content=GeneralInformation(dossier);
@@ -66,7 +68,7 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
     private static TextBlock Selectable(string text){var block=PlanningUi.Text(text,12,true);block.IsTextSelectionEnabled=true;return block;}
     private async Task Edit()
     {
-        if(_dossier is not {} dossier)return;var w=dossier.Wip;
+        if(_dossier is not {ReadOnly:false} dossier||dossier.EpisodeId==Guid.Empty)return;var w=dossier.Wip;
         var buyer=PlanningUi.Field("Buyer / marca",w.Buyer);var vendor=PlanningUi.Field("Vendor",w.Vendor);var service=PlanningUi.Field("Service",w.Service);
         var inDate=PlanningUi.Field("In Date · yyyy-MM-dd",w.InDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),10);var due=PlanningUi.Field("Due Date · yyyy-MM-dd",w.DueDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),10);
         var amount=PlanningUi.Field("Importe fuente (punto decimal)",w.Amount?.ToString(CultureInfo.InvariantCulture),24);var currency=PlanningUi.Field("Moneda fuente",w.Currency,20);var usd=PlanningUi.Field("USD verificado (vacío = desconocido)",w.Usd?.ToString(CultureInfo.InvariantCulture),24);
@@ -76,7 +78,7 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
         try
         {
             var values=new WipValues(PlanningUi.Optional(buyer.Text),PlanningUi.Optional(vendor.Text),PlanningUi.Optional(service.Text),Date(inDate.Text),Date(due.Text),Money(amount.Text),PlanningUi.Optional(currency.Text)?.ToUpperInvariant(),Money(usd.Text));
-            var saved=await _api.SaveWip(_id,new(dossier.Version,values,reason.Text,evidence.Text),_lifetime.Token);if(saved.IsSuccess){await Load();if(ControlChanged is{} changed)await changed();}else _message.Text=saved.Error??"No se pudo guardar.";
+            var saved=await _api.SaveWip(dossier.EpisodeId,new(dossier.Version,values,reason.Text,evidence.Text),_lifetime.Token);if(saved.IsSuccess){await Load();if(ControlChanged is{} changed)await changed();}else _message.Text=saved.Error??"No se pudo guardar.";
         }
         catch(FormatException e){_message.Text=e.Message;}
     }
@@ -84,10 +86,10 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
     private static decimal? Money(string text)=>string.IsNullOrWhiteSpace(text)?null:decimal.TryParse(text,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var value)?value:throw new FormatException("Importe inválido; use punto decimal sin separadores de miles.");
     private async Task Manual()
     {
-        if(_dossier is not {} dossier)return;var test=PlanningUi.Field("Prueba original",max:2048);var equivalent=PlanningUi.Field("Equivalencia verificada");var lab=PlanningUi.Field("Laboratorio");var reason=PlanningUi.Field("Motivo y fuente de asignación",max:1000);
+        if(_dossier is not {ReadOnly:false} dossier||dossier.EpisodeId==Guid.Empty)return;var test=PlanningUi.Field("Prueba original",max:2048);var equivalent=PlanningUi.Field("Equivalencia verificada");var lab=PlanningUi.Field("Laboratorio");var reason=PlanningUi.Field("Motivo y fuente de asignación",max:1000);
         var dialog=new ContentDialog{XamlRoot=_layout.XamlRoot,Title="Agregar prueba manual",Content=PlanningUi.Stack(test,equivalent,lab,reason),PrimaryButtonText="Guardar prueba",CloseButtonText="Cancelar",DefaultButton=ContentDialogButton.Close};
         if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;
-        var saved=await _api.Manual(_id,new(dossier.Version,test.Text,equivalent.Text,lab.Text,reason.Text),_lifetime.Token);if(saved.IsSuccess){await Load();if(ControlChanged is{} changed)await changed();}else _message.Text=saved.Error??"No se pudo guardar.";
+        var saved=await _api.Manual(dossier.EpisodeId,new(dossier.Version,test.Text,equivalent.Text,lab.Text,reason.Text),_lifetime.Token);if(saved.IsSuccess){await Load();if(ControlChanged is{} changed)await changed();}else _message.Text=saved.Error??"No se pudo guardar.";
     }
     private async Task Decide(PlanningIncident incident)
     {

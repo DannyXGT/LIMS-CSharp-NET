@@ -19,19 +19,19 @@ public sealed partial class PlanningDossierWindow
         var source=dossier.Sources.FirstOrDefault(s=>s.File=="Summary");
         if(source is not null)content.Children.Add(Selectable($"Origen: Summary · {source.Sheet}, fila {source.Row} · lote {source.BatchId} · actualizado {source.ImportedAt.ToLocalTime():g}. Usuario y antes/después en Historial; campos originales en Procedencia."));
         content.Spacing=6;
-        if(_permissions.Contains(PlanningPermissions.EditWip,StringComparer.Ordinal))content.Children.Add(ConsultationVisuals.Action("Gestionar On Hold y etiqueta",LimsIconKind.Lock,EditControl));
+        if(!dossier.ReadOnly&&_permissions.Contains(PlanningPermissions.EditWip,StringComparer.Ordinal))content.Children.Add(ConsultationVisuals.Action("Gestionar On Hold y etiqueta",LimsIconKind.Lock,EditControl));
         return ConsultationVisuals.Section("CONTROL DEL JOB",content);
     }
     private async Task EditControl()
     {
-        if(_dossier is not{} dossier)return;var current=dossier.Control??new(dossier.Job,false,null,null,0);
+        if(_dossier is not {ReadOnly:false} dossier||dossier.EpisodeId==Guid.Empty)return;var current=dossier.Control??new(dossier.Job,false,null,null,0);
         var state=new ComboBox{Header="Estado operativo",ItemsSource=new[]{"Activo","On Hold"},SelectedIndex=current.OnHold?1:0};AutomationProperties.SetName(state,"Estado operativo del JOB");
         var label=PlanningUi.Field("Etiqueta del JOB",current.Label,80);AutomationProperties.SetName(label,"Etiqueta del JOB");
         var reason=PlanningUi.Field("Motivo obligatorio del control",max:1000);AutomationProperties.SetName(reason,"Motivo obligatorio del control");
         var dialog=new ContentDialog{XamlRoot=_layout.XamlRoot,Title="On Hold / etiqueta · "+dossier.Job,
             Content=PlanningUi.Stack(PlanningUi.Text("Decisión del nuevo LIMS para este JOB y todos sus episodios. No modifica información oficial de TIPS.",13,true),state,label,reason),PrimaryButtonText="Guardar control",CloseButtonText="Cancelar",DefaultButton=ContentDialogButton.Close};
         if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;
-        var result=await _api.SaveControl(_id,new(current.Version,state.SelectedIndex==1,label.Text,reason.Text),_lifetime.Token);
+        var result=await _api.SaveControl(dossier.EpisodeId,new(current.Version,state.SelectedIndex==1,label.Text,reason.Text),_lifetime.Token);
         if(!result.IsSuccess){_message.Text=result.Error??"No se pudo guardar el control.";return;}
         await Load();if(ControlChanged is{} changed)await changed();_message.Text="Control del JOB guardado y auditado.";
     }

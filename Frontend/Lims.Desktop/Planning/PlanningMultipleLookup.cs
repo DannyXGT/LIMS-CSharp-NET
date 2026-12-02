@@ -26,7 +26,7 @@ public static class PlanningMultipleLookup
         var found=new HashSet<string>(StringComparer.OrdinalIgnoreCase);int? total=null;int executions=0;
         for(int page=1;;page++)
         {
-            var result=await api.Jobs(new PlanningQuery(Search:input.Search,SearchMode:"Exact",Page:page,PageSize:500),ct).ConfigureAwait(false);
+            var result=await api.Jobs(new PlanningQuery(Search:input.Search,SearchMode:"Exact",Page:page,PageSize:500,Projection:"Jobs"),ct).ConfigureAwait(false);
             if(!result.IsSuccess||result.Value is not{} value)throw new InvalidOperationException(result.Error??"No se pudo consultar la lista de JOBs.");
             if(total is not null&&total!=value.Total)throw new InvalidOperationException("Los resultados cambiaron durante la consulta. Vuelva a buscar para verificar la lista completa.");
             total=value.Total;executions=value.Counts?.Executions??value.Total;

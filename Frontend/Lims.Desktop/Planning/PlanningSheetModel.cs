@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using Lims.Contracts.Planning;
@@ -7,6 +9,15 @@ namespace Lims.Desktop.Planning;
 
 public sealed record SheetColumn(string Key,string Title,int Width,bool Editable=false,bool InitiallyVisible=true);
 public readonly record struct SheetCell(int Row,int Column);
+public sealed class PlanningRowCollection : ObservableCollection<PlanningRow>
+{
+    public void ReplaceWith(IEnumerable<PlanningRow> rows)
+    {
+        CheckReentrancy();Items.Clear();foreach(var row in rows)Items.Add(row);
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+}
 public sealed record SheetPasteCell(int Row,int Column,string Before,string After,string Status,PlanningNoteCell? Change);
 public sealed record SheetPastePreview(IReadOnlyList<SheetPasteCell> Cells)
 {
@@ -21,11 +32,12 @@ public sealed class PlanningSheetModel
     public static readonly IReadOnlyList<SheetColumn> AvailableColumns=[
         new("InDate","Fecha Ingreso",108),new("DueDate","Due Date",112),new("JobState","Estado",175),new("Job","JOB",190),new("PlanningTest","Prueba",230),
         new("Laboratory","Laboratorio",125),new("DigitizedAt","Hora",100),new("TestedOn","Fecha Prueba",110),new("DigitizationState","Estado de digitación",150),new("DigitizedBy","Digitado por",120),
-        new("OriginalTest","Nombre técnico original",260,false,false),new("Equivalence","Equivalencia",190,false,false),new("Service","Servicio",112,false,false),new("Buyer","Buyer",150,false,false),new("Vendor","Vendor",170,false,false),new("Usd","USD",100,false,false),
-        new("Responsible","Responsable",150,true,false),new("Observation","Observación",193,true,false),new("OnHold","On Hold",100,false,false),new("JobLabel","Etiqueta",120,false,false),new("NoProgram","Programación",125,false,false),
+        new("Progress","Avance",155),new("Priority","Prioridad",105),new("RealizedOn","Fecha de realizado",130),new("InCurrentPlanning","En Programación",130),
+        new("Service","Servicio",112),new("Buyer","Buyer",150),new("Vendor","Vendor",170),new("Usd","USD",100),new("Responsible","Responsable",150,true),new("Observation","Observación",220,true),
+        new("OriginalTest","Nombre técnico original",260,false,false),new("Equivalence","Equivalencia",190,false,false),new("OnHold","On Hold",100,false,false),new("JobLabel","Etiqueta",120,false,false),new("NoProgram","Programación",125,false,false),
         new("Origin","Origen",110,false,false),new("ExecutionType","Tipo ejecución",135,false,false),
         new("ScheduleReviewState","Chequeo de horario",165,false,false),new("ScheduleReviewedBy","Chequeado por",150,false,false),new("ScheduleReviewedAt","Fecha de chequeo",170,false,false),new("ExecutionId","Ejecución",285,false,false)];
-    public ObservableCollection<PlanningRow> Rows{get;}=[];
+    public PlanningRowCollection Rows{get;}=[];
     public Func<int,string,string>? DisplayValue {get;set;}
     public List<SheetColumn> Columns{get;}=AvailableColumns.Where(c=>c.InitiallyVisible).ToList();
     public SheetCell Active{get;private set;}
@@ -46,13 +58,17 @@ public sealed class PlanningSheetModel
         "JobState"=>row.JobState,"Job"=>row.Job,"InDate"=>row.InDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"","DueDate"=>row.DueDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"",
         "PlanningTest"=>row.PlanningTest,"OriginalTest"=>row.OriginalTest??"","Equivalence"=>row.Equivalence??"","Laboratory"=>row.Laboratory??"","Service"=>row.Service??"",
         "DigitizationState"=>row.DigitizationState=="Digitado"?"Digitada":row.DigitizationState=="NoProgramar"?"NO PROGRAMAR":row.DigitizationState,
-        "DigitizedAt"=>row.DigitizedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",CultureInfo.InvariantCulture)??"",
+        "DigitizedAt"=>row.SourceTime??row.DigitizedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",CultureInfo.InvariantCulture)??"",
         "TestedOn"=>row.TestedOn?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"","DigitizedBy"=>row.DigitizedBy??"","Responsible"=>row.Responsible??"",
         "Observation"=>row.Observation??"","ExecutionType"=>row.ExecutionType??"","Origin"=>row.OriginLabel,
         "Buyer"=>row.Buyer??"","Vendor"=>row.Vendor??"","Usd"=>row.Usd?.ToString("0.####",CultureInfo.InvariantCulture)??"",
         "OnHold"=>row.OnHold?"On Hold":"Activo","JobLabel"=>row.JobLabel??"","NoProgram"=>row.NoProgram?"NO PROGRAMAR":"",
-        "ScheduleReviewState"=>row.ScheduleReviewState??(row.Complete?"Sin sesión de chequeo":"Pendiente de digitación"),"ScheduleReviewedBy"=>row.ScheduleReviewedBy??"",
-        "ScheduleReviewedAt"=>row.ScheduleReviewedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)??"","ExecutionId"=>row.ExecutionId?.ToString()??"",_=>""
+        "ScheduleReviewState"=>row.ScheduleReviewState??(row.ExecutionId is null&&row.ConsultationSources is not null?"Consultar fuentes":row.Complete?"Sin sesión de chequeo":"Pendiente de digitación"),"ScheduleReviewedBy"=>row.ScheduleReviewedBy??"",
+        "Progress"=>row.Progress is{} progress?progress+(row.ProgressPercent is{} percent?$" · {percent}%":""):"Sin información",
+        "ProgressPercent"=>row.ProgressPercent?.ToString(CultureInfo.InvariantCulture)??"","Priority"=>row.Priority??"",
+        "RealizedOn"=>row.RealizedOn?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"",
+        "InCurrentPlanning"=>row.InCurrentPlanning is{} current?current?"Sí":"Historial":"No verificado",
+        "ScheduleReviewedAt"=>row.ScheduleReviewedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture)??"","ExecutionId"=>row.ExecutionId?.ToString()??string.Join(", ",(row.ConsultationSources??[]).Where(s=>s.ExecutionId is not null).Select(s=>s.ExecutionId).Distinct()),_=>""
     };
     private static string Quote(string value)=>value.IndexOfAny(['\t','\n','\r','"'])<0?value:"\""+value.Replace("\"","\"\"",StringComparison.Ordinal)+"\"";
     public string Copy()

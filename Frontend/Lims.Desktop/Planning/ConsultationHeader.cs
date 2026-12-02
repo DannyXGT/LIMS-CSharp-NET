@@ -75,7 +75,7 @@ internal sealed class ConsultationHeader : Grid
     public void Context(PlanningPage page,Guid? batch=null)
     {
         if(_holdCaption is{} caption)caption.Text=$"Pruebas On Hold ({page.Counts?.OnHoldJobs.ToString("N0",System.Globalization.CultureInfo.InvariantCulture)??"—"} {(page.Counts?.OnHoldJobs==1?"JOB":"JOBs")})";
-        _subtitle.Text=page.Scope is{} scope?(scope.Mode=="History"?"Histórico completo":$"Período operativo · Due Date desde {scope.DueFrom:yyyy-MM-dd}")+" · Cobertura parcial":"Alcance no informado por la API";
+        _subtitle.Text=page.Scope is{} scope?(scope.Mode=="History"?"Histórico completo":scope.DueFrom is{} from?$"Período operativo · Due Date desde {from:yyyy-MM-dd}":"Búsqueda de JOB · todas las fechas")+(page.Projection=="Jobs"?" · Fuentes combinadas":" · Cobertura parcial"):"Alcance no informado por la API";
         if(batch is{} id)_subtitle.Text+=" · Lote "+id.ToString()[..8];
         ToolTipService.SetToolTip(_subtitle,page.Scope?.Notice??"No se pudo verificar la cobertura de datos.");
     }

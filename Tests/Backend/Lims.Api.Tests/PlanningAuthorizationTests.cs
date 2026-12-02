@@ -19,6 +19,7 @@ public sealed class PlanningAuthorizationTests : IDisposable
     [Theory]
     [InlineData("/api/workspaces")]
     [InlineData("/api/planning/jobs")]
+    [InlineData("/api/planning/consultation/job?job=J1")]
     [InlineData("/api/planning/report-list")]
     [InlineData("/api/planning/report-list/schedules")]
     [InlineData("/api/planning/report-list/schedules/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")]

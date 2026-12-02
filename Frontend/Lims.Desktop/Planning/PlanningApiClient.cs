@@ -64,6 +64,7 @@ public sealed class PlanningApiClient(IHttpClientFactory clients)
     public Task<PlanningCall<bool>> KeepReport(ReportListKeep request,CancellationToken ct)=>Send<bool>(HttpMethod.Put,"/api/planning/report-list/keep",request,ct);
     public Task<PlanningCall<ReportListResult>> ScanReport(ReportListScan request,CancellationToken ct)=>Send<ReportListResult>(HttpMethod.Post,"/api/planning/report-list/scan",request,ct);
     public Task<PlanningCall<JobDossier>> Dossier(Guid id,CancellationToken ct)=>Send<JobDossier>(HttpMethod.Get,$"/api/planning/jobs/{id:D}",null,ct);
+    public Task<PlanningCall<JobDossier>> ConsultationDossier(string job,CancellationToken ct)=>Send<JobDossier>(HttpMethod.Get,"/api/planning/consultation/job?job="+Uri.EscapeDataString(job),null,ct);
     public Task<PlanningCall<IReadOnlyList<PlanningNoteSaved>>> SaveNotes(PlanningNoteBatch request,CancellationToken ct)=>Send<IReadOnlyList<PlanningNoteSaved>>(HttpMethod.Post,"/api/planning/notes",request,ct);
     public Task<PlanningCall<bool>> SaveWip(Guid id,WipEdit request,CancellationToken ct)=>Send<bool>(HttpMethod.Put,$"/api/planning/jobs/{id:D}/wip",request,ct);
     public Task<PlanningCall<PlanningJobControl>> SaveControl(Guid id,PlanningControlEdit request,CancellationToken ct)=>Send<PlanningJobControl>(HttpMethod.Put,$"/api/planning/jobs/{id:D}/control",request,ct);
@@ -167,7 +168,7 @@ public sealed class PlanningApiClient(IHttpClientFactory clients)
         ["Search"]=query.Search,["Test"]=query.Test,["Laboratory"]=query.Laboratory,["Service"]=query.Service,["State"]=query.State,
         ["Buyer"]=query.Buyer,["Vendor"]=query.Vendor,["Equivalence"]=query.Equivalence,["Incident"]=query.Incident,
         ["SearchMode"]=query.SearchMode,["InFrom"]=query.InFrom?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),["InUntil"]=query.InUntil?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),["Overdue"]=query.Overdue.ToString(),
-        ["Scope"]=query.Scope,["OnHold"]=query.OnHold?.ToString(),["Tagged"]=query.Tagged?.ToString(),["Label"]=query.Label,["ColumnFilters"]=query.ColumnFilters,["BatchId"]=query.BatchId?.ToString(),
+        ["Scope"]=query.Scope,["Projection"]=query.Projection,["OnHold"]=query.OnHold?.ToString(),["Tagged"]=query.Tagged?.ToString(),["Label"]=query.Label,["ColumnFilters"]=query.ColumnFilters,["BatchId"]=query.BatchId?.ToString(),
         ["From"]=query.From?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),["Until"]=query.Until?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture),
         ["Sort"]=query.Sort,["Descending"]=query.Descending.ToString(),["Page"]=query.Page.ToString(CultureInfo.InvariantCulture),["PageSize"]=query.PageSize.ToString(CultureInfo.InvariantCulture)
     }.Where(p=>!string.IsNullOrEmpty(p.Value)).Select(p=>p.Key+"="+Uri.EscapeDataString(p.Value!)));
