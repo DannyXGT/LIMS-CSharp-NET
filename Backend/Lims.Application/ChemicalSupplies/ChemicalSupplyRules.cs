@@ -10,6 +10,8 @@ public static class ChemicalSupplyRules
     {
         if (data is null) return new(ErrorCodes.ValidationError, "Complete los datos del suministro.");
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        if (!ChemicalSupplyLaboratories.All.Contains(data.Laboratory, StringComparer.Ordinal))
+            errors[nameof(data.Laboratory)] = ["Seleccione un laboratorio válido."];
         Text(nameof(data.MethodName), data.MethodName, 200, true);
         Text(nameof(data.ReagentName), data.ReagentName, 300, true);
         Text(nameof(data.CasNumber), data.CasNumber, 60);

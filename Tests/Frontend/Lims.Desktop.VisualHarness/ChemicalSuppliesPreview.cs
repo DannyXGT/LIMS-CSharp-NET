@@ -32,7 +32,20 @@ public partial class App
             var form = new ChemicalSupplyEditor(ChemicalFixtureApi.Data, "Nuevo suministro químico · DATOS FICTICIOS", false, false, _chemicalPage.XamlRoot);
             _ = form.ShowAsync();
             await Task.Delay(400);
-            if (!form.ReadValue() || form.Value != ChemicalFixtureApi.Data) throw new InvalidOperationException("The chemical supply form did not preserve its twenty fields.");
+            if (!form.ReadValue() || form.Value != ChemicalFixtureApi.Data) throw new InvalidOperationException("The chemical supply form did not preserve its fields and laboratory.");
+            var laboratory = VisualDescendants<ComboBox>(form).Single(x => Equals(x.Header, "Laboratorio *"));
+            if (!laboratory.Items.Cast<string>().SequenceEqual(ChemicalSupplyLaboratories.All)) throw new InvalidOperationException("Laboratory catalog mismatch.");
+            laboratory.SelectedIndex = -1;
+            if (form.ReadValue()) throw new InvalidOperationException("The form accepted a missing laboratory.");
+            foreach (var option in ChemicalSupplyLaboratories.All)
+            {
+                laboratory.SelectedItem = option;
+                if (!form.ReadValue() || form.Value != ChemicalFixtureApi.Data with { Laboratory = option })
+                    throw new InvalidOperationException("The form did not preserve the selected laboratory.");
+            }
+            laboratory.SelectedItem = ChemicalFixtureApi.Data.Laboratory;
+            foreach (var message in VisualDescendants<InfoBar>(form)) message.IsOpen = false;
+            await Task.Delay(150);
             await SaveClosureImage(form, $"chemical-supply-form-{width}.png");
         }
         File.WriteAllText(Path.Combine(_directory, $"chemical-supplies-{width}.json"), JsonSerializer.Serialize(new
@@ -48,7 +61,7 @@ public partial class App
     {
         public bool Empty { get; set; }
         public bool Fail { get; set; }
-        public static readonly ChemicalSupplyData Data = new("Análisis de prueba", "Metanol · Datos de prueba", "67-56-1", "Fabricante de prueba", "MET-001", "PRUEBA-001", "HPLC", "99.9 %", new(2026, 11, 25), null, new(2027, 11, 25), null, 1000, 750.125m, "mL", "Protegido de la luz", "Gabinete de inflamables", ChemicalSupplyStatuses.Available, "Usuario de prueba", "Solo validación visual");
+        public static readonly ChemicalSupplyData Data = new("Análisis de prueba", "Metanol · Datos de prueba", "67-56-1", "Fabricante de prueba", "MET-001", "PRUEBA-001", "HPLC", "99.9 %", new(2026, 11, 25), null, new(2027, 11, 25), null, 1000, 750.125m, "mL", "Protegido de la luz", "Gabinete de inflamables", ChemicalSupplyStatuses.Available, "Usuario de prueba", "Solo validación visual", ChemicalSupplyLaboratories.OrganicAnalytical);
         private readonly List<ChemicalSupply> _rows = CreateRows();
         private readonly Dictionary<Guid, List<ChemicalSupplyHistory>> _events = [];
         public ChemicalFixtureApi()
@@ -77,6 +90,7 @@ public partial class App
             var today = ChemicalSupplyPresentation.Today;
             var query = (Empty ? [] : _rows).Where(x => includeDeleted || !x.IsDeleted);
             if (!string.IsNullOrWhiteSpace(search)) query = query.Where(x => ChemicalSupplyFields.Values(x.Data).Values.Any(v => v.Contains(search, StringComparison.OrdinalIgnoreCase)));
+            if (!string.IsNullOrWhiteSpace(filter?.Laboratory)) query = query.Where(x => x.Data.Laboratory == filter.Laboratory);
             var methods = query.Select(x => x.Data.MethodName).Distinct().Order().ToArray();
             var locations = query.Select(x => x.Data.StorageLocation).OfType<string>().Distinct().Order().ToArray();
             if (!string.IsNullOrWhiteSpace(filter?.Method)) query = query.Where(x => x.Data.MethodName == filter.Method);

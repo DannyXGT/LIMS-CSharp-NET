@@ -46,6 +46,8 @@ internal static class ChemicalSupplyModel
             b.HasIndex(x => new { x.IsDeleted, x.CreatedAt });
             b.OwnsOne(x => x.Data, d =>
             {
+                // Existing lots and audit snapshots retain an unassigned laboratory until edited.
+                d.Property(x => x.Laboratory).HasColumnName("Laboratory").HasMaxLength(60);
                 d.Property(x => x.MethodName).HasColumnName("MethodName").HasMaxLength(200).IsRequired();
                 d.Property(x => x.ReagentName).HasColumnName("ReagentName").HasMaxLength(300).IsRequired();
                 d.Property(x => x.CasNumber).HasColumnName("CasNumber").HasMaxLength(60);

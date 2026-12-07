@@ -12,12 +12,80 @@ namespace Lims.Infrastructure.Tests.Persistence;
 
 public sealed class ChemicalSupplyPostgresTests
 {
+    private static readonly System.Text.Json.JsonSerializerOptions LegacyJsonOptions = new()
+    { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
     private static readonly ChemicalSupplyData Data = new("Método de prueba", "Metanol de prueba", "67-56-1", "Fabricante de prueba", "CAT-123", "LOTE-001", "HPLC", "99.9 %",
-        new(2026, 10, 1), new(2026, 10, 2), new(2027, 10, 1), new(2027, 4, 2), 1000.123456m, 800.654321m, "mL", "Protegido de luz", "Gabinete de prueba", ChemicalSupplyStatuses.Available, "Responsable de prueba", "Datos sintéticos");
+        new(2026, 10, 1), new(2026, 10, 2), new(2027, 10, 1), new(2027, 4, 2), 1000.123456m, 800.654321m, "mL", "Protegido de luz", "Gabinete de prueba", ChemicalSupplyStatuses.Available, "Responsable de prueba", "Datos sintéticos", ChemicalSupplyLaboratories.OrganicAnalytical);
     private static ChemicalSupplyService Service(LimsDbContext db) => new(db, new FixedClock());
     private sealed class FixedClock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(2026, 12, 1, 5, 0, 0, TimeSpan.Zero);
+    }
+
+    [StockPostgresFact]
+    public async Task LaboratoriesPersistAndFilterCountsAcrossPages()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using (var db = fixture.Context())
+        {
+            foreach (var laboratory in ChemicalSupplyLaboratories.All)
+                for (var i = 0; i < 2; i++)
+                    Assert.True((await Service(db).CreateAsync(new(Guid.NewGuid(), Guid.Empty,
+                        Data with { Laboratory = laboratory, LotNumber = laboratory + i }), 42, default)).IsSuccess);
+        }
+        await using var reopened = fixture.Context();
+        foreach (var laboratory in ChemicalSupplyLaboratories.All)
+        {
+            var page = await Service(reopened).ListAsync(null, null, false, 2, 1, default, new(Laboratory: laboratory));
+            Assert.Equal(2, page.Total);
+            Assert.Equal(2, page.Overview!.Total);
+            var row = Assert.Single(page.Items);
+            Assert.Equal(laboratory, row.Data.Laboratory);
+            Assert.Equal(laboratory, Assert.Single((await Service(reopened).HistoryAsync(row.Id, default)).Value!).After.Laboratory);
+        }
+        Assert.Equal(10, (await Service(reopened).ListAsync(null, null, false, 1, 25, default)).Total);
+    }
+
+    [StockPostgresFact]
+    public async Task InvalidLaboratoriesCannotEditOrReplaceExistingLots()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using var db = fixture.Context(); var service = Service(db);
+        var saved = (await service.CreateAsync(new(Guid.NewGuid(), Guid.Empty, Data), 42, default)).Value!;
+        foreach (var laboratory in new string?[] { null, "", "Organic", "analitico organico" })
+        {
+            var invalid = Data with { Laboratory = laboratory };
+            Assert.Equal(ErrorCodes.ValidationError, (await service.UpdateAsync(saved.Id,
+                new(saved.Id, saved.Version, invalid, "Cambio"), 42, default)).Error?.Code);
+            Assert.Equal(ErrorCodes.ValidationError, (await service.ReplaceAsync(saved.Id,
+                new(saved.Version, Guid.NewGuid(), invalid, "Reemplazo"), 42, default)).Error?.Code);
+        }
+        Assert.Single(await db.Set<ChemicalSupplyRow>().ToListAsync());
+        Assert.Single((await service.HistoryAsync(saved.Id, default)).Value!);
+        Assert.Equal(Data, (await service.GetAsync(saved.Id, default)).Value!.Data);
+    }
+
+    [StockPostgresFact]
+    public async Task LaboratoryMigrationPreservesUnassignedLotsAndOldAuditSnapshots()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using var db = fixture.Context();
+        var legacy = Data with { Laboratory = null };
+        var id = Guid.NewGuid(); var at = DateTimeOffset.UtcNow;
+        db.Add(new ChemicalSupplyRow { Id = id, Version = Guid.NewGuid(), Data = legacy, CreatedAt = at, UpdatedAt = at });
+        var oldJson = System.Text.Json.JsonSerializer.Serialize(legacy, LegacyJsonOptions);
+        db.Add(new ChemicalSupplyAuditRow { Id = Guid.NewGuid(), SupplyId = id, Action = "Registro", ActorUserId = 42, At = at, AfterJson = oldJson });
+        await db.SaveChangesAsync();
+        // Reconstruct the pre-upgrade table only in this disposable schema.
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE chemical_supplies DROP COLUMN \"Laboratory\"");
+        var commands = db.GetService<IMigrationsSqlGenerator>().Generate(new AddChemicalSupplyLaboratory().UpOperations, db.Model);
+        foreach (var command in commands) await db.Database.ExecuteSqlRawAsync(command.CommandText);
+        db.ChangeTracker.Clear();
+        var service = Service(db); var row = (await service.GetAsync(id, default)).Value!;
+        Assert.Equal(legacy, row.Data);
+        Assert.Equal(legacy, Assert.Single((await service.HistoryAsync(id, default)).Value!).After);
+        Assert.True((await service.UpdateAsync(id, new(id, row.Version, Data, "Asignar laboratorio"), 42, default)).IsSuccess);
+        Assert.Null(Assert.Single((await service.HistoryAsync(id, default)).Value!, x => x.Action == "Registro").After.Laboratory);
     }
 
     [StockPostgresFact]
@@ -82,7 +150,8 @@ public sealed class ChemicalSupplyPostgresTests
         await using var db = fixture.Context();
         // Only empty module tables in this generated, isolated schema are removed.
         await db.Database.ExecuteSqlRawAsync("DROP TABLE chemical_supply_history; DROP TABLE chemical_supplies; DELETE FROM permission_catalog WHERE permission_code LIKE 'chemical_supplies.%';");
-        var commands = db.GetService<IMigrationsSqlGenerator>().Generate(new AddChemicalSupplies().UpOperations, db.Model);
+        var commands = db.GetService<IMigrationsSqlGenerator>().Generate(
+            new AddChemicalSupplies().UpOperations.Concat(new AddChemicalSupplyLaboratory().UpOperations).ToArray(), db.Model);
         foreach (var command in commands) await db.Database.ExecuteSqlRawAsync(command.CommandText);
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Equal(5, await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM permission_catalog WHERE permission_code LIKE 'chemical_supplies.%'").SingleAsync());
@@ -120,7 +189,7 @@ public sealed class ChemicalSupplyPostgresTests
         await using (var db = fixture.Context()) saved = (await Service(db).CreateAsync(new(Guid.NewGuid(), Guid.Empty, Data), 42, default)).Value!;
         await using (var db = fixture.Context())
         {
-            var result = await Service(db).UpdateAsync(saved.Id, new(saved.Id, saved.Version, Data with { AvailableQuantity = 500, StorageLocation = "Refrigerador" }, "Consumo y traslado"), 42, default);
+            var result = await Service(db).UpdateAsync(saved.Id, new(saved.Id, saved.Version, Data with { AvailableQuantity = 500, StorageLocation = "Refrigerador", Laboratory = ChemicalSupplyLaboratories.InorganicAnalytical }, "Consumo y traslado"), 42, default);
             Assert.True(result.IsSuccess, result.Error?.Message);
             Assert.NotEqual(saved.Version, result.Value!.Version);
         }
@@ -131,6 +200,8 @@ public sealed class ChemicalSupplyPostgresTests
         var history = (await Service(stale).HistoryAsync(saved.Id, default)).Value!;
         var edit = Assert.Single(history, x => x.Action == "Edición");
         Assert.Equal(800.654321m, edit.Before!.AvailableQuantity); Assert.Equal(500, edit.After.AvailableQuantity);
+        Assert.Equal(ChemicalSupplyLaboratories.OrganicAnalytical, edit.Before.Laboratory);
+        Assert.Equal(ChemicalSupplyLaboratories.InorganicAnalytical, edit.After.Laboratory);
         Assert.Equal(42, edit.ActorUserId); Assert.Equal("Danny Jimenez", edit.ActorName);
     }
 
@@ -140,13 +211,15 @@ public sealed class ChemicalSupplyPostgresTests
         await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
         await using var db = fixture.Context(); var service = Service(db);
         var saved = (await service.CreateAsync(new(Guid.NewGuid(), Guid.Empty, Data), 42, default)).Value!;
-        var replacementData = Data with { LotNumber = "LOTE-002", AvailableQuantity = 1000, ReceivedQuantity = 1000 };
+        var replacementData = Data with { LotNumber = "LOTE-002", AvailableQuantity = 1000, ReceivedQuantity = 1000, Laboratory = ChemicalSupplyLaboratories.Microbiology };
         var request = new ReplaceChemicalSupplyRequest(saved.Version, Guid.NewGuid(), replacementData, new string('x', 1000));
         var result = await service.ReplaceAsync(saved.Id, request, 42, default);
         Assert.True(result.IsSuccess, result.Error?.Message);
         Assert.True((await service.ReplaceAsync(saved.Id, request, 42, default)).IsSuccess);
         var old = (await service.GetAsync(saved.Id, default)).Value!;
         Assert.Equal(saved.Data.LotNumber, old.Data.LotNumber); Assert.Equal(saved.Data.AvailableQuantity, old.Data.AvailableQuantity);
+        Assert.Equal(saved.Data.Laboratory, old.Data.Laboratory);
+        Assert.Equal(ChemicalSupplyLaboratories.Microbiology, result.Value!.Data.Laboratory);
         Assert.Equal(result.Value!.Id, old.ReplacedById); Assert.Equal(ChemicalSupplyStatuses.Discarded, old.Data.Status);
         Assert.Equal(ErrorCodes.InvalidState, (await service.UpdateAsync(saved.Id, new(saved.Id, old.Version, Data, "Intento"), 42, default)).Error?.Code);
         Assert.True((await service.DeleteAsync(result.Value.Id, new(result.Value.Version, "Registro duplicado"), 42, default)).IsSuccess);
@@ -212,7 +285,8 @@ public sealed class ChemicalSupplyPostgresTests
         await using var db = fixture.Context();
         foreach (var data in new[] { Data with { AvailableQuantity = -1 }, Data with { AvailableQuantity = 2000 }, Data with { ReceivedQuantity = 0 },
             Data with { ReceivedQuantity = 1.0000001m }, Data with { Status = "Otro" }, Data with { Status = ChemicalSupplyStatuses.Depleted },
-            Data with { OpenedDate = null }, Data with { AfterOpeningExpiryDate = new(2026, 9, 30) }, Data with { ReagentName = " " } })
+            Data with { OpenedDate = null }, Data with { AfterOpeningExpiryDate = new(2026, 9, 30) }, Data with { ReagentName = " " },
+            Data with { Laboratory = null }, Data with { Laboratory = " " }, Data with { Laboratory = "Other" } })
             Assert.Equal(ErrorCodes.ValidationError, (await Service(db).CreateAsync(new(Guid.NewGuid(), Guid.Empty, data), 42, default)).Error?.Code);
         Assert.Empty(await db.Set<ChemicalSupplyRow>().ToListAsync()); Assert.Empty(await db.Set<ChemicalSupplyAuditRow>().ToListAsync());
     }

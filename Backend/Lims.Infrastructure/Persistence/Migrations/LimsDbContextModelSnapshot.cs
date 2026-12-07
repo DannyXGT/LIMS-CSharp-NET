@@ -2583,6 +2583,11 @@ namespace Lims.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(150)")
                                 .HasColumnName("Concentration");
 
+                            b1.Property<string>("Laboratory")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("Laboratory");
+
                             b1.Property<string>("LotNumber")
                                 .IsRequired()
                                 .HasMaxLength(100)

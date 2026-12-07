@@ -25,7 +25,7 @@ public sealed class ChemicalSupplyEndpointsTests : IDisposable
     private readonly WebApplicationFactory<Program> _factory;
     private readonly FakeService _service = new();
     private readonly HttpClient _client;
-    private static readonly ChemicalSupplyData Data = new("Método", "Reactivo", "67-56-1", "Marca", "P01", "L01", "HPLC", "99%", new(2026, 12, 1), null, null, null, 100, 100, "mL", null, null, "Disponible", "Responsable", null);
+    private static readonly ChemicalSupplyData Data = new("Método", "Reactivo", "67-56-1", "Marca", "P01", "L01", "HPLC", "99%", new(2026, 12, 1), null, null, null, 100, 100, "mL", null, null, "Disponible", "Responsable", null, ChemicalSupplyLaboratories.Chemical);
     public ChemicalSupplyEndpointsTests()
     {
         _factory = _base.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
@@ -50,12 +50,12 @@ public sealed class ChemicalSupplyEndpointsTests : IDisposable
     public async Task ViewerCanReadDetailHistoryAndFiltersButCannotMutate()
     {
         Authenticate("Usuario", PermissionCatalog.ChemicalSuppliesView);
-        using var list = await _client.GetAsync(Path + "?search=metanol&status=Cuarentena&includeDeleted=true&page=3&pageSize=10&method=ICP&location=Bodega&expiry=soon&sort=expiry");
+        using var list = await _client.GetAsync(Path + "?search=metanol&status=Cuarentena&includeDeleted=true&page=3&pageSize=10&method=ICP&location=Bodega&expiry=soon&sort=expiry&laboratory=Inorganic%20Analytical");
         using var detail = await _client.GetAsync(Path + "/" + _service.Id);
         using var history = await _client.GetAsync(Path + "/" + _service.Id + "/history");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode); Assert.Equal(HttpStatusCode.OK, detail.StatusCode); Assert.Equal(HttpStatusCode.OK, history.StatusCode);
         Assert.Equal(("metanol", "Cuarentena", true, 3, 10), _service.Filter);
-        Assert.Equal(new ChemicalSupplyFilter("ICP", "Bodega", "soon", "expiry"), _service.DetailFilter);
+        Assert.Equal(new ChemicalSupplyFilter("ICP", "Bodega", "soon", "expiry", ChemicalSupplyLaboratories.InorganicAnalytical), _service.DetailFilter);
         using var create = await _client.PostAsJsonAsync(Path, new SaveChemicalSupplyRequest(Guid.NewGuid(), Guid.Empty, Data));
         using var update = await _client.PutAsJsonAsync(Path + "/" + _service.Id, new SaveChemicalSupplyRequest(_service.Id, Guid.NewGuid(), Data, "Cambio"));
         using var delete = await _client.PostAsJsonAsync(Path + "/" + _service.Id + "/delete", new DeleteChemicalSupplyRequest(Guid.NewGuid(), "Duplicado"));

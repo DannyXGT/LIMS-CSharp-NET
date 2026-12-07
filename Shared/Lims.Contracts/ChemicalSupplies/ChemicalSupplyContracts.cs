@@ -6,7 +6,18 @@ public sealed record ChemicalSupplyData(
     DateOnly ReceivedDate, DateOnly? OpenedDate, DateOnly? ManufacturerExpiryDate,
     DateOnly? AfterOpeningExpiryDate, decimal ReceivedQuantity, decimal AvailableQuantity,
     string Unit, string? StorageConditions, string? StorageLocation, string Status,
-    string Responsible, string? Notes);
+    string Responsible, string? Notes, string? Laboratory = null);
+
+public static class ChemicalSupplyLaboratories
+{
+    public const string OrganicAnalytical = "Organic Analytical";
+    public const string InorganicAnalytical = "Inorganic Analytical";
+    public const string Chemical = "Chemical";
+    public const string Microbiology = "Microbiology";
+    public const string Wastewater = "Wastewater";
+    public static IReadOnlyList<string> All { get; } = Array.AsReadOnly<string>(
+        [OrganicAnalytical, InorganicAnalytical, Chemical, Microbiology, Wastewater]);
+}
 
 public static class ChemicalSupplyStatuses
 {
@@ -29,7 +40,7 @@ public static class ChemicalSupplyStatuses
 
 public sealed record ChemicalSupply(Guid Id, Guid Version, ChemicalSupplyData Data, string EffectiveStatus,
     Guid? ReplacedById, bool IsDeleted, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
-public sealed record ChemicalSupplyFilter(string? Method = null, string? Location = null, string? Expiry = null, string? Sort = null);
+public sealed record ChemicalSupplyFilter(string? Method = null, string? Location = null, string? Expiry = null, string? Sort = null, string? Laboratory = null);
 public sealed record ChemicalSupplyOverview(int Total, int Available, int ExpiringSoon, int Expired, int Quarantine, int Depleted);
 public sealed record ChemicalSupplyPage(IReadOnlyList<ChemicalSupply> Items, int Page, int PageSize, int Total)
 {

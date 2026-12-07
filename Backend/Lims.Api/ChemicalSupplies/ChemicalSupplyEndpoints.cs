@@ -10,8 +10,8 @@ internal static class ChemicalSupplyEndpoints
     public static void MapChemicalSupplyEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/chemical-supplies").WithTags("Suministros químicos");
-        group.MapGet("", async (string? search, string? status, string? method, string? location, string? expiry, string? sort, bool? includeDeleted, int? page, int? pageSize, IChemicalSupplyService service, CancellationToken ct) =>
-            Results.Ok(await service.ListAsync(search, status, includeDeleted ?? false, page ?? 1, pageSize ?? 25, ct, new(method, location, expiry, sort)).ConfigureAwait(false)))
+        group.MapGet("", async (string? search, string? status, string? method, string? location, string? expiry, string? sort, string? laboratory, bool? includeDeleted, int? page, int? pageSize, IChemicalSupplyService service, CancellationToken ct) =>
+            Results.Ok(await service.ListAsync(search, status, includeDeleted ?? false, page ?? 1, pageSize ?? 25, ct, new(method, location, expiry, sort, laboratory)).ConfigureAwait(false)))
             .RequireAuthorization(PermissionCatalog.ChemicalSuppliesView);
         group.MapGet("/{id:guid}", async (Guid id, IChemicalSupplyService service, HttpContext context, CancellationToken ct) =>
             ReferenceMaterialEndpoints.ToResult(context, await service.GetAsync(id, ct).ConfigureAwait(false))).RequireAuthorization(PermissionCatalog.ChemicalSuppliesView);

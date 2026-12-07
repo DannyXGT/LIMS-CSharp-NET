@@ -19,7 +19,7 @@ internal sealed class ChemicalSupplyDetailDialog : ContentDialog
         _content.Children.Add(Hero(supply));
         _content.Children.Add(Inventory(supply, assessmentDate));
         var values = ChemicalSupplyFields.Values(d);
-        AddSection("Identificación del reactivo", LimsIconKind.ReferenceMaterials, values, ["Nombre del método", "Nombre del reactivo", "Número CAS", "Fabricante", "Código de producto", "Número de lote", "Grado de pureza", "Concentración"]);
+        AddSection("Identificación del reactivo", LimsIconKind.ReferenceMaterials, values, ["Laboratorio", "Nombre del método", "Nombre del reactivo", "Número CAS", "Fabricante", "Código de producto", "Número de lote", "Grado de pureza", "Concentración"]);
         AddSection("Fechas y vigencia", LimsIconKind.Calendar, values, ["Fecha de recepción", "Fecha de apertura", "Vencimiento del fabricante", "Vencimiento después de apertura"]);
         AddSection("Almacenamiento y control", LimsIconKind.Inventory, values, ["Cantidad recibida", "Cantidad disponible", "Unidad", "Estado registrado", "Condiciones de almacenamiento", "Ubicación de almacenamiento", "Responsable", "Observaciones"]);
         var trace = ChemicalSupplyPresentation.Text($"Creado: {Local(supply.CreatedAt)}\nÚltima modificación: {Local(supply.UpdatedAt)}", 11, true);
@@ -74,6 +74,7 @@ internal sealed class ChemicalSupplyDetailDialog : ContentDialog
         body.Children.Add(new StatusBadge { Text = row.EffectiveStatus, Tone = row.StatusTone, HorizontalAlignment = HorizontalAlignment.Left });
         var name = ChemicalSupplyPresentation.Text(supply.Data.ReagentName, compact ? 20 : 25); name.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold; body.Children.Add(name);
         body.Children.Add(ChemicalSupplyPresentation.Text(supply.Data.MethodName, 12, true));
+        body.Children.Add(ChemicalSupplyPresentation.Text(supply.Data.Laboratory ?? "Laboratorio sin asignar", 12, true));
         body.Children.Add(ChemicalSupplyPresentation.Text("Lote " + supply.Data.LotNumber + " · " + (supply.Data.PurityGrade ?? "Grado sin registrar"), 12, true));
         return body;
     }

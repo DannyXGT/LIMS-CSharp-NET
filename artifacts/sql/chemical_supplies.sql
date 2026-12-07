@@ -1,7 +1,7 @@
 ﻿START TRANSACTION;
 
 -- Apply to the Lims database used for standards and permissions. No Planning connection is used.
--- Generated from 20261201214711_AddChemicalSupplies; this transaction is safe to run again.
+-- Includes AddChemicalSupplies and AddChemicalSupplyLaboratory; this transaction is safe to run again.
 DO $preflight$
 BEGIN
     IF to_regclass('"__EFMigrationsHistory"') IS NULL OR to_regclass('permission_catalog') IS NULL OR to_regclass('usuarios') IS NULL THEN
@@ -140,6 +140,14 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261201214711_AddChemicalSupplies') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
     VALUES ('20261201214711_AddChemicalSupplies', '10.0.10');
+    END IF;
+END $EF$;
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261207204701_AddChemicalSupplyLaboratory') THEN
+        ALTER TABLE chemical_supplies ADD "Laboratory" character varying(60);
+        INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+        VALUES ('20261207204701_AddChemicalSupplyLaboratory', '10.0.10');
     END IF;
 END $EF$;
 COMMIT;

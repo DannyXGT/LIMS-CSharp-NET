@@ -25,6 +25,7 @@ public sealed class ChemicalSupplyService(LimsDbContext db, TimeProvider clock) 
                 (x.Data.ProductCode != null && EF.Functions.ILike(x.Data.ProductCode, term, "\\")) || EF.Functions.ILike(x.Data.LotNumber, term, "\\") ||
                 (x.Data.StorageLocation != null && EF.Functions.ILike(x.Data.StorageLocation, term, "\\")) || EF.Functions.ILike(x.Data.Responsible, term, "\\"));
         }
+        if (!string.IsNullOrWhiteSpace(filter?.Laboratory)) query = query.Where(x => x.Data.Laboratory == filter.Laboratory);
         var methods = await query.Select(x => x.Data.MethodName).Distinct().OrderBy(x => x).ToArrayAsync(ct).ConfigureAwait(false);
         var locations = await query.Where(x => x.Data.StorageLocation != null && x.Data.StorageLocation != "").Select(x => x.Data.StorageLocation!).Distinct().OrderBy(x => x).ToArrayAsync(ct).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(filter?.Method)) query = query.Where(x => x.Data.MethodName == filter.Method);

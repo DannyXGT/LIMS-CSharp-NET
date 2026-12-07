@@ -14,6 +14,7 @@ internal sealed class ChemicalSupplyEditor : ContentDialog
     private readonly TextBlock _balanceText = ChemicalSupplyPresentation.Text("Ingresa las cantidades y su unidad para revisar la disponibilidad.", 11, true);
     private readonly ProgressBar _balance = new() { Minimum = 0, Maximum = 100, Height = 5, MinHeight = 5 };
     private bool _saving;
+    private readonly ComboBox _laboratory = new() { Header = "Laboratorio *", PlaceholderText = "Seleccionar laboratorio", ItemsSource = ChemicalSupplyLaboratories.All, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly ComboBox _status = new() { Header = "Estado *", ItemsSource = ChemicalSupplyStatuses.All, HorizontalAlignment = HorizontalAlignment.Stretch };
     private readonly InfoBar _message = new() { IsClosable = false, Severity = InfoBarSeverity.Error };
     private readonly TextBox _reason = new() { Header = "Motivo del cambio *", MaxLength = 1000, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 64 };
@@ -30,11 +31,14 @@ internal sealed class ChemicalSupplyEditor : ContentDialog
         CloseButtonStyle = (Style)Application.Current.Resources["LimsSecondaryButtonStyle"];
         Language = "es-GT";
         _status.Style = (Style)Application.Current.Resources["LimsCompactComboBoxStyle"];
+        _laboratory.Style = (Style)Application.Current.Resources["LimsCompactComboBoxStyle"];
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_laboratory, "Laboratorio");
         _reason.Style = (Style)Application.Current.Resources["LimsCompactTextBoxStyle"];
         PrimaryButtonText = readOnly ? string.Empty : "Guardar suministro"; CloseButtonText = readOnly ? "Cerrar" : "Cancelar";
         DefaultButton = ContentDialogButton.None;
         Resources["ContentDialogMaxWidth"] = 980d;
         AddGroup("Identificación del reactivo", "Relaciona el reactivo con su método y conserva los datos del fabricante y del lote.", Lims.DesignSystem.Controls.LimsIconKind.ReferenceMaterials);
+        Add(_laboratory); _laboratory.SelectedItem = data.Laboratory;
         AddText("MethodName", "Nombre del método *", data.MethodName, 200);
         AddText("ReagentName", "Nombre del reactivo *", data.ReagentName, 300);
         AddText("CasNumber", "Número CAS", data.CasNumber, 60);
@@ -107,6 +111,8 @@ internal sealed class ChemicalSupplyEditor : ContentDialog
     public bool ReadValue()
     {
         if (_readOnly) return false;
+        if (_laboratory.SelectedItem is not string laboratory || !ChemicalSupplyLaboratories.All.Contains(laboratory, StringComparer.Ordinal))
+        { Error("Seleccione un laboratorio."); _laboratory.Focus(FocusState.Programmatic); return false; }
         var required = new[] { "MethodName", "ReagentName", "Manufacturer", "LotNumber", "Unit", "Responsible" };
         var missing = required.FirstOrDefault(key => string.IsNullOrWhiteSpace(_text[key].Text));
         if (missing is not null) { Error("Complete los campos obligatorios."); _text[missing].Focus(FocusState.Programmatic); return false; }
@@ -118,7 +124,7 @@ internal sealed class ChemicalSupplyEditor : ContentDialog
         { Error("Revise las cantidades: la recibida debe ser positiva y la disponible entre cero y la recibida; máximo 6 decimales."); return false; }
         Value = new(T("MethodName")!, T("ReagentName")!, T("CasNumber"), T("Manufacturer")!, T("ProductCode"), T("LotNumber")!,
             T("PurityGrade"), T("Concentration"), receivedDate, Date("OpenedDate"), Date("ManufacturerExpiryDate"), Date("AfterOpeningExpiryDate"),
-            received, available, T("Unit")!, T("StorageConditions"), T("StorageLocation"), (string)_status.SelectedItem, T("Responsible")!, T("Notes"));
+            received, available, T("Unit")!, T("StorageConditions"), T("StorageLocation"), (string)_status.SelectedItem, T("Responsible")!, T("Notes"), laboratory);
         return true;
     }
     private string? T(string key) => string.IsNullOrWhiteSpace(_text[key].Text) ? null : _text[key].Text.Trim();

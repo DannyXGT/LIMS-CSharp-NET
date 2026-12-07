@@ -11,7 +11,7 @@ namespace Lims.Desktop.Views;
 
 public sealed partial class ChemicalSuppliesPage
 {
-    private readonly ComboBox _method = new(), _location = new(), _expiry = new(), _sort = new();
+    private readonly ComboBox _laboratory = new(), _method = new(), _location = new(), _expiry = new(), _sort = new();
     private readonly TextBlock _filteredCount = ChemicalSupplyPresentation.Text("Selecciona un lote para consultar su ficha y gestionar el registro.", 12, true);
     private readonly TextBlock _selectionText = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock[] _metricValues = [new(), new(), new(), new()];
@@ -50,7 +50,7 @@ public sealed partial class ChemicalSuppliesPage
             var icon = ChemicalSupplyPresentation.Icon(icons[i], colors[i], 22); icon.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(icon, 1);
             metric.Children.Add(text); metric.Children.Add(icon); ToolTipService.SetToolTip(metric, notes[i]); Grid.SetColumn(metric, i); _overview.Children.Add(metric);
         }
-        ToolTipService.SetToolTip(_overview, "Resumen de todos los registros de la búsqueda, método y ubicación. Excluye eliminados y no cambia al paginar.");
+        ToolTipService.SetToolTip(_overview, "Resumen de todos los registros de la búsqueda, laboratorio, método y ubicación. Excluye eliminados y no cambia al paginar.");
         var overviewContent = new Grid(); overviewContent.Children.Add(_overview);
         _compactOverview.Margin = new Thickness(12, 8, 12, 8); _compactOverview.Visibility = Visibility.Collapsed; overviewContent.Children.Add(_compactOverview);
         var overviewSurface = ChemicalSupplyPresentation.Surface(overviewContent, 0); overviewSurface.Margin = new Thickness(0, 0, 0, 10); root.Children.Add(overviewSurface);
@@ -64,11 +64,12 @@ public sealed partial class ChemicalSuppliesPage
         var toggle = Button("Filtros", ShowFiltersAsync);
         Grid.SetColumn(toggle, 2); searchRow.Children.Add(toggle); filters.Children.Add(searchRow);
         var quick = _quickFilters;
-        for (var i = 0; i < 3; i++) quick.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < 4; i++) quick.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
+        ConfigureCombo(_laboratory, "Laboratorio", ["Todos los laboratorios", ..ChemicalSupplyLaboratories.All]);
         ConfigureCombo(_status, "Estado", ["Todos los estados", ..ChemicalSupplyStatuses.All]);
         ConfigureCombo(_expiry, "Vencimiento", ["Cualquier vencimiento", "Por vencer · 30 días", "Sin fecha de vencimiento"]);
         ConfigureCombo(_sort, "Ordenar inventario", ["Ingresos recientes", "Vencimiento más cercano", "Nombre del reactivo"]);
-        quick.Children.Add(_status); Grid.SetColumn(_expiry, 1); quick.Children.Add(_expiry); Grid.SetColumn(_sort, 2); quick.Children.Add(_sort); filters.Children.Add(quick);
+        quick.Children.Add(_laboratory); Grid.SetColumn(_status, 1); quick.Children.Add(_status); Grid.SetColumn(_expiry, 2); quick.Children.Add(_expiry); Grid.SetColumn(_sort, 3); quick.Children.Add(_sort); filters.Children.Add(quick);
         _advanced.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) }); _advanced.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
         _advanced.RowDefinitions.Add(new() { Height = GridLength.Auto }); _advanced.RowDefinitions.Add(new() { Height = GridLength.Auto });
         ConfigureCombo(_method, "Método", ["Todos los métodos"]); ConfigureCombo(_location, "Ubicación", ["Todas las ubicaciones"]);
@@ -78,7 +79,7 @@ public sealed partial class ChemicalSuppliesPage
         var clear = Button("Limpiar filtros", ClearFiltersAsync); Grid.SetRow(clear, 1); Grid.SetColumn(clear, 1); clear.HorizontalAlignment = HorizontalAlignment.Right; _advanced.Children.Add(clear); filters.Children.Add(_advanced);
         var filterSurface = ChemicalSupplyPresentation.Surface(filters, 12); filterSurface.Margin = new Thickness(0, 0, 0, 10); Grid.SetRow(filterSurface, 1); root.Children.Add(filterSurface);
         _search.QuerySubmitted += async (_, _) => await ApplyFiltersAsync();
-        foreach (var combo in new[] { _status, _expiry, _sort, _method, _location }) combo.SelectionChanged += async (_, _) => { if (!_updatingFilters) await ApplyFiltersAsync(); };
+        foreach (var combo in new[] { _laboratory, _status, _expiry, _sort, _method, _location }) combo.SelectionChanged += async (_, _) => { if (!_updatingFilters) await ApplyFiltersAsync(); };
         _deleted.Checked += async (_, _) => await ApplyFiltersAsync(); _deleted.Unchecked += async (_, _) => { if (!_updatingFilters) await ApplyFiltersAsync(); };
         _message.Closed += (_, _) => _message.Margin = new Thickness(0);
         Grid.SetRow(_message, 2); root.Children.Add(_message); Grid.SetRow(_progress, 3); root.Children.Add(_progress);
@@ -153,12 +154,13 @@ public sealed partial class ChemicalSuppliesPage
         AutomationProperties.SetName(combo, name); ToolTipService.SetToolTip(combo, name);
     }
     private ChemicalSupplyFilter CurrentFilter() => new(_method.SelectedIndex > 0 ? _method.SelectedItem as string : null, _location.SelectedIndex > 0 ? _location.SelectedItem as string : null,
-        _expiry.SelectedIndex switch { 1 => "soon", 2 => "missing", _ => null }, _sort.SelectedIndex switch { 1 => "expiry", 2 => "name", _ => null });
+        _expiry.SelectedIndex switch { 1 => "soon", 2 => "missing", _ => null }, _sort.SelectedIndex switch { 1 => "expiry", 2 => "name", _ => null },
+        _laboratory.SelectedIndex > 0 ? _laboratory.SelectedItem as string : null);
     private Task ApplyFiltersAsync() { if (_updatingFilters) return Task.CompletedTask; _page = 1; return LoadAsync(); }
     private async Task ClearFiltersAsync()
     {
         _updatingFilters = true;
-        try { _search.Text = string.Empty; foreach (var combo in new[] { _status, _expiry, _sort, _method, _location }) combo.SelectedIndex = 0; _deleted.IsChecked = false; }
+        try { _search.Text = string.Empty; foreach (var combo in new[] { _laboratory, _status, _expiry, _sort, _method, _location }) combo.SelectedIndex = 0; _deleted.IsChecked = false; }
         finally { _updatingFilters = false; }
         await ApplyFiltersAsync();
     }
@@ -206,8 +208,8 @@ public sealed partial class ChemicalSuppliesPage
     {
         if (!_compactHeight) { _advanced.Visibility = _advanced.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; return; }
         var body = new StackPanel { Spacing = 14, Width = Math.Clamp(XamlRoot.Size.Width - 110, 260, 600) };
-        var originals = new[] { _status, _expiry, _sort, _method, _location };
-        var labels = new[] { "Estado", "Vencimiento", "Ordenar por", "Método", "Ubicación" };
+        var originals = new[] { _laboratory, _status, _expiry, _sort, _method, _location };
+        var labels = new[] { "Laboratorio", "Estado", "Vencimiento", "Ordenar por", "Método", "Ubicación" };
         var inputs = new List<ComboBox>();
         for (var i = 0; i < originals.Length; i++)
         {

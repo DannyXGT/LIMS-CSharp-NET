@@ -190,7 +190,7 @@ internal static class ChemicalSupplyFields
 {
     public static Dictionary<string, string> Values(ChemicalSupplyData d) => new(StringComparer.Ordinal)
     {
-        ["Nombre del método"] = d.MethodName, ["Nombre del reactivo"] = d.ReagentName, ["Número CAS"] = d.CasNumber ?? "—",
+        ["Laboratorio"] = d.Laboratory ?? "Sin asignar", ["Nombre del método"] = d.MethodName, ["Nombre del reactivo"] = d.ReagentName, ["Número CAS"] = d.CasNumber ?? "—",
         ["Fabricante"] = d.Manufacturer, ["Código de producto"] = d.ProductCode ?? "—", ["Número de lote"] = d.LotNumber,
         ["Grado de pureza"] = d.PurityGrade ?? "—", ["Concentración"] = d.Concentration ?? "—",
         ["Fecha de recepción"] = Date(d.ReceivedDate), ["Fecha de apertura"] = Date(d.OpenedDate),
