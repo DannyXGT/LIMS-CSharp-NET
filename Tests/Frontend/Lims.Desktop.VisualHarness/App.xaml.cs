@@ -135,6 +135,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             var navigation = (NavigationView)_shell.FindName("MainNavigation");
             switch (action)
             {
+                case "physical": await ShowPhysicalAsync(data); break;
                 case "chemicalSupplies": await ShowChemicalSuppliesAsync(data); break;
                 case "shellNavigation": await PreviewShellNavigationAsync(data); break;
                 case "workspaceSelector": await ShowWorkspaceSelectorAsync(data); break;

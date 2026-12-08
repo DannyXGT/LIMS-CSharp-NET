@@ -27,6 +27,8 @@
     <Compile Include="../../../Frontend/Lims.Desktop/ViewModels/SolventCompositionViewModel.cs;../../../Frontend/Lims.Desktop/Views/SolventCompositionEditor.cs" Link="Commercial/%(Filename)%(Extension)" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="System.IO.Ports" />
+    <PackageReference Include="ZXing.Net" />
+    <Compile Include="../../../Frontend/Lims.Desktop/Physical/*.cs" Link="Physical/%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
@@ -82,5 +84,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../../Frontend/Lims.Desktop/Views/ChemicalSuppliesPage.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSuppliesLayout.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyPresentation.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyDetailDialog.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyHistoryView.cs;../../../Frontend/Lims.Desktop/Views/ChemicalSupplyEditor.cs;../../../Frontend/Lims.Desktop/Http/IChemicalSuppliesApiClient.cs" Link="ChemicalSupplies/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../../Backend/Lims.Api/Templates/Physical/physical.crocking.json" Link="PhysicalTemplates/physical.crocking.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

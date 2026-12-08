@@ -19,7 +19,10 @@ namespace Lims.Desktop.Planning;
 public sealed class PlanningSheetGrid : Grid
 {
     public PlanningSheetModel Model{get;}=new();
+    public Func<int,string,string?>? CellForegroundResource {get;set;}
     public bool AllowColumnLayout{get;set;}
+    public bool ShowHeaderFilters {get;set;}=true;
+    public bool ShowHeaderSort {get;set;}=true;
     public void SetInteractionEnabled(bool enabled){_rows.IsEnabled=enabled;_header.IsHitTestVisible=enabled;}
     private readonly ListView _rows=new(){SelectionMode=ListViewSelectionMode.None,IsItemClickEnabled=false,Padding=new Thickness(0),BorderThickness=new Thickness(0),IsTabStop=true,HorizontalAlignment=HorizontalAlignment.Left};
     private readonly StackPanel _header=new(){Orientation=Orientation.Horizontal};
@@ -61,7 +64,7 @@ public sealed class PlanningSheetGrid : Grid
     public void SetFilters(IEnumerable<string> keys){_filtered=keys.ToHashSet();UpdateHeader();}
     private void UpdateHeader()
     {
-        foreach(var (key,icon) in _sortIcons){icon.Glyph=_descending?"\uE70D":"\uE70E";icon.Visibility=key==_sortKey?Visibility.Visible:Visibility.Collapsed;}
+        foreach(var (key,icon) in _sortIcons){icon.Glyph=_descending?"\uE70D":"\uE70E";icon.Visibility=ShowHeaderSort&&key==_sortKey?Visibility.Visible:Visibility.Collapsed;}
         foreach(var (key,icon) in _filterIcons)icon.Foreground=PlanningUi.Brush(_filtered.Contains(key)?"LimsAccentBrush":"LimsTextSecondaryBrush");
     }
     public PlanningSheetGrid(bool readOnly=false,string tableName="Tabla de Consulta de Jobs")
@@ -124,10 +127,12 @@ public sealed class PlanningSheetGrid : Grid
             if(col<FrozenColumns){head.RenderTransform=_frozenTranslation;Canvas.SetZIndex(head,10);}
             head.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             var button=PlanningUi.Button(column.Title,async()=>{if(SortRequested is{} sort)await sort(column.Key);});
+            if(!ShowHeaderSort){button.IsHitTestVisible=false;button.IsTabStop=false;AutomationProperties.SetName(button,column.Title);}
             button.Height=40;button.MinHeight=0;button.Padding=new Thickness(10,0,4,0);button.CornerRadius=new CornerRadius(0);button.BorderThickness=new Thickness(0);button.Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush");button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
             var label=PlanningUi.Text(column.Title,12,true);label.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;label.TextWrapping=TextWrapping.Wrap;label.TextTrimming=TextTrimming.CharacterEllipsis;label.MaxLines=2;label.VerticalAlignment=VerticalAlignment.Center;
             var sortIcon=new FontIcon{FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=10,Foreground=PlanningUi.Brush("LimsAccentBrush"),VerticalAlignment=VerticalAlignment.Center};_sortIcons[column.Key]=sortIcon;
             var caption=ConsultationVisuals.Split(label,sortIcon);caption.ColumnSpacing=4;button.Content=caption;AutomationProperties.SetName(button,"Ordenar por "+column.Title);ToolTipService.SetToolTip(button,"Ordenar por "+column.Title+(column.Editable?" (columna editable)":""));head.Children.Add(button);
+            if(ShowHeaderFilters)
             {
                 var icon=new LimsIcon{Icon=LimsIconKind.Filter,Size=12};_filterIcons[column.Key]=icon;
                 var filter=new Button{Content=icon,Width=28,MinWidth=28,MinHeight=40,Padding=new Thickness(4),Style=(Style)Application.Current.Resources["LimsIconButtonStyle"]};
@@ -294,6 +299,7 @@ public sealed class PlanningSheetGrid : Grid
             if(Model.Columns[col].Key=="JobState")text.Foreground=PlanningUi.Brush(Model.Rows[row].JobState=="No informado"?"LimsTextSecondaryBrush":"LimsInformationBrush");
             if(Model.Columns[col].Key=="Progress")text.Foreground=PlanningUi.Brush(Model.Rows[row].Progress=="REPORTADO"?"LimsSuccessBrush":Model.Rows[row].ProgressPercent is null?"LimsTextSecondaryBrush":"LimsInformationBrush");
             if(Model.Columns[col].Key=="Priority")text.Foreground=PlanningUi.Brush(Model.Rows[row].Priority=="VENCIDO"?"LimsWarningBrush":"LimsInformationBrush");
+            if(CellForegroundResource?.Invoke(row,Model.Columns[col].Key) is {} colorKey)text.Foreground=PlanningUi.Brush(colorKey);
             if(cell.Child is Border badge)badge.Background=Model.Columns[col].Key=="JobState"?UnknownBadge:Model.Rows[row].Complete?DigitizedBadge:Model.Rows[row].DigitizationState=="Información incompleta"?PendingBadge:UnknownBadge;
 
         }

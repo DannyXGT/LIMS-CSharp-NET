@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\Shared\Lims.Contracts\Lims.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Templates/Physical/*.pdf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Templates/Physical/*.xlsx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Update="Templates/Physical/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

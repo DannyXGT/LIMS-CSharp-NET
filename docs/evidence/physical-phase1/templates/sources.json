@@ -1,0 +1,20 @@
+[
+  {
+    "code": "ITS-F100",
+    "revision": "08",
+    "effective_date": "2026-10-26",
+    "server_path": "\\\\10.226.248.191\\LIMS_Shared\\Formatos\\Formatos Laboratorio Fisico\\Crocking\\ITS-F100 Solidez del color al Frotado AATCC.Rev08.pdf",
+    "original_sha256": "9797E50F278968FB1E6B1EBF164EEDB8E560F4670701B92C87DD1DE30FF3ABF1",
+    "derived_xlsx_sha256": "D651C263EBF9B9A7A17F68D2856C6E6DA0FBC6DCFC01A9377DFFA20A8CBF5320",
+    "derived_template_requires_laboratory_acceptance": true
+  },
+  {
+    "code": "ITS-F116",
+    "revision": "07",
+    "effective_date": "2026-10-26",
+    "server_path": "\\\\10.226.248.191\\LIMS_Shared\\Formatos\\Formatos Laboratorio Fisico\\Crocking\\ITS-F116 Solidez del color al frote ISO 105 X12- GBT-3920-2024.rev07.pdf",
+    "original_sha256": "22E57E49E7291AE54B26B299D349CB4656F3DE5A6A56A37635F800DB8230FFC8",
+    "derived_xlsx_sha256": "5E47E32BA738189C102C64C6C569E85EFDC386999C7C8D4598CE84B1CE002B00",
+    "derived_template_requires_laboratory_acceptance": true
+  }
+]

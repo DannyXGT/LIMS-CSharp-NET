@@ -8,7 +8,7 @@ using Lims.Desktop.Http;
 namespace Lims.Desktop.Planning;
 
 public sealed record PlanningCall<T>(bool IsSuccess,T? Value,string? Error,int StatusCode);
-public sealed class PlanningApiClient(IHttpClientFactory clients)
+public sealed partial class PlanningApiClient(IHttpClientFactory clients)
 {
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web);
     public async Task<PlanningCall<WorkspaceAccess>> Workspaces(CancellationToken ct)
@@ -135,7 +135,7 @@ public sealed class PlanningApiClient(IHttpClientFactory clients)
             // Keep the same session and authorization pipeline, with an import-specific budget.
             var importing=path.StartsWith("/api/planning/imports/",StringComparison.Ordinal)&&
                 (path.EndsWith("/preview",StringComparison.Ordinal)||path.EndsWith("/inspection",StringComparison.Ordinal)||path.EndsWith("/confirm",StringComparison.Ordinal));
-            using var response=await clients.CreateClient(importing?ApiClientNames.PlanningImport:ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
+            using var response=await clients.CreateClient(importing||(path.StartsWith("/api/physical/forms/",StringComparison.Ordinal)&&path.EndsWith("/issue",StringComparison.Ordinal))?ApiClientNames.PlanningImport:ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
             if(!response.IsSuccessStatusCode)return new(false,default,await Error(response,ct).ConfigureAwait(false),(int)response.StatusCode);
             if(response.StatusCode==System.Net.HttpStatusCode.NoContent)return new(true,default,null,204);
             return new(true,await response.Content.ReadFromJsonAsync<T>(Json,ct).ConfigureAwait(false),null,(int)response.StatusCode);

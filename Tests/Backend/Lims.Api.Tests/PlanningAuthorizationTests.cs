@@ -11,7 +11,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Lims.Api.Tests;
 
-public sealed class PlanningAuthorizationTests : IDisposable
+public sealed partial class PlanningAuthorizationTests : IDisposable
 {
     private readonly AuthenticationApiFactory _factory=new();
     private readonly HttpClient _client;

@@ -1,0 +1,20 @@
+using Npgsql;
+
+namespace Lims.Infrastructure.Planning;
+
+public sealed partial class PostgresPlanningStore
+{
+    internal static async Task<(string Prefix,string Executions,string Active,string Join,string Schedule,string Priority,string Customer,(string,object?)[] Args)> PhysicalSource(NpgsqlConnection c,NpgsqlTransaction tx,CancellationToken ct)
+    {
+        var catalogue=await ReadReportCatalogue(c,tx,ct).ConfigureAwait(false);
+        var active="NOT x.no_program AND NOT coalesce(jc.on_hold,false) AND coalesce(e.official_fields->>'sampleStatus','') NOT IN ('Report Closed','Invoice Generated') AND nullif(e.official_fields->>'closeDate','') IS NULL AND "+VisiblePlanningJobSql;
+        var linked=await HasReactLinks(c,tx,ct).ConfigureAwait(false);
+        if(linked)active+=" AND "+ReactOperationalPredicate;
+        var join=linked?" LEFT JOIN planning.react_execution_links pl ON pl.execution_id=x.id LEFT JOIN public.planificacion_activa pa ON pa.id=pl.react_row_id ":"";
+        var nativeTime="to_char(x.digitized_at AT TIME ZONE 'America/Guatemala','HH24:MI:SS')";
+        var schedule=linked?"coalesce(nullif(to_jsonb(pa)->>'report_horario',''),nullif(to_jsonb(pa)->>'horario',''),nullif(to_jsonb(pa)->>'hora',''),"+nativeTime+")":nativeTime;
+        var priority=linked?"coalesce(nullif(to_jsonb(pa)->>'prioridad',''),nullif(to_jsonb(pa)->>'tipo_prioridad',''))":"NULL::text";
+        var customer=linked?"nullif(to_jsonb(pa)->>'cliente','')":"NULL::text";
+        return(catalogue.Sql,catalogue.Sql.Length>0?"report_executions":"planning.executions",active,join,schedule,priority,customer,catalogue.Args);
+    }
+}

@@ -9,7 +9,7 @@ public static class PlanningPermissions
     public const string Equivalences = "planning.equivalences.manage";
     public const string ReportMark = "planning.report.mark";
     public const string ReportReview = "planning.report.review";
-    public static IReadOnlyList<string> All { get; } = [View, Import, EditWip, ManualTests, Equivalences, ReportMark, ReportReview];
+    public static IReadOnlyList<string> All { get; } = [View, Import, EditWip, ManualTests, Equivalences, ReportMark, ReportReview, .. Lims.Contracts.Physical.PhysicalPermissions.All];
 }
 
 public sealed record WorkspaceAccess(bool Laboratory, bool Planning, bool Administration, IReadOnlyList<string> Permissions, string? Notice = null);
@@ -133,5 +133,5 @@ public static class PlanningLabels
         "ExecutionIdentity" => "Identidad por conciliar", "ReportWithoutSummary" => "Report List sin Summary", "ExternalClosed" => "Close Date externo", "Episode" => "Revisar episodio", "Admission"=>"Admisión al trabajo activo", "BusinessRule"=>"Reglas de negocio aplicadas", _ => code
     };
     public static string State(string code) => code switch { "Preview" => "En revisión", "Applied" => "Confirmado", "Pending" => "Pendiente", "Held" => "Retenido", "Resolved" => "Resuelto", "Excluded"=>"Excluido justificadamente", _ => code };
-    public static string Permission(string code) => code switch { PlanningPermissions.ReportMark => "Digitar pruebas y capturar códigos AR", PlanningPermissions.ReportReview => "Chequear horarios, corregir digitación y permanencia", PlanningPermissions.View => "Consultar Planificación", PlanningPermissions.Import => "Revisar y confirmar importaciones", PlanningPermissions.EditWip => "Editar WIP y retener incidencias", PlanningPermissions.ManualTests => "Agregar pruebas y conciliar identidades", PlanningPermissions.Equivalences => "Administrar equivalencias y NO PROGRAMAR", _ => code };
+    public static string Permission(string code) => code switch { PlanningPermissions.ReportMark => "Digitar pruebas y capturar códigos AR", PlanningPermissions.ReportReview => "Chequear horarios, corregir digitación y permanencia", PlanningPermissions.View => "Consultar Planificación", PlanningPermissions.Import => "Revisar y confirmar importaciones", PlanningPermissions.EditWip => "Editar WIP y retener incidencias", PlanningPermissions.ManualTests => "Agregar pruebas y conciliar identidades", PlanningPermissions.Equivalences => "Administrar equivalencias y NO PROGRAMAR", _ => Lims.Contracts.Physical.PhysicalPermissions.Label(code) };
 }

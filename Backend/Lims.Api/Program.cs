@@ -1,5 +1,6 @@
 using System.Globalization;
 using Lims.Api.ChemicalSupplies;
+using Lims.Api.Physical;
 using Lims.Application.ChemicalSupplies;
 using System.Security.Claims;
 using System.Text;
@@ -94,6 +95,7 @@ try
     builder.Services.AddScoped<IChemicalSupplyService, ChemicalSupplyService>();
     builder.Services.AddScoped<SolutionGroupService>();
     builder.Services.AddLimsAlerts(builder.Configuration);
+    builder.Services.AddPhysical(builder.Configuration);
     var planningConnection = builder.Configuration.GetConnectionString("Planning");
     builder.Services.AddLimsPlanning(
         string.IsNullOrWhiteSpace(planningConnection) ? connectionString : planningConnection,
@@ -205,6 +207,7 @@ try
     app.MapIntermediateEndpoints();
     app.MapSolutionGroupEndpoints();
     app.MapPlanningEndpoints();
+    app.MapPhysical();
     app.MapHealthChecks("/health/live", new HealthCheckOptions
     {
         Predicate = static _ => false,

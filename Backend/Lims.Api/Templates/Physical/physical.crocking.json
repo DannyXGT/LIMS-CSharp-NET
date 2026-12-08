@@ -1,0 +1,2080 @@
+{
+  "Physical": {
+    "Templates": [
+      {
+        "Id": "its-f100-r08-m1",
+        "Code": "ITS-F100",
+        "Revision": "08",
+        "Family": "AATCC",
+        "Method": "AATCC TM08-2016e(2022)e",
+        "Sha256": "D651C263EBF9B9A7A17F68D2856C6E6DA0FBC6DCFC01A9377DFFA20A8CBF5320",
+        "File": "ITS-F100-Rev08.xlsx",
+        "Cells": {
+          "job": "xl/worksheets/sheet2.xml!B2",
+          "test": "xl/worksheets/sheet2.xml!B3",
+          "method": "xl/worksheets/sheet2.xml!B4",
+          "component": "xl/worksheets/sheet2.xml!B5",
+          "formId": "xl/worksheets/sheet2.xml!B6",
+          "runId": "xl/worksheets/sheet2.xml!B7",
+          "revision": "xl/worksheets/sheet2.xml!B8",
+          "receivedDry": "xl/worksheets/sheet2.xml!B9",
+          "receivedWet": "xl/worksheets/sheet2.xml!B10",
+          "washedDry": "xl/worksheets/sheet2.xml!B11",
+          "washedWet": "xl/worksheets/sheet2.xml!B12",
+          "receivedDryWeight": "xl/worksheets/sheet2.xml!B13",
+          "receivedWetWeight": "xl/worksheets/sheet2.xml!B14",
+          "washedDryWeight": "xl/worksheets/sheet2.xml!B15",
+          "washedWetWeight": "xl/worksheets/sheet2.xml!B16",
+          "washCount": "xl/worksheets/sheet2.xml!B17",
+          "washTest": "xl/worksheets/sheet2.xml!B18",
+          "washTemperature": "xl/worksheets/sheet2.xml!B19",
+          "washCycle": "xl/worksheets/sheet2.xml!B20",
+          "washDry": "xl/worksheets/sheet2.xml!B21",
+          "equipment": "xl/worksheets/sheet2.xml!B22",
+          "referenceMaterial": "xl/worksheets/sheet2.xml!B23",
+          "conditioningIn": "xl/worksheets/sheet2.xml!B24",
+          "conditioningOut": "xl/worksheets/sheet2.xml!B25",
+          "preparedBy": "xl/worksheets/sheet2.xml!B26",
+          "preparedDate": "xl/worksheets/sheet2.xml!B27",
+          "evaluatedBy": "xl/worksheets/sheet2.xml!B28",
+          "evaluatedDate": "xl/worksheets/sheet2.xml!B29",
+          "reviewedBy": "xl/worksheets/sheet2.xml!B30",
+          "reviewedDate": "xl/worksheets/sheet2.xml!B31"
+        },
+        "RequiredFields": [
+          "receivedDry",
+          "receivedWet",
+          "washedDry",
+          "washedWet"
+        ],
+        "GradeFields": [
+          "receivedDry",
+          "receivedWet",
+          "washedDry",
+          "washedWet"
+        ],
+        "Approved": true,
+        "PdfFile": "ITS-F100-Rev08.pdf",
+        "PdfSha256": "9797E50F278968FB1E6B1EBF164EEDB8E560F4670701B92C87DD1DE30FF3ABF1",
+        "Fields": [
+          {
+            "Key": "receivedDry",
+            "Label": "As Received · Dry Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "receivedWet",
+            "Label": "As Received · Wet Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "washedDry",
+            "Label": "After wash · Dry Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "washedWet",
+            "Label": "After wash · Wet Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "receivedDryWeight",
+            "Label": "As Received · algodón seco (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "receivedWetWeight",
+            "Label": "As Received · algodón húmedo (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washedDryWeight",
+            "Label": "After wash · algodón seco (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washedWetWeight",
+            "Label": "After wash · algodón húmedo (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washCount",
+            "Label": "After · número de lavados",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washTest",
+            "Label": "AATCC 135/150 · Test No.",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washTemperature",
+            "Label": "Temperatura de lavado (°F)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washCycle",
+            "Label": "Ciclo de lavado",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washDry",
+            "Label": "Secado",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "equipment",
+            "Label": "Equipos utilizados (manual; ELPF-097 / 052 / 021)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "referenceMaterial",
+            "Label": "Material de referencia utilizado (MRC-001 / MRC-002)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningIn",
+            "Label": "Acondicionamiento · entrada (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningOut",
+            "Label": "Acondicionamiento · salida (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedBy",
+            "Label": "Preparado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedDate",
+            "Label": "Fecha de preparación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedBy",
+            "Label": "Evaluado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedDate",
+            "Label": "Fecha de evaluación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedBy",
+            "Label": "Revisado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedDate",
+            "Label": "Fecha de revisión",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          }
+        ],
+        "PdfPlacements": [
+          {
+            "Key": "job",
+            "X": 136,
+            "Y": 128,
+            "Width": 115,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 194,
+            "Y": 202,
+            "Width": 6,
+            "Height": 7,
+            "Match": "AATCC TM08-2016e(2022)e",
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 288,
+            "Y": 202,
+            "Width": 6,
+            "Height": 7,
+            "Match": "AATCC 116-2013",
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningIn",
+            "X": 100,
+            "Y": 256,
+            "Width": 51,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningOut",
+            "X": 190,
+            "Y": 256,
+            "Width": 51,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedDry",
+            "X": 136,
+            "Y": 300,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedWet",
+            "X": 136,
+            "Y": 343,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washedDry",
+            "X": 136,
+            "Y": 395,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washedWet",
+            "X": 136,
+            "Y": 438,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedDryWeight",
+            "X": 163,
+            "Y": 326,
+            "Width": 38,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "receivedWetWeight",
+            "X": 281,
+            "Y": 326,
+            "Width": 42,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washedDryWeight",
+            "X": 155,
+            "Y": 421,
+            "Width": 45,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washedWetWeight",
+            "X": 281,
+            "Y": 421,
+            "Width": 42,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washCount",
+            "X": 103,
+            "Y": 378,
+            "Width": 29,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washTest",
+            "X": 219,
+            "Y": 464,
+            "Width": 36,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washTemperature",
+            "X": 307,
+            "Y": 464,
+            "Width": 25,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washCycle",
+            "X": 89,
+            "Y": 473,
+            "Width": 44,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washDry",
+            "X": 152,
+            "Y": 473,
+            "Width": 45,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedBy",
+            "X": 170,
+            "Y": 577,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedDate",
+            "X": 170,
+            "Y": 586,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedBy",
+            "X": 312,
+            "Y": 577,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedDate",
+            "X": 312,
+            "Y": 586,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedBy",
+            "X": 429,
+            "Y": 577,
+            "Width": 78,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedDate",
+            "X": 429,
+            "Y": 586,
+            "Width": 78,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "component",
+            "X": 87,
+            "Y": 272,
+            "Width": 390,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "equipment",
+            "X": 87,
+            "Y": 536,
+            "Width": 210,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "referenceMaterial",
+            "X": 300,
+            "Y": 536,
+            "Width": 200,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "formId",
+            "X": 87,
+            "Y": 611,
+            "Width": 420,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          }
+        ]
+      },
+      {
+        "Id": "its-f100-r08-m2",
+        "Code": "ITS-F100",
+        "Revision": "08",
+        "Family": "AATCC",
+        "Method": "AATCC 116-2013",
+        "Sha256": "D651C263EBF9B9A7A17F68D2856C6E6DA0FBC6DCFC01A9377DFFA20A8CBF5320",
+        "File": "ITS-F100-Rev08.xlsx",
+        "Cells": {
+          "job": "xl/worksheets/sheet2.xml!B2",
+          "test": "xl/worksheets/sheet2.xml!B3",
+          "method": "xl/worksheets/sheet2.xml!B4",
+          "component": "xl/worksheets/sheet2.xml!B5",
+          "formId": "xl/worksheets/sheet2.xml!B6",
+          "runId": "xl/worksheets/sheet2.xml!B7",
+          "revision": "xl/worksheets/sheet2.xml!B8",
+          "receivedDry": "xl/worksheets/sheet2.xml!B9",
+          "receivedWet": "xl/worksheets/sheet2.xml!B10",
+          "washedDry": "xl/worksheets/sheet2.xml!B11",
+          "washedWet": "xl/worksheets/sheet2.xml!B12",
+          "receivedDryWeight": "xl/worksheets/sheet2.xml!B13",
+          "receivedWetWeight": "xl/worksheets/sheet2.xml!B14",
+          "washedDryWeight": "xl/worksheets/sheet2.xml!B15",
+          "washedWetWeight": "xl/worksheets/sheet2.xml!B16",
+          "washCount": "xl/worksheets/sheet2.xml!B17",
+          "washTest": "xl/worksheets/sheet2.xml!B18",
+          "washTemperature": "xl/worksheets/sheet2.xml!B19",
+          "washCycle": "xl/worksheets/sheet2.xml!B20",
+          "washDry": "xl/worksheets/sheet2.xml!B21",
+          "equipment": "xl/worksheets/sheet2.xml!B22",
+          "referenceMaterial": "xl/worksheets/sheet2.xml!B23",
+          "conditioningIn": "xl/worksheets/sheet2.xml!B24",
+          "conditioningOut": "xl/worksheets/sheet2.xml!B25",
+          "preparedBy": "xl/worksheets/sheet2.xml!B26",
+          "preparedDate": "xl/worksheets/sheet2.xml!B27",
+          "evaluatedBy": "xl/worksheets/sheet2.xml!B28",
+          "evaluatedDate": "xl/worksheets/sheet2.xml!B29",
+          "reviewedBy": "xl/worksheets/sheet2.xml!B30",
+          "reviewedDate": "xl/worksheets/sheet2.xml!B31"
+        },
+        "RequiredFields": [
+          "receivedDry",
+          "receivedWet",
+          "washedDry",
+          "washedWet"
+        ],
+        "GradeFields": [
+          "receivedDry",
+          "receivedWet",
+          "washedDry",
+          "washedWet"
+        ],
+        "Approved": true,
+        "PdfFile": "ITS-F100-Rev08.pdf",
+        "PdfSha256": "9797E50F278968FB1E6B1EBF164EEDB8E560F4670701B92C87DD1DE30FF3ABF1",
+        "Fields": [
+          {
+            "Key": "receivedDry",
+            "Label": "As Received · Dry Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "receivedWet",
+            "Label": "As Received · Wet Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "washedDry",
+            "Label": "After wash · Dry Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "washedWet",
+            "Label": "After wash · Wet Staining",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "receivedDryWeight",
+            "Label": "As Received · algodón seco (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "receivedWetWeight",
+            "Label": "As Received · algodón húmedo (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washedDryWeight",
+            "Label": "After wash · algodón seco (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washedWetWeight",
+            "Label": "After wash · algodón húmedo (g)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washCount",
+            "Label": "After · número de lavados",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washTest",
+            "Label": "AATCC 135/150 · Test No.",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washTemperature",
+            "Label": "Temperatura de lavado (°F)",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washCycle",
+            "Label": "Ciclo de lavado",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "washDry",
+            "Label": "Secado",
+            "Group": "Pesos y lavado",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "equipment",
+            "Label": "Equipos utilizados (manual; ELPF-097 / 052 / 021)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "referenceMaterial",
+            "Label": "Material de referencia utilizado (MRC-001 / MRC-002)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningIn",
+            "Label": "Acondicionamiento · entrada (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningOut",
+            "Label": "Acondicionamiento · salida (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedBy",
+            "Label": "Preparado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedDate",
+            "Label": "Fecha de preparación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedBy",
+            "Label": "Evaluado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedDate",
+            "Label": "Fecha de evaluación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedBy",
+            "Label": "Revisado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedDate",
+            "Label": "Fecha de revisión",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          }
+        ],
+        "PdfPlacements": [
+          {
+            "Key": "job",
+            "X": 136,
+            "Y": 128,
+            "Width": 115,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 194,
+            "Y": 202,
+            "Width": 6,
+            "Height": 7,
+            "Match": "AATCC TM08-2016e(2022)e",
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 288,
+            "Y": 202,
+            "Width": 6,
+            "Height": 7,
+            "Match": "AATCC 116-2013",
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningIn",
+            "X": 100,
+            "Y": 256,
+            "Width": 51,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningOut",
+            "X": 190,
+            "Y": 256,
+            "Width": 51,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedDry",
+            "X": 136,
+            "Y": 300,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedWet",
+            "X": 136,
+            "Y": 343,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washedDry",
+            "X": 136,
+            "Y": 395,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washedWet",
+            "X": 136,
+            "Y": 438,
+            "Width": 34,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "receivedDryWeight",
+            "X": 163,
+            "Y": 326,
+            "Width": 38,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "receivedWetWeight",
+            "X": 281,
+            "Y": 326,
+            "Width": 42,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washedDryWeight",
+            "X": 155,
+            "Y": 421,
+            "Width": 45,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washedWetWeight",
+            "X": 281,
+            "Y": 421,
+            "Width": 42,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washCount",
+            "X": 103,
+            "Y": 378,
+            "Width": 29,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "washTest",
+            "X": 219,
+            "Y": 464,
+            "Width": 36,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washTemperature",
+            "X": 307,
+            "Y": 464,
+            "Width": 25,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washCycle",
+            "X": 89,
+            "Y": 473,
+            "Width": 44,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "washDry",
+            "X": 152,
+            "Y": 473,
+            "Width": 45,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedBy",
+            "X": 170,
+            "Y": 577,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedDate",
+            "X": 170,
+            "Y": 586,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedBy",
+            "X": 312,
+            "Y": 577,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedDate",
+            "X": 312,
+            "Y": 586,
+            "Width": 70,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedBy",
+            "X": 429,
+            "Y": 577,
+            "Width": 78,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedDate",
+            "X": 429,
+            "Y": 586,
+            "Width": 78,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "component",
+            "X": 87,
+            "Y": 272,
+            "Width": 390,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "equipment",
+            "X": 87,
+            "Y": 536,
+            "Width": 210,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "referenceMaterial",
+            "X": 300,
+            "Y": 536,
+            "Width": 200,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "formId",
+            "X": 87,
+            "Y": 611,
+            "Width": 420,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          }
+        ]
+      },
+      {
+        "Id": "its-f116-r07-m1",
+        "Code": "ITS-F116",
+        "Revision": "07",
+        "Family": "ISO",
+        "Method": "ISO 105:X12:2016",
+        "Sha256": "5E47E32BA738189C102C64C6C569E85EFDC386999C7C8D4598CE84B1CE002B00",
+        "File": "ITS-F116-Rev07.xlsx",
+        "Cells": {
+          "job": "xl/worksheets/sheet2.xml!B2",
+          "test": "xl/worksheets/sheet2.xml!B3",
+          "method": "xl/worksheets/sheet2.xml!B4",
+          "component": "xl/worksheets/sheet2.xml!B5",
+          "formId": "xl/worksheets/sheet2.xml!B6",
+          "runId": "xl/worksheets/sheet2.xml!B7",
+          "revision": "xl/worksheets/sheet2.xml!B8",
+          "fabricDry": "xl/worksheets/sheet2.xml!B9",
+          "fabricWet": "xl/worksheets/sheet2.xml!B10",
+          "printDry": "xl/worksheets/sheet2.xml!B11",
+          "printWet": "xl/worksheets/sheet2.xml!B12",
+          "fabricDryWeight": "xl/worksheets/sheet2.xml!B13",
+          "fabricWetWeight": "xl/worksheets/sheet2.xml!B14",
+          "printDryWeight": "xl/worksheets/sheet2.xml!B15",
+          "printWetWeight": "xl/worksheets/sheet2.xml!B16",
+          "balance": "xl/worksheets/sheet2.xml!B17",
+          "crockmeter": "xl/worksheets/sheet2.xml!B18",
+          "lightbox": "xl/worksheets/sheet2.xml!B19",
+          "mrc002": "xl/worksheets/sheet2.xml!B20",
+          "mrc004": "xl/worksheets/sheet2.xml!B21",
+          "mrc007": "xl/worksheets/sheet2.xml!B22",
+          "conditioningIn": "xl/worksheets/sheet2.xml!B23",
+          "conditioningOut": "xl/worksheets/sheet2.xml!B24",
+          "preparedBy": "xl/worksheets/sheet2.xml!B25",
+          "preparedDate": "xl/worksheets/sheet2.xml!B26",
+          "evaluatedBy": "xl/worksheets/sheet2.xml!B27",
+          "evaluatedDate": "xl/worksheets/sheet2.xml!B28",
+          "reviewedBy": "xl/worksheets/sheet2.xml!B29",
+          "reviewedDate": "xl/worksheets/sheet2.xml!B30"
+        },
+        "RequiredFields": [
+          "fabricDry",
+          "fabricWet",
+          "printDry",
+          "printWet"
+        ],
+        "GradeFields": [
+          "fabricDry",
+          "fabricWet",
+          "printDry",
+          "printWet"
+        ],
+        "Approved": true,
+        "PdfFile": "ITS-F116-Rev07.pdf",
+        "PdfSha256": "22E57E49E7291AE54B26B299D349CB4656F3DE5A6A56A37635F800DB8230FFC8",
+        "Fields": [
+          {
+            "Key": "fabricDry",
+            "Label": "Fabric · transferencia en seco",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "fabricWet",
+            "Label": "Fabric · transferencia en húmedo",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "printDry",
+            "Label": "Print · transferencia en seco",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "printWet",
+            "Label": "Print · transferencia en húmedo",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "fabricDryWeight",
+            "Label": "Fabric · algodón seco (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "fabricWetWeight",
+            "Label": "Fabric · algodón húmedo (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "printDryWeight",
+            "Label": "Print · algodón seco (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "printWetWeight",
+            "Label": "Print · algodón húmedo (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "balance",
+            "Label": "Balanza · ELPF-052",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "crockmeter",
+            "Label": "Crockímetro · ELPF-097",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "lightbox",
+            "Label": "Caja de luces · ELPF-021",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc002",
+            "Label": "MRC-002",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc004",
+            "Label": "MRC-004",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc007",
+            "Label": "MRC-007",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningIn",
+            "Label": "Acondicionamiento · entrada (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningOut",
+            "Label": "Acondicionamiento · salida (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedBy",
+            "Label": "Preparado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedDate",
+            "Label": "Fecha de preparación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedBy",
+            "Label": "Evaluado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedDate",
+            "Label": "Fecha de evaluación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedBy",
+            "Label": "Revisado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedDate",
+            "Label": "Fecha de revisión",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          }
+        ],
+        "PdfPlacements": [
+          {
+            "Key": "job",
+            "X": 92,
+            "Y": 90,
+            "Width": 128,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 216,
+            "Y": 156,
+            "Width": 7,
+            "Height": 7,
+            "Match": "ISO 105:X12:2016",
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 311,
+            "Y": 156,
+            "Width": 7,
+            "Height": 7,
+            "Match": "GB/T 3920-2024",
+            "FontSize": 7
+          },
+          {
+            "Key": "balance",
+            "X": 146,
+            "Y": 177,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "crockmeter",
+            "X": 146,
+            "Y": 188,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "lightbox",
+            "X": 146,
+            "Y": 198,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "mrc002",
+            "X": 202,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "mrc004",
+            "X": 235,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "mrc007",
+            "X": 268,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "conditioningIn",
+            "X": 67,
+            "Y": 252,
+            "Width": 43,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningOut",
+            "X": 163,
+            "Y": 252,
+            "Width": 44,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricDry",
+            "X": 195,
+            "Y": 475,
+            "Width": 50,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printDry",
+            "X": 418,
+            "Y": 475,
+            "Width": 53,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricWet",
+            "X": 192,
+            "Y": 685,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printWet",
+            "X": 433,
+            "Y": 685,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricDryWeight",
+            "X": 192,
+            "Y": 656,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricWetWeight",
+            "X": 192,
+            "Y": 666,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printDryWeight",
+            "X": 433,
+            "Y": 656,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printWetWeight",
+            "X": 433,
+            "Y": 666,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "preparedBy",
+            "X": 110,
+            "Y": 742,
+            "Width": 80,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedDate",
+            "X": 92,
+            "Y": 752,
+            "Width": 98,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedBy",
+            "X": 245,
+            "Y": 742,
+            "Width": 83,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedDate",
+            "X": 240,
+            "Y": 752,
+            "Width": 88,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedBy",
+            "X": 432,
+            "Y": 742,
+            "Width": 96,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedDate",
+            "X": 432,
+            "Y": 752,
+            "Width": 96,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "component",
+            "X": 55,
+            "Y": 211,
+            "Width": 460,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "formId",
+            "X": 55,
+            "Y": 765,
+            "Width": 500,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          }
+        ]
+      },
+      {
+        "Id": "its-f116-r07-m2",
+        "Code": "ITS-F116",
+        "Revision": "07",
+        "Family": "ISO",
+        "Method": "GB/T 3920-2024",
+        "Sha256": "5E47E32BA738189C102C64C6C569E85EFDC386999C7C8D4598CE84B1CE002B00",
+        "File": "ITS-F116-Rev07.xlsx",
+        "Cells": {
+          "job": "xl/worksheets/sheet2.xml!B2",
+          "test": "xl/worksheets/sheet2.xml!B3",
+          "method": "xl/worksheets/sheet2.xml!B4",
+          "component": "xl/worksheets/sheet2.xml!B5",
+          "formId": "xl/worksheets/sheet2.xml!B6",
+          "runId": "xl/worksheets/sheet2.xml!B7",
+          "revision": "xl/worksheets/sheet2.xml!B8",
+          "fabricDry": "xl/worksheets/sheet2.xml!B9",
+          "fabricWet": "xl/worksheets/sheet2.xml!B10",
+          "printDry": "xl/worksheets/sheet2.xml!B11",
+          "printWet": "xl/worksheets/sheet2.xml!B12",
+          "fabricDryWeight": "xl/worksheets/sheet2.xml!B13",
+          "fabricWetWeight": "xl/worksheets/sheet2.xml!B14",
+          "printDryWeight": "xl/worksheets/sheet2.xml!B15",
+          "printWetWeight": "xl/worksheets/sheet2.xml!B16",
+          "balance": "xl/worksheets/sheet2.xml!B17",
+          "crockmeter": "xl/worksheets/sheet2.xml!B18",
+          "lightbox": "xl/worksheets/sheet2.xml!B19",
+          "mrc002": "xl/worksheets/sheet2.xml!B20",
+          "mrc004": "xl/worksheets/sheet2.xml!B21",
+          "mrc007": "xl/worksheets/sheet2.xml!B22",
+          "conditioningIn": "xl/worksheets/sheet2.xml!B23",
+          "conditioningOut": "xl/worksheets/sheet2.xml!B24",
+          "preparedBy": "xl/worksheets/sheet2.xml!B25",
+          "preparedDate": "xl/worksheets/sheet2.xml!B26",
+          "evaluatedBy": "xl/worksheets/sheet2.xml!B27",
+          "evaluatedDate": "xl/worksheets/sheet2.xml!B28",
+          "reviewedBy": "xl/worksheets/sheet2.xml!B29",
+          "reviewedDate": "xl/worksheets/sheet2.xml!B30"
+        },
+        "RequiredFields": [
+          "fabricDry",
+          "fabricWet",
+          "printDry",
+          "printWet"
+        ],
+        "GradeFields": [
+          "fabricDry",
+          "fabricWet",
+          "printDry",
+          "printWet"
+        ],
+        "Approved": true,
+        "PdfFile": "ITS-F116-Rev07.pdf",
+        "PdfSha256": "22E57E49E7291AE54B26B299D349CB4656F3DE5A6A56A37635F800DB8230FFC8",
+        "Fields": [
+          {
+            "Key": "fabricDry",
+            "Label": "Fabric · transferencia en seco",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "fabricWet",
+            "Label": "Fabric · transferencia en húmedo",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "printDry",
+            "Label": "Print · transferencia en seco",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "printWet",
+            "Label": "Print · transferencia en húmedo",
+            "Group": "Resultados",
+            "Kind": "Grade",
+            "MaxLength": 5,
+            "Options": null,
+            "AllowNotApplicable": true
+          },
+          {
+            "Key": "fabricDryWeight",
+            "Label": "Fabric · algodón seco (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "fabricWetWeight",
+            "Label": "Fabric · algodón húmedo (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "printDryWeight",
+            "Label": "Print · algodón seco (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "printWetWeight",
+            "Label": "Print · algodón húmedo (g)",
+            "Group": "Pesos de algodón",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "balance",
+            "Label": "Balanza · ELPF-052",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "crockmeter",
+            "Label": "Crockímetro · ELPF-097",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "lightbox",
+            "Label": "Caja de luces · ELPF-021",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc002",
+            "Label": "MRC-002",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc004",
+            "Label": "MRC-004",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "mrc007",
+            "Label": "MRC-007",
+            "Group": "Equipos y materiales",
+            "Kind": "Choice",
+            "MaxLength": 10,
+            "Options": [
+              "",
+              "X"
+            ],
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningIn",
+            "Label": "Acondicionamiento · entrada (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "conditioningOut",
+            "Label": "Acondicionamiento · salida (manual)",
+            "Group": "Datos del ensayo",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedBy",
+            "Label": "Preparado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "preparedDate",
+            "Label": "Fecha de preparación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedBy",
+            "Label": "Evaluado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "evaluatedDate",
+            "Label": "Fecha de evaluación",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedBy",
+            "Label": "Revisado por",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          },
+          {
+            "Key": "reviewedDate",
+            "Label": "Fecha de revisión",
+            "Group": "Responsables",
+            "Kind": "Text",
+            "MaxLength": 100,
+            "Options": null,
+            "AllowNotApplicable": false
+          }
+        ],
+        "PdfPlacements": [
+          {
+            "Key": "job",
+            "X": 92,
+            "Y": 90,
+            "Width": 128,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 216,
+            "Y": 156,
+            "Width": 7,
+            "Height": 7,
+            "Match": "ISO 105:X12:2016",
+            "FontSize": 7
+          },
+          {
+            "Key": "method",
+            "X": 311,
+            "Y": 156,
+            "Width": 7,
+            "Height": 7,
+            "Match": "GB/T 3920-2024",
+            "FontSize": 7
+          },
+          {
+            "Key": "balance",
+            "X": 146,
+            "Y": 177,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "crockmeter",
+            "X": 146,
+            "Y": 188,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "lightbox",
+            "X": 146,
+            "Y": 198,
+            "Width": 7,
+            "Height": 7,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "mrc002",
+            "X": 202,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "mrc004",
+            "X": 235,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "mrc007",
+            "X": 268,
+            "Y": 234,
+            "Width": 35,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "conditioningIn",
+            "X": 67,
+            "Y": 252,
+            "Width": 43,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "conditioningOut",
+            "X": 163,
+            "Y": 252,
+            "Width": 44,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricDry",
+            "X": 195,
+            "Y": 475,
+            "Width": 50,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printDry",
+            "X": 418,
+            "Y": 475,
+            "Width": 53,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricWet",
+            "X": 192,
+            "Y": 685,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printWet",
+            "X": 433,
+            "Y": 685,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricDryWeight",
+            "X": 192,
+            "Y": 656,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "fabricWetWeight",
+            "X": 192,
+            "Y": 666,
+            "Width": 49,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printDryWeight",
+            "X": 433,
+            "Y": 656,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "printWetWeight",
+            "X": 433,
+            "Y": 666,
+            "Width": 48,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 7
+          },
+          {
+            "Key": "preparedBy",
+            "X": 110,
+            "Y": 742,
+            "Width": 80,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "preparedDate",
+            "X": 92,
+            "Y": 752,
+            "Width": 98,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedBy",
+            "X": 245,
+            "Y": 742,
+            "Width": 83,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "evaluatedDate",
+            "X": 240,
+            "Y": 752,
+            "Width": 88,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedBy",
+            "X": 432,
+            "Y": 742,
+            "Width": 96,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "reviewedDate",
+            "X": 432,
+            "Y": 752,
+            "Width": 96,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "component",
+            "X": 55,
+            "Y": 211,
+            "Width": 460,
+            "Height": 9,
+            "Match": null,
+            "FontSize": 6
+          },
+          {
+            "Key": "formId",
+            "X": 55,
+            "Y": 765,
+            "Width": 500,
+            "Height": 8,
+            "Match": null,
+            "FontSize": 6
+          }
+        ]
+      }
+    ]
+  }
+}
