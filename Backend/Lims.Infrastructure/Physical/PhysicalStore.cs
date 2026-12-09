@@ -35,6 +35,7 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
         if(request==Guid.Empty)throw new PlanningValidationException("La operación requiere identidad de solicitud.");
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await RequireTracking(c,tx,ct).ConfigureAwait(false);
         await Scalar(c,tx,"SELECT pg_advisory_xact_lock(hashtextextended(@id,31))",ct,("id",request.ToString())).ConfigureAwait(false);
         var fingerprint=Fingerprint(input);
         await using(var read=Cmd(c,tx,"SELECT actor_id,fingerprint,response::text FROM planning.physical_requests WHERE id=@id",("id",request)))
@@ -56,11 +57,13 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
     {
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx=await c.BeginTransactionAsync(IsolationLevel.RepeatableRead,ct).ConfigureAwait(false);
-        var result=await Query(c,tx,query,ct).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);return result;
+        var availability=await Availability(c,tx,ct).ConfigureAwait(false);
+        var result=await Query(c,tx,query,ct,availability:availability).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);return result;
     }
-    private static async Task<PhysicalPage> Query(NpgsqlConnection c,NpgsqlTransaction tx,PhysicalQuery q,CancellationToken ct,string? exactJob=null)
+    private static async Task<PhysicalPage> Query(NpgsqlConnection c,NpgsqlTransaction tx,PhysicalQuery q,CancellationToken ct,string? exactJob=null,PhysicalAvailability? availability=null)
     {
-        if(q.Search?.Length>200||q.Test?.Length>200||q.Page<1||q.Page>1000000||q.PageSize<1||q.PageSize>500)throw new PlanningValidationException("Consulta fuera de límites (máximo 500 registros por página).");
+        if(q.Search?.Length>200||q.Test?.Length>200||q.Customer?.Length>200||q.Priority?.Length>200||q.Page<1||q.Page>1000000||q.PageSize<1||q.PageSize>500)throw new PlanningValidationException("Consulta fuera de límites (máximo 500 registros por página).");
+        if(q.Tab is not null&&q.Tab!="General"&&!PhysicalStations.All.Contains(q.Tab,StringComparer.Ordinal))throw new PlanningValidationException("Pestaña inválida.");
         if(q.PendingStation is not null&&!PhysicalStations.All.Contains(q.PendingStation,StringComparer.Ordinal))throw new PlanningValidationException("Estación inválida.");
         var source=await PostgresPlanningStore.PhysicalSource(c,tx,ct).ConfigureAwait(false);
         var from="""
@@ -70,27 +73,53 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
             LEFT JOIN LATERAL(SELECT route FROM planning.physical_routes pr WHERE pr.test=upper(trim(coalesce(x.equivalence,x.original_test))) AND pr.method='' ORDER BY revision DESC LIMIT 1) rt ON true
             WHERE upper(trim(x.laboratory))='PHYSICAL'
             AND (@id::uuid IS NULL OR x.id=@id::uuid) AND (@job::text IS NULL OR upper(trim(e.job))=@job::text)
-            AND (@search='' OR strpos(lower(e.job||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')),lower(@search))>0)
+            AND (@search='' OR strpos(lower(e.job||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')||' '||coalesce([CUSTOMER],'')||' '||coalesce([PRIORITY],'')||' '||coalesce([SCHEDULE],'')),lower(@search))>0)
             AND (@test='' OR strpos(lower(coalesce(x.equivalence,x.original_test)),lower(@test))>0)
-            """.Replace("EXECUTIONS",source.Executions,StringComparison.Ordinal).Replace("SOURCEJOIN",source.Join,StringComparison.Ordinal);
+            AND (@customer='' OR strpos(lower(coalesce([CUSTOMER],'')),lower(@customer))>0)
+            AND (@priority='' OR strpos(lower(coalesce([PRIORITY],'')),lower(@priority))>0)
+            """.Replace("EXECUTIONS",source.Executions,StringComparison.Ordinal).Replace("SOURCEJOIN",source.Join,StringComparison.Ordinal)
+            .Replace("[CUSTOMER]",source.Customer,StringComparison.Ordinal).Replace("[PRIORITY]",source.Priority,StringComparison.Ordinal).Replace("[SCHEDULE]",source.Schedule,StringComparison.Ordinal);
+        if(availability is {TrackingReady:false})
+        {
+            from=from.Replace("LEFT JOIN LATERAL(SELECT * FROM planning.physical_runs rr WHERE rr.execution_id=x.id ORDER BY number DESC LIMIT 1) r ON true",
+                "LEFT JOIN (SELECT NULL::uuid id,0::int number,0::bigint version,NULL::jsonb states,NULL::jsonb route) r ON true",StringComparison.Ordinal)
+                .Replace("LEFT JOIN LATERAL(SELECT route FROM planning.physical_routes pr WHERE pr.test=upper(trim(coalesce(x.equivalence,x.original_test))) AND pr.method='' ORDER BY revision DESC LIMIT 1) rt ON true",
+                "LEFT JOIN (SELECT NULL::jsonb route) rt ON true",StringComparison.Ordinal);
+        }
         if(!q.IncludeInactive)from+=" AND ("+source.Active+")";
+        var countFrom=from;
+        if(q.Tab is {} tab&&tab!="General")from+=" AND ("+TabPredicate(tab)+")";
         if(q.PendingStation is {} station)
             from+=" AND (r.states->>@pending IN ('Pending','Partial') OR (r.id IS NULL AND rt.route->'order' ? @pending))";
-        var args=source.Args.Concat(new (string,object?)[]{("id",q.ExecutionId),("job",exactJob),("search",q.Search?.Trim()??""),("test",q.Test?.Trim()??""),("pending",q.PendingStation??""),("limit",q.PageSize),("offset",(q.Page-1)*q.PageSize)}).ToArray();
+        var args=source.Args.Concat(new (string,object?)[]{("id",q.ExecutionId),("job",exactJob),("search",q.Search?.Trim()??""),("test",q.Test?.Trim()??""),("customer",q.Customer?.Trim()??""),("priority",q.Priority?.Trim()??""),("pending",q.PendingStation??""),("limit",q.PageSize),("offset",(q.Page-1)*q.PageSize)}).ToArray();
+        Dictionary<string,int>? counts=null;
+        if(availability is not null)
+        {
+            var countArgs=args.Select(a=>a.Item1 is "search" or "test" or "customer" or "priority"?(a.Item1,(object?)""):a).ToArray();
+            var columns=PhysicalStations.All.Select(s=>"count(*) FILTER(WHERE "+TabPredicate(s)+")::int").Prepend("count(*)::int");
+            await using var countCmd=Cmd(c,tx,source.Prefix+" SELECT "+string.Join(",",columns)+" "+countFrom, countArgs);
+            await using var countReader=await countCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            await countReader.ReadAsync(ct).ConfigureAwait(false);counts=new(StringComparer.Ordinal){{"General",countReader.GetInt32(0)}};
+            for(var i=0;i<PhysicalStations.All.Count;i++)counts.Add(PhysicalStations.All[i],countReader.GetInt32(i+1));
+        }
         var total=Convert.ToInt32(await Scalar(c,tx,source.Prefix+" SELECT count(*)::int "+from,ct,args).ConfigureAwait(false),CultureInfo.InvariantCulture);
         var sql=source.Prefix+"""
             SELECT x.id,e.id,e.job,coalesce(x.equivalence,x.original_test),e.buyer,e.vendor,e.service,e.in_date,e.due_date,
             coalesce(e.official_fields->>'sampleStatus',e.official_fields->>'jobStatus'),(ACTIVE),coalesce(jc.on_hold,false),
-            SCHEDULE,r.id,coalesce(r.number,0),coalesce(r.version,0),r.states::text,rt.route::text,PRIORITY,CUSTOMER
+            SCHEDULE,r.id,coalesce(r.number,0),coalesce(r.version,0),r.states::text,rt.route::text,PRIORITY,CUSTOMER,coalesce(r.route,rt.route)::text
             """.Replace("ACTIVE",source.Active,StringComparison.Ordinal).Replace("SCHEDULE",source.Schedule,StringComparison.Ordinal).Replace("PRIORITY",source.Priority,StringComparison.Ordinal).Replace("CUSTOMER",source.Customer,StringComparison.Ordinal)+" "+from+" ORDER BY e.due_date NULLS LAST,e.job,x.id LIMIT @limit OFFSET @offset";
         var items=new List<PhysicalRow>();
-        await using var cmd=Cmd(c,tx,sql,args);await using var reader=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using(var cmd=Cmd(c,tx,sql,args))
+        await using(var reader=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
+        {
         while(await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            var states=Text(reader,16) is {} saved?Decode<Dictionary<string,string>>(saved):Text(reader,17) is {} route?PhysicalRules.Initial(Decode<PhysicalRoute>(route)):PhysicalStations.All.ToDictionary(s=>s,_=>"Sin ruta");
-            items.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),reader.GetString(3),Text(reader,4),Text(reader,5),Text(reader,6),Date(reader,7),Date(reader,8),Text(reader,9),reader.GetBoolean(10),reader.GetBoolean(11),Text(reader,12),Text(reader,18),reader.IsDBNull(13)?null:reader.GetGuid(13),reader.GetInt32(14),reader.GetInt64(15),states,Text(reader,19)));
+            var states=availability is {TrackingReady:false}?PhysicalStations.All.ToDictionary(s=>s,_=>"Unavailable"):Text(reader,16) is {} saved?Decode<Dictionary<string,string>>(saved):Text(reader,17) is {} route?PhysicalRules.Initial(Decode<PhysicalRoute>(route)):PhysicalStations.All.ToDictionary(s=>s,_=>"Unconfigured");
+            items.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),reader.GetString(3),Text(reader,4),Text(reader,5),Text(reader,6),Date(reader,7),Date(reader,8),Text(reader,9),reader.GetBoolean(10),reader.GetBoolean(11),Text(reader,12),Text(reader,18),reader.IsDBNull(13)?null:reader.GetGuid(13),reader.GetInt32(14),reader.GetInt64(15),states,Text(reader,19),Text(reader,20) is {} definition?Decode<PhysicalRoute>(definition).Order:[]));
         }
-        return new(items,total,q.Page,q.PageSize);
+        }
+        if(availability is not {TrackingReady:false})await ReadStamps(c,tx,items,ct).ConfigureAwait(false);
+        return new(items,total,q.Page,q.PageSize,availability,counts);
     }
     private static async Task<PhysicalRow> Row(NpgsqlConnection c,NpgsqlTransaction tx,Guid execution,CancellationToken ct,bool active=true)
     {
@@ -128,11 +157,11 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
     }
     private static Task QueuePrint(NpgsqlConnection c,NpgsqlTransaction tx,long sticker,int actor,string reason,CancellationToken ct)=>
         Exec(c,tx,"INSERT INTO planning.physical_prints(id,sticker_id,actor_id,state,reason) VALUES(@id,@sticker,@actor,'Queued',@reason)",ct,("id",Guid.NewGuid()),("sticker",sticker),("actor",actor),("reason",reason));
-    public Task<PhysicalScanResult> ScanAsync(PhysicalScan request,int actor,CancellationToken ct)
+    public async Task<PhysicalScanResult> ScanAsync(PhysicalScan request,int actor,CancellationToken ct)
     {
         _=PhysicalPermissions.ForMode(request.Mode);
-        if(string.IsNullOrWhiteSpace(request.Station)||request.Station.Length>100||request.Code.Length>200||request.CompletedForms?.Count>200)throw new PlanningValidationException("Código o estación inválidos.");
-        return Mutate(request.RequestId,actor,new{Operation="Scan",Request=request},async(c,tx)=>
+        if(string.IsNullOrWhiteSpace(request.Station)||request.Station.Length>100||request.Code.Length>200||request.CompletedForms?.Count>200||request.Shift is not (null or "Diurno" or "Nocturno"))throw new PlanningValidationException("Código o estación inválidos.");
+        var result=await Mutate(request.RequestId,actor,new{Operation="Scan",Request=request},async(c,tx)=>
         {
             if(request.Mode=="Stickers")
             {
@@ -188,10 +217,12 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
             if(changed)
             {
                 await Exec(c,tx,"UPDATE planning.physical_runs SET states=@states::jsonb,version=version+1 WHERE id=@id",ct,("states",Encode(states)),("id",runId)).ConfigureAwait(false);
-                await Event(c,tx,runId,"StationCompleted",actor,request.Station,"Escaneo "+request.Mode,Decode<JsonElement>(before),new{States=states,CompletedForms=request.CompletedForms??[]},ct).ConfigureAwait(false);
+                await Event(c,tx,runId,"StationCompleted",actor,request.Station,"Escaneo "+request.Mode,Decode<JsonElement>(before),new{States=states,CompletedForms=request.CompletedForms??[],request.Shift},ct).ConfigureAwait(false);
             }
             return new PhysicalScanResult(changed?"Success":"Duplicate",changed?(states[request.Mode]=="Partial"?"Preparación parcial registrada.":"Operación confirmada por el servidor."):"Ya estaba realizado.",await Row(c,tx,execution,ct).ConfigureAwait(false),[]);
-        },ct);
+        },ct).ConfigureAwait(false);
+        var summary=await QueryAsync(new(PageSize:1),ct).ConfigureAwait(false);
+        return result with{Counts=summary.Counts};
     }
     public Task<PhysicalSticker> StickerActionAsync(PhysicalStickerAction request,int actor,CancellationToken ct)=>Mutate(request.RequestId,actor,new{Operation="StickerAction",Request=request},async(c,tx)=>
     {

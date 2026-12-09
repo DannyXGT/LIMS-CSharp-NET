@@ -49,6 +49,7 @@ internal static class PhysicalEndpoints
             catch(Npgsql.PostgresException ex)when(ex.SqlState=="23505"){return Results.Problem(statusCode:409,detail:"La operación ya existe o cambió de revisión. Vuelva a consultar.");}
         });
         group.MapGet("/programming",async([AsParameters]PhysicalQuery query,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.QueryAsync(query,ct).ConfigureAwait(false)));
+        group.MapGet("/status",async(PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.AvailabilityAsync(ct).ConfigureAwait(false)));
         group.MapGet("/templates",(PhysicalStore store)=>Results.Ok(store.Templates()));
         group.MapGet("/executions/{id:guid}/runs",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.RunsAsync(id,ct).ConfigureAwait(false)));
         group.MapPost("/scan",async(PhysicalScan request,PhysicalStore store,HttpContext context,CancellationToken ct)=>
@@ -62,6 +63,8 @@ internal static class PhysicalEndpoints
         group.MapPost("/prints",async(PhysicalPrintAction request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.PrintActionAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Stickers);
         group.MapGet("/runs/{id:guid}/forms",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.FormsAsync(id,ct).ConfigureAwait(false)));
         group.MapGet("/runs/{id:guid}/stickers",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.StickersAsync(id,ct).ConfigureAwait(false)));
+        group.MapGet("/runs/{id:guid}/specimens",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.SpecimensAsync(id,ct).ConfigureAwait(false)));
+        group.MapPut("/specimens",async(PhysicalSpecimenSave request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.SaveSpecimensAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Cut);
         group.MapPost("/runs/{id:guid}/prepare",async(Guid id,PhysicalPrepareRequest request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.PrepareAsync(id,request.RequestId,request.Station,request.CompletedForms,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Prepare);
         group.MapGet("/runs/{id:guid}/history",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.HistoryAsync(id,ct).ConfigureAwait(false)));
         group.MapPost("/forms",async(PhysicalFormRequest request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.CreateFormsAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Forms);

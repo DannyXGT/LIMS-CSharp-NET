@@ -98,6 +98,7 @@ public class LimsSelect : LimsPopupField
     {
         _list.DisplayMemberPath = DisplayMemberPath;
         _filter.Load(ItemsSource, Label);
+        UpdateEmpty();
         if (SelectedValue is not null && !_syncing) SelectValue();
         UpdateLabel();
     }

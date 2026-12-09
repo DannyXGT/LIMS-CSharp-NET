@@ -88,4 +88,7 @@
   <ItemGroup>
     <Content Include="../../../Backend/Lims.Api/Templates/Physical/physical.crocking.json" Link="PhysicalTemplates/physical.crocking.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../Frontend/Lims.Desktop/Presentation/StockSourceSearchPresentation.cs" Link="Presentation/StockSourceSearchPresentation.cs" />
+  </ItemGroup>
 </Project>

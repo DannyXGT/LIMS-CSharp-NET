@@ -50,6 +50,25 @@ public sealed class PopupPresentationTests
     }
 
     [Theory]
+    [InlineData("62-53-2")]
+    [InlineData("95-53-4")]
+    [InlineData("1146-65-2")]
+    public void ServerCatalogueReloadKeepsCasQueryAndRevealsNewMatches(string cas)
+    {
+        var filter = new LocalSelectFilter();
+        var firstPage = Enumerable.Range(1, 25).Select(i => new Option(i, "Primeros registros " + i)).ToArray();
+        filter.Load(firstPage, item => ((Option)item).Name);
+        filter.Apply(cas);
+        Assert.Empty(filter.Visible);
+        var match = new Option(100, "Estándar CAS " + cas);
+        var unrelated = new Option(101, "Otro estándar");
+        filter.Load(new[] { match, unrelated }, item => ((Option)item).Name);
+        Assert.Same(match, Assert.Single(filter.Visible));
+        filter.Apply("");
+        Assert.Equal(2, filter.Visible.Count);
+    }
+
+    [Theory]
     [InlineData(100, 200, 300, 700, false)]
     [InlineData(100, 580, 300, 700, true)]
     [InlineData(100, 440, 300, 520, true)]

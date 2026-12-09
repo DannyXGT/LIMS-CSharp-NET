@@ -1,4 +1,4 @@
-using Lims.Application.Physical;
+﻿using Lims.Application.Physical;
 using Lims.Application.Planning;
 using Lims.Contracts.Physical;
 using Npgsql;
@@ -18,22 +18,30 @@ public sealed partial class PhysicalStore
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
         return await Forms(c,tx,run,ct).ConfigureAwait(false);
     }
-    private static PhysicalForm ReadForm(NpgsqlDataReader r)=>new(r.GetGuid(0),r.GetGuid(1),r.GetString(2),r.GetString(3),r.GetString(4),r.GetString(5),r.GetString(6),r.GetString(7),r.GetString(8),r.GetInt64(9),r.GetBoolean(10),Decode<Dictionary<string,string>>(r.GetString(11)),r.GetString(12),Text(r,13));
+    private static PhysicalForm ReadForm(NpgsqlDataReader r)=>new(r.GetGuid(0),r.GetGuid(1),r.GetString(2),r.GetString(3),r.GetString(4),r.GetString(5),r.GetString(6),r.GetString(7),r.GetString(8),r.GetInt64(9),r.GetBoolean(10),Decode<Dictionary<string,string>>(r.GetString(11)),r.GetString(12),Text(r,13),r.FieldCount>14&&!r.IsDBNull(14)?r.GetGuid(14):null);
     private const string FormColumns="id,run_id,family,method,template_id,template_revision,template_sha256,component,state,version,prepared,results::text,document_state,document_error";
     private static async Task<IReadOnlyList<PhysicalForm>> Forms(NpgsqlConnection c,NpgsqlTransaction tx,Guid run,CancellationToken ct)
     {
-        var forms=new List<PhysicalForm>();await using var cmd=Cmd(c,tx,"SELECT "+FormColumns+" FROM planning.physical_forms WHERE run_id=@run ORDER BY created_at,id",("run",run));
+        var forms=new List<PhysicalForm>();await using var cmd=Cmd(c,tx,"SELECT "+await FormProjection(c,tx,ct).ConfigureAwait(false)+" FROM planning.physical_forms WHERE run_id=@run ORDER BY created_at,id",("run",run));
         await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);while(await r.ReadAsync(ct).ConfigureAwait(false))forms.Add(ReadForm(r));return forms;
     }
     public Task<IReadOnlyList<PhysicalForm>> CreateFormsAsync(PhysicalFormRequest request,int actor,CancellationToken ct)=>Mutate<IReadOnlyList<PhysicalForm>>(request.RequestId,actor,new{Operation="Forms",Request=request},async(c,tx)=>
     {
-        if(request.Quantity is <1 or >100||request.Family is not ("ISO" or "AATCC")||string.IsNullOrWhiteSpace(request.Method)||request.Method.Length>150||string.IsNullOrWhiteSpace(request.Component)||request.Component.Length>150)throw new PlanningValidationException("Seleccione familia, método normativo, componente y cantidad (1 a 100).");
+        if(request.Quantity is <1 or >100||request.Family is not ("ISO" or "AATCC")||string.IsNullOrWhiteSpace(request.Method)||request.Method.Length>150||request.SpecimenIds is not {Count:>0}&&(string.IsNullOrWhiteSpace(request.Component)||request.Component.Length>150))throw new PlanningValidationException("Seleccione familia, método normativo, componente y cantidad (1 a 100).");
         var run=await Run(c,tx,request.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
         if(row.RunId!=request.RunId||run.States["Cut"]!="Done")throw new PlanningValidationException("Complete corte en la ejecución activa antes de generar formatos.");
         if(!string.Equals(row.Test,"CROCKING",StringComparison.OrdinalIgnoreCase))throw new PlanningValidationException("Esta prueba necesita su editor especializado.");
         if(run.States["Verify"]=="Done")throw new PlanningValidationException("La ejecución ya está verificada; solicite una repetición autorizada.");
         var template=options.Templates.SingleOrDefault(t=>t.Id==request.TemplateId&&t.Method==request.Method&&t.Family==request.Family);
         if(request.TemplateId!=""&&template is null)throw new PlanningValidationException("La plantilla no corresponde al método seleccionado.");
+        List<(Guid? Id,string Label,string? Surface)> parts=[];
+        if(request.SpecimenIds is {Count:>0} selected)
+        {
+            if(selected.Count>100||selected.Distinct().Count()!=selected.Count||selected.Count*request.Quantity>100)throw new PlanningValidationException("Seleccione partes únicas y hasta 100 hojas en total.");
+            var identified=await Specimens(c,tx,request.RunId,ct).ConfigureAwait(false);
+            foreach(var id in selected){var part=identified.SingleOrDefault(s=>s.Id==id)??throw new PlanningValidationException("La parte no pertenece a este ensayo o fue retirada.");parts.Add((part.Id,part.Label,part.Surface));}
+        }
+        else parts.Add((null,request.Component.Trim(),null));
         var previousForms=await Forms(c,tx,request.RunId,ct).ConfigureAwait(false);
         // Method is chosen by the technician. Snapshot an explicit method route only when the first form is created.
         if(!previousForms.Any(f=>f.Method==request.Method))
@@ -56,20 +64,21 @@ public sealed partial class PhysicalStore
         }
         // With missing originals, capture is available but these forms cannot be issued as official documents.
         var ids=new List<Guid>();
-        for(var i=0;i<request.Quantity;i++)
+        foreach(var part in parts)for(var i=0;i<request.Quantity;i++)
         {
-            var id=Guid.NewGuid();ids.Add(id);
-            await Exec(c,tx,"INSERT INTO planning.physical_forms(id,run_id,family,method,template_id,template_revision,template_sha256,template_snapshot,component) VALUES(@id,@run,@family,@method,@template,@revision,@sha,@snapshot::jsonb,@component)",ct,
-                ("id",id),("run",request.RunId),("family",request.Family),("method",request.Method.Trim()),("template",template?.Id??""),("revision",template?.Revision??""),("sha",template?.Sha256??""),("snapshot",template is null?null:Encode(template)),("component",request.Component.Trim())).ConfigureAwait(false);
+            var id=Guid.NewGuid();ids.Add(id);var initial=NonApplicableGrades(template,part.Surface).ToDictionary(key=>key,_=>"N/A",StringComparer.Ordinal);
+            await Exec(c,tx,"INSERT INTO planning.physical_forms(id,run_id,family,method,template_id,template_revision,template_sha256,template_snapshot,component,results) VALUES(@id,@run,@family,@method,@template,@revision,@sha,@snapshot::jsonb,@component,@results::jsonb)",ct,
+                ("id",id),("run",request.RunId),("family",request.Family),("method",request.Method.Trim()),("template",template?.Id??""),("revision",template?.Revision??""),("sha",template?.Sha256??""),("snapshot",template is null?null:Encode(template)),("component",part.Label),("results",Encode(initial))).ConfigureAwait(false);
+            if(part.Id is {} specimen)await Exec(c,tx,"INSERT INTO planning.physical_form_specimens(form_id,specimen_id) VALUES(@form,@specimen)",ct,("form",id),("specimen",specimen)).ConfigureAwait(false);
         }
         if(run.States["Prepare"]!="NA")run.States["Prepare"]=(await Forms(c,tx,request.RunId,ct).ConfigureAwait(false)).Any(f=>f.State!="Voided"&&f.Prepared)?"Partial":"Pending";run.States["Verify"]="Pending";
         await Exec(c,tx,"UPDATE planning.physical_runs SET states=@states::jsonb,version=version+1 WHERE id=@run",ct,("states",Encode(run.States)),("run",request.RunId)).ConfigureAwait(false);
-        await Event(c,tx,request.RunId,"FormsCreated",actor,"Forms","Formatos adicionales con identidad independiente",new{},new{ids,request.Method,request.Family,request.Component,Template=template?.Id},ct).ConfigureAwait(false);
+        await Event(c,tx,request.RunId,"FormsCreated",actor,"Forms","Formatos adicionales con identidad independiente",new{},new{ids,request.Method,request.Family,request.Component,Specimens=parts.Select(p=>new{p.Id,p.Label,p.Surface}),Template=template?.Id},ct).ConfigureAwait(false);
         return(await Forms(c,tx,request.RunId,ct).ConfigureAwait(false)).Where(f=>ids.Contains(f.Id)).ToArray();
     },ct);
     private static async Task<PhysicalForm> Form(NpgsqlConnection c,NpgsqlTransaction tx,Guid id,CancellationToken ct)
     {
-        await using var cmd=Cmd(c,tx,"SELECT "+FormColumns+" FROM planning.physical_forms WHERE id=@id FOR UPDATE",("id",id));await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using var cmd=Cmd(c,tx,"SELECT "+await FormProjection(c,tx,ct).ConfigureAwait(false)+" FROM planning.physical_forms WHERE id=@id FOR UPDATE",("id",id));await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         if(!await r.ReadAsync(ct).ConfigureAwait(false))throw new PlanningValidationException("Formato desconocido.");return ReadForm(r);
     }
     private static async Task<PhysicalTemplate?> Template(NpgsqlConnection c,NpgsqlTransaction tx,Guid form,CancellationToken ct)
@@ -83,7 +92,7 @@ public sealed partial class PhysicalStore
         if(row.RunId!=form.RunId||form.State!="Draft")throw new PlanningValidationException("Solo se puede vincular una plantilla a un formato activo todavía no emitido.");
         if(form.Version!=request.Version)throw new PlanningConflictException("El formato cambió; vuelva a cargarlo.");
         var definition=options.Templates.SingleOrDefault(t=>t.Id==request.TemplateId&&t.Family==form.Family&&t.Method==form.Method&&t.Approved)??throw new PlanningValidationException("Seleccione una plantilla aprobada para la misma familia y método.");
-        PhysicalRules.ValidateResults(form.Results,definition,false);
+        PhysicalRules.ValidateResults(form.Results,definition,false);await ValidateSpecimenResults(c,tx,form,definition,form.Results,ct).ConfigureAwait(false);
         await Exec(c,tx,"UPDATE planning.physical_forms SET template_id=@template,template_revision=@revision,template_sha256=@sha,template_snapshot=@snapshot::jsonb,version=version+1,document_state='Pending',document_error=NULL WHERE id=@id",ct,("template",definition.Id),("revision",definition.Revision),("sha",definition.Sha256),("snapshot",Encode(definition)),("id",id)).ConfigureAwait(false);
         await Exec(c,tx,"INSERT INTO planning.physical_result_versions(form_id,version,results,actor_id) VALUES(@id,@version,@results::jsonb,@actor)",ct,("id",id),("version",form.Version+1),("results",Encode(form.Results)),("actor",actor)).ConfigureAwait(false);
         await Event(c,tx,form.RunId,"TemplateBound",actor,"Correction",reason,new{form.TemplateId,form.TemplateRevision,form.TemplateSha256},definition,ct).ConfigureAwait(false);
@@ -97,7 +106,7 @@ public sealed partial class PhysicalStore
         if(form.Version!=request.Version)throw new PlanningConflictException("Otro usuario modificó este formato. Vuelva a cargarlo.");
         if(form.State=="Issued"&&(!correction||string.IsNullOrWhiteSpace(request.Reason)))throw new PlanningValidationException("El reporte definitivo requiere una corrección autorizada y motivo.");
         var reason=form.State=="Issued"?Reason(request.Reason):request.Reason??"Guardado parcial de resultados";
-        var template=await Template(c,tx,id,ct).ConfigureAwait(false);PhysicalRules.ValidateResults(request.Results,template,false);
+        var template=await Template(c,tx,id,ct).ConfigureAwait(false);PhysicalRules.ValidateResults(request.Results,template,false);await ValidateSpecimenResults(c,tx,form,template,request.Results,ct).ConfigureAwait(false);
         await Exec(c,tx,"UPDATE planning.physical_forms SET results=@results::jsonb,version=version+1,state='Draft',document_state='Pending',document_error=NULL WHERE id=@id",ct,("results",Encode(request.Results)),("id",id)).ConfigureAwait(false);
         await Exec(c,tx,"INSERT INTO planning.physical_result_versions(form_id,version,results,actor_id) VALUES(@id,@version,@results::jsonb,@actor)",ct,("id",id),("version",form.Version+1),("results",Encode(request.Results)),("actor",actor)).ConfigureAwait(false);
         run.States["Verify"]="Pending";

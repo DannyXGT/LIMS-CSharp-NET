@@ -16,7 +16,8 @@ public sealed partial class PlanningAuthorizationTests
         Assert.All(templates,t=>{Assert.Empty(t.File);Assert.Null(t.PdfFile);Assert.Empty(t.Cells);Assert.Null(t.PdfPlacements);Assert.NotEmpty(t.Fields!);});
     }
     [Theory]
-    [InlineData("programming")][InlineData("templates")][InlineData("prints")]
+    [InlineData("programming")][InlineData("templates")][InlineData("prints")][InlineData("status")]
+    [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/specimens")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms")][InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history")][InlineData("forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports")]
     [InlineData("reports/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/file")]
@@ -28,6 +29,7 @@ public sealed partial class PlanningAuthorizationTests
     }
     [Theory]
     [InlineData("stickers","POST")][InlineData("prints","POST")][InlineData("forms","POST")][InlineData("routes","POST")]
+    [InlineData("specimens","PUT")]
     [InlineData("runs/repeat","POST")][InlineData("runs/reopen","POST")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/prepare","POST")]
     [InlineData("forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/results","PUT")]

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Lims.Contracts.Physical;
 using Lims.Desktop.Planning;
+using Lims.DesignSystem.Controls;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -21,6 +22,9 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
 {
     private readonly PlanningApiClient _api;private readonly TextBlock _message=PlanningUi.Text("",12,true);
     private readonly ListView _queue=new(){SelectionMode=ListViewSelectionMode.Extended};private readonly StackPanel _preview=new(){Spacing=20};
+    private readonly TextBlock _queueCount=PlanningUi.Text("Cola de impresión",14);
+    private readonly StackPanel _queueEmpty=PlanningUi.Stack(PlanningUi.Text("Sin stickers pendientes",16),PlanningUi.Text("Genere los stickers desde Corte, escaneando la worksheet. Las solicitudes aparecerán aquí.",12,true));
+    private readonly Button _previewButton,_selectionButton,_accumulatedButton,_confirmButton;
     private readonly NumberBox _margin=Number("Margen mm",8),_width=Number("Ancho mm",94),_height=Number("Alto mm",32),_gap=Number("Separación mm",3),_columns=Number("Columnas",2),_rows=Number("Filas",7);
     private readonly CheckBox _landscape=new(){Content="Horizontal"},_partial=new(){Content="Permitir hoja parcial"};
     private readonly TextBox _reason=PlanningUi.Field("Motivo de recuperación / reencolado",max:2000);
@@ -31,12 +35,20 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
     public PhysicalPrintWindow(PlanningApiClient api)
     {
         _api=api;Title="LIMS · Impresión de identificaciones físicas";ConsultationVisuals.FitWindow(this,1180,760);
-        var root=PlanningUi.Rows(GridLength.Auto,GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);root.Padding=new Thickness(16);root.Background=PlanningUi.Brush("LimsBackgroundBrush");
-        PlanningUi.Place(root,PlanningUi.Row(_margin,_width,_height,_gap,_columns,_rows,_landscape,_partial),0);
-        var actions=PlanningUi.Row(PlanningUi.Button("Actualizar cola",Load),PlanningUi.Button("Vista previa",Preview),PlanningUi.Button("Imprimir seleccionados",PrintSelected,true),PlanningUi.Button("Acumulado · hojas completas",PrintAccumulated),PlanningUi.Button("Calibración",()=>PrintAsync([],Layout(),true)),PlanningUi.Button("Confirmar impresión física",Confirm));
-        PlanningUi.Place(root,new ScrollViewer{Content=actions,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled},1);
-        var body=new Grid{ColumnSpacing=16};body.ColumnDefinitions.Add(new(){Width=new(330)});body.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});body.Children.Add(_queue);
-        var scroll=new ScrollViewer{Content=_preview,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};Grid.SetColumn(scroll,1);body.Children.Add(scroll);PlanningUi.Place(root,body,2);PlanningUi.Place(root,PlanningUi.Stack(PlanningUi.Row(_reason,PlanningUi.Button("Reencolar seleccionadas",Requeue)),_message),3);Content=root;
+        var root=PlanningUi.Rows(GridLength.Auto,GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);root.Padding=new Thickness(14);root.RowSpacing=10;root.Background=PlanningUi.Brush("LimsBackgroundBrush");
+        var settings=PhysicalVisuals.Command("Distribución de hoja",()=>Task.CompletedTask);var settingsGrid=new Grid{ColumnSpacing=16,RowSpacing=10};settingsGrid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});settingsGrid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});var numbers=new[]{_margin,_width,_height,_gap,_columns,_rows};
+        for(var i=0;i<numbers.Length;i++){if(i%2==0)settingsGrid.RowDefinitions.Add(new(){Height=GridLength.Auto});Grid.SetRow(numbers[i],i/2);Grid.SetColumn(numbers[i],i%2);settingsGrid.Children.Add(numbers[i]);}
+        var configuration=PlanningUi.Stack(PlanningUi.Text("Papel carta · milímetros",16),settingsGrid,_landscape,_partial,PhysicalVisuals.Command("Imprimir calibración",()=>TryPrint([],true)));configuration.Width=300;settings.Flyout=new Flyout{Content=configuration};
+        PlanningUi.Place(root,PhysicalVisuals.Panel(PlanningUi.Split(PhysicalVisuals.Identity("Impresión de stickers",LimsIconKind.Print),settings)),0);
+        _previewButton=PhysicalVisuals.Command("Vista previa",Preview);_selectionButton=PhysicalVisuals.Command("Imprimir selección",PrintSelected,true);_accumulatedButton=PhysicalVisuals.Command("Imprimir acumulado",PrintAccumulated);_confirmButton=PhysicalVisuals.Command("Confirmar impresión",Confirm);
+        var actions=PlanningUi.Row(PhysicalVisuals.IconButton(LimsIconKind.Refresh,"Actualizar cola",Load),_previewButton,_selectionButton,_accumulatedButton,_confirmButton);actions.Spacing=8;PlanningUi.Place(root,actions,1);
+        var body=new Grid{ColumnSpacing=12};body.ColumnDefinitions.Add(new(){Width=new(300)});body.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});
+        var queueHost=new Grid();queueHost.Children.Add(_queue);_queueEmpty.HorizontalAlignment=HorizontalAlignment.Center;_queueEmpty.VerticalAlignment=VerticalAlignment.Center;_queueEmpty.MaxWidth=240;foreach(var text in _queueEmpty.Children.OfType<TextBlock>())text.TextAlignment=TextAlignment.Center;queueHost.Children.Add(_queueEmpty);
+        var left=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));PlanningUi.Place(left,_queueCount,0);PlanningUi.Place(left,queueHost,1);body.Children.Add(PhysicalVisuals.Panel(left));
+        var scroll=new ScrollViewer{Content=_preview,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};var previewPanel=PhysicalVisuals.Panel(scroll);Grid.SetColumn(previewPanel,1);body.Children.Add(previewPanel);PlanningUi.Place(root,body,2);
+        _queue.SelectionChanged+=(_,_)=>UpdatePrintCommands();
+        var recovery=PhysicalVisuals.Command("Recuperar solicitudes",()=>Task.CompletedTask);var recoveryPanel=PlanningUi.Stack(_reason,PhysicalVisuals.Command("Reencolar seleccionadas",Requeue));recoveryPanel.Width=330;recovery.Flyout=new Flyout{Content=recoveryPanel};PlanningUi.Place(root,PlanningUi.Split(_message,recovery),3);Content=root;
+        _preview.Children.Add(new LimsIcon{Icon=LimsIconKind.Print,Size=40,Foreground=PlanningUi.Brush("LimsAccentBrush"),Margin=new Thickness(0,24,0,0)});_preview.Children.Add(PlanningUi.Text("Vista previa de la hoja",18));var prompt=PlanningUi.Text("Seleccione las identificaciones de la cola para revisar la hoja antes de imprimir. La distribución se ajusta en milímetros, sobre papel carta.",13,true);prompt.TextWrapping=TextWrapping.Wrap;prompt.MaxWidth=380;prompt.HorizontalAlignment=HorizontalAlignment.Left;_preview.Children.Add(prompt);UpdatePrintCommands();
         root.Loaded+=async(_,_)=>
         {
             var handle=WinRT.Interop.WindowNative.GetWindowHandle(this);_manager=PrintManagerInterop.GetForWindow(handle);_manager.PrintTaskRequested+=Requested;
@@ -49,11 +61,13 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
     private List<PhysicalPrintRequest> Selected()=>_queue.SelectedItems.Cast<string>().Select(s=>_items[_queue.Items.IndexOf(s)]).ToList();
     private async Task Load(){if(_disposed)return;try{await LoadCore();}catch(OperationCanceledException)when(_lifetime.IsCancellationRequested){ }catch(ObjectDisposedException)when(_disposed){ }}
     private async Task LoadCore()
-    {var result=await _api.Physical<IReadOnlyList<PhysicalPrintRequest>>(HttpMethod.Get,"prints",null,_lifetime.Token);if(!result.IsSuccess){_message.Text=result.Error??"No se pudo consultar la cola.";return;}_items=result.Value??[];_queue.ItemsSource=_items.Select(p=>$"{p.Job} · {p.Test}\n{p.Barcode} · {p.State} · {p.CreatedAt.ToOffset(TimeSpan.FromHours(-6)):MM-dd HH:mm}").ToArray();_message.Text=$"{_items.Count} solicitudes · Enviado a Windows requiere confirmación física separada.";}
+    {var result=await _api.Physical<IReadOnlyList<PhysicalPrintRequest>>(HttpMethod.Get,"prints",null,_lifetime.Token);if(!result.IsSuccess){_message.Text=result.Error??"No se pudo consultar la cola.";return;}_items=result.Value??[];_queue.ItemsSource=_items.Select(p=>$"{p.Job} · {p.Test}\n{p.Barcode} · {p.State} · {p.CreatedAt.ToOffset(TimeSpan.FromHours(-6)):MM-dd HH:mm}").ToArray();_queueCount.Text=$"Cola de impresión · {_items.Count}";_queueEmpty.Visibility=_items.Count==0?Visibility.Visible:Visibility.Collapsed;_message.Text=_items.Count==0?"No hay solicitudes pendientes de impresión.":$"{_items.Count} solicitudes · La impresión física se confirma después de revisar las hojas.";UpdatePrintCommands();}
+    private void UpdatePrintCommands(){_previewButton.IsEnabled=_items.Count>0;_selectionButton.IsEnabled=_queue.SelectedItems.Count>0;_accumulatedButton.IsEnabled=_items.Any(p=>p.State is "Queued" or "Failed");_confirmButton.IsEnabled=Selected().Any(p=>p.State=="Submitted");}
     private Task Preview()
     {try{_layout=Layout();var selected=Selected();_printing=selected.Count>0?selected:_items.Where(p=>p.State is "Queued" or "Failed").ToArray();BuildPages(false);_message.Text=$"{_printing.Count} identificaciones · {_pages.Count} hojas · escala 100 %";}catch(ArgumentException ex){_message.Text=ex.Message;}return Task.CompletedTask;}
-    private Task PrintSelected()=>PrintAsync(Selected(),Layout(),false);
-    private Task PrintAccumulated()=>PrintAsync(_items.Where(p=>p.State is "Queued" or "Failed").ToArray(),Layout(),false);
+    private Task PrintSelected()=>TryPrint(Selected());
+    private Task PrintAccumulated()=>TryPrint(_items.Where(p=>p.State is "Queued" or "Failed").ToArray());
+    private async Task TryPrint(IReadOnlyList<PhysicalPrintRequest> items,bool calibration=false){try{await PrintAsync(items,Layout(),calibration);}catch(ArgumentException ex){_message.Text=ex.Message;}}
     public async Task PrintAsync(IReadOnlyList<PhysicalPrintRequest> items,PhysicalPrintLayout layout,bool calibration)
     {
         if(_busy)return;

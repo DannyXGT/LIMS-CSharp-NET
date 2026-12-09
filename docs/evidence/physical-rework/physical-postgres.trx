@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="b7bc60fa-8ff5-4caa-a1ec-69f3a6bada94" name="danny.jimenez@MGTMGTML0062 2026-12-08 16:36:47" runUser="WINADROOT\danny.jimenez" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-08T16:36:47.2886101-06:00" queuing="2026-12-08T16:36:47.2886107-06:00" start="2026-12-08T16:36:37.7278291-06:00" finish="2026-12-08T16:37:20.3223504-06:00" />
+  <TestSettings name="default" id="b2ee39e9-5483-4c86-b0a0-46ac9d7f6df6">
+    <Deployment runDeploymentRoot="danny.jimenez_MGTMGTML0062_2026-12-08_16_36_47" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="fe4f8fff-2109-47d7-b089-39688cdcee2a" testId="aa42aa03-f77e-8d74-0358-a4c6805bcc86" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalDocumentsFailSafelyRetryOnceAndPreservePreviousRevisionAndAudit" computerName="MGTMGTML0062" duration="00:00:02.8667056" startTime="2026-12-08T16:37:14.2202581-06:00" endTime="2026-12-08T16:37:17.0887914-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fe4f8fff-2109-47d7-b089-39688cdcee2a" />
+    <UnitTestResult executionId="d0ddda73-96c4-402a-890d-206fa2864f28" testId="d3279326-07f6-a1f6-87d6-85e8eb2437bd" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPrintReservationsPreventTwoComputersAndReprintsKeepIdentity" computerName="MGTMGTML0062" duration="00:00:02.6273211" startTime="2026-12-08T16:37:11.5988445-06:00" endTime="2026-12-08T16:37:14.2189682-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d0ddda73-96c4-402a-890d-206fa2864f28" />
+    <UnitTestResult executionId="3a8ca16f-42ce-443e-b012-274fb80df5d9" testId="fa7edfd8-ec09-8f41-c592-6cf78ae32981" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalSearchAndLoadUseFullServerDatasetBeyondFirst500" computerName="MGTMGTML0062" duration="00:00:04.3943941" startTime="2026-12-08T16:36:47.2562438-06:00" endTime="2026-12-08T16:36:51.6147455-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3a8ca16f-42ce-443e-b012-274fb80df5d9" />
+    <UnitTestResult executionId="bd5e7f71-6394-43ef-ae78-392c6b4687f9" testId="395d3935-1b74-fc14-0f82-ab79ae56ebd7" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalSuppliedOriginalsIssuePersistAndCompleteOnlyAfterBothFamiliesAreStored" computerName="MGTMGTML0062" duration="00:00:05.0761154" startTime="2026-12-08T16:36:42.1830423-06:00" endTime="2026-12-08T16:36:47.2089598-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bd5e7f71-6394-43ef-ae78-392c6b4687f9" />
+    <UnitTestResult executionId="04c7f5b8-3b6a-4f28-8471-52dfad084a70" testId="90c35438-743d-27d9-50a3-ad8486cf0c2a" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalMultipleFormatsPartialPreparationPersistenceAndOptimisticConcurrency" computerName="MGTMGTML0062" duration="00:00:02.9936141" startTime="2026-12-08T16:37:17.0898994-06:00" endTime="2026-12-08T16:37:20.0943410-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="04c7f5b8-3b6a-4f28-8471-52dfad084a70" />
+    <UnitTestResult executionId="b7523f55-657a-44d2-8f4c-6091da779cc1" testId="182f11b1-b1c0-1ea0-7ccb-79aa1288e50f" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPlanningUpdatesAndRetirementPreserveOperationalHistoryAndRouteSnapshot" computerName="MGTMGTML0062" duration="00:00:02.6367574" startTime="2026-12-08T16:37:08.9536602-06:00" endTime="2026-12-08T16:37:11.5903517-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b7523f55-657a-44d2-8f4c-6091da779cc1" />
+    <UnitTestResult executionId="3dee77ae-b35a-4680-82c6-283c75427390" testId="50d4890a-6ea7-5e3e-29b9-43eb81ada10e" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPlanningLoadsWithoutInstallingTrackingTablesAndDoesNotInventStationStates" computerName="MGTMGTML0062" duration="00:00:01.9090253" startTime="2026-12-08T16:37:07.0432039-06:00" endTime="2026-12-08T16:37:08.9526206-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3dee77ae-b35a-4680-82c6-283c75427390" />
+    <UnitTestResult executionId="db1024bf-455c-4a17-9ff9-00aef78ed6d9" testId="0c97fc43-21c8-3450-b8c2-9e3e965c3c85" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalLoadCreates2100DurableLabelsAndRepeatedWorksheetsDoNotDuplicate" computerName="MGTMGTML0062" duration="00:00:11.7143959" startTime="2026-12-08T16:36:55.3280257-06:00" endTime="2026-12-08T16:37:07.0419824-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db1024bf-455c-4a17-9ff9-00aef78ed6d9" />
+    <UnitTestResult executionId="2f04d580-4ce8-492c-91ae-bb8d58d65528" testId="c8ae75ca-9834-cb13-de87-4e6780493844" testName="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalWorksheetIncludesOnlyPhysicalAndIsIdempotentAcrossConcurrentUsersAndNewTests" computerName="MGTMGTML0062" duration="00:00:03.7104053" startTime="2026-12-08T16:36:51.6226677-06:00" endTime="2026-12-08T16:36:55.3267231-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f04d580-4ce8-492c-91ae-bb8d58d65528" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalLoadCreates2100DurableLabelsAndRepeatedWorksheetsDoNotDuplicate" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="0c97fc43-21c8-3450-b8c2-9e3e965c3c85">
+      <Execution id="db1024bf-455c-4a17-9ff9-00aef78ed6d9" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalLoadCreates2100DurableLabelsAndRepeatedWorksheetsDoNotDuplicate" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPlanningUpdatesAndRetirementPreserveOperationalHistoryAndRouteSnapshot" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="182f11b1-b1c0-1ea0-7ccb-79aa1288e50f">
+      <Execution id="b7523f55-657a-44d2-8f4c-6091da779cc1" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalPlanningUpdatesAndRetirementPreserveOperationalHistoryAndRouteSnapshot" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalSuppliedOriginalsIssuePersistAndCompleteOnlyAfterBothFamiliesAreStored" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="395d3935-1b74-fc14-0f82-ab79ae56ebd7">
+      <Execution id="bd5e7f71-6394-43ef-ae78-392c6b4687f9" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalSuppliedOriginalsIssuePersistAndCompleteOnlyAfterBothFamiliesAreStored" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalSearchAndLoadUseFullServerDatasetBeyondFirst500" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="fa7edfd8-ec09-8f41-c592-6cf78ae32981">
+      <Execution id="3a8ca16f-42ce-443e-b012-274fb80df5d9" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalSearchAndLoadUseFullServerDatasetBeyondFirst500" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPrintReservationsPreventTwoComputersAndReprintsKeepIdentity" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="d3279326-07f6-a1f6-87d6-85e8eb2437bd">
+      <Execution id="d0ddda73-96c4-402a-890d-206fa2864f28" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalPrintReservationsPreventTwoComputersAndReprintsKeepIdentity" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalWorksheetIncludesOnlyPhysicalAndIsIdempotentAcrossConcurrentUsersAndNewTests" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="c8ae75ca-9834-cb13-de87-4e6780493844">
+      <Execution id="2f04d580-4ce8-492c-91ae-bb8d58d65528" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalWorksheetIncludesOnlyPhysicalAndIsIdempotentAcrossConcurrentUsersAndNewTests" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalMultipleFormatsPartialPreparationPersistenceAndOptimisticConcurrency" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="90c35438-743d-27d9-50a3-ad8486cf0c2a">
+      <Execution id="04c7f5b8-3b6a-4f28-8471-52dfad084a70" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalMultipleFormatsPartialPreparationPersistenceAndOptimisticConcurrency" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalPlanningLoadsWithoutInstallingTrackingTablesAndDoesNotInventStationStates" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="50d4890a-6ea7-5e3e-29b9-43eb81ada10e">
+      <Execution id="3dee77ae-b35a-4680-82c6-283c75427390" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalPlanningLoadsWithoutInstallingTrackingTablesAndDoesNotInventStationStates" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PlanningPostgresTests.PhysicalDocumentsFailSafelyRetryOnceAndPreservePreviousRevisionAndAudit" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="aa42aa03-f77e-8d74-0358-a4c6805bcc86">
+      <Execution id="fe4f8fff-2109-47d7-b089-39688cdcee2a" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PlanningPostgresTests" name="PhysicalDocumentsFailSafelyRetryOnceAndPreservePreviousRevisionAndAudit" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="aa42aa03-f77e-8d74-0358-a4c6805bcc86" executionId="fe4f8fff-2109-47d7-b089-39688cdcee2a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3279326-07f6-a1f6-87d6-85e8eb2437bd" executionId="d0ddda73-96c4-402a-890d-206fa2864f28" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fa7edfd8-ec09-8f41-c592-6cf78ae32981" executionId="3a8ca16f-42ce-443e-b012-274fb80df5d9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="395d3935-1b74-fc14-0f82-ab79ae56ebd7" executionId="bd5e7f71-6394-43ef-ae78-392c6b4687f9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="90c35438-743d-27d9-50a3-ad8486cf0c2a" executionId="04c7f5b8-3b6a-4f28-8471-52dfad084a70" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="182f11b1-b1c0-1ea0-7ccb-79aa1288e50f" executionId="b7523f55-657a-44d2-8f4c-6091da779cc1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="50d4890a-6ea7-5e3e-29b9-43eb81ada10e" executionId="3dee77ae-b35a-4680-82c6-283c75427390" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0c97fc43-21c8-3450-b8c2-9e3e965c3c85" executionId="db1024bf-455c-4a17-9ff9-00aef78ed6d9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c8ae75ca-9834-cb13-de87-4e6780493844" executionId="2f04d580-4ce8-492c-91ae-bb8d58d65528" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Resultados sin formato de lista" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Todos los resultados cargados" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="9" executed="9" passed="9" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.75]   Discovering: Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:00.99]   Discovered:  Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:01.08]   Starting:    Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:39.14]   Finished:    Lims.Infrastructure.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

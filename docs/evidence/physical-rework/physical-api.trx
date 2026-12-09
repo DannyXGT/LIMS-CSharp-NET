@@ -1,0 +1,373 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="edec5157-e7ce-4ecd-98e3-0d0b031dd5e7" name="danny.jimenez@MGTMGTML0062 2026-12-08 16:41:38" runUser="WINADROOT\danny.jimenez" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-08T16:41:38.4950073-06:00" queuing="2026-12-08T16:41:38.4950080-06:00" start="2026-12-08T16:41:31.2446704-06:00" finish="2026-12-08T16:42:22.7942937-06:00" />
+  <TestSettings name="default" id="c39c9c07-6b31-434d-8aa7-f3c1423c7b64">
+    <Deployment runDeploymentRoot="danny.jimenez_MGTMGTML0062_2026-12-08_16_41_38" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="823fc594-62e1-4ab2-902a-3d6216b73042" testId="cdb31b3a-f150-3c21-f61d-aecbd79d3e71" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/prepare&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:02.1121788" startTime="2026-12-08T16:41:55.2317871-06:00" endTime="2026-12-08T16:41:57.5134838-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="823fc594-62e1-4ab2-902a-3d6216b73042" />
+    <UnitTestResult executionId="42ff09be-ad4d-44ab-a326-8f6717a07730" testId="66b004fb-55ca-2bea-693b-a24992d87236" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;prints&quot;)" computerName="MGTMGTML0062" duration="00:00:01.0256321" startTime="2026-12-08T16:41:44.7128730-06:00" endTime="2026-12-08T16:41:45.7320011-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42ff09be-ad4d-44ab-a326-8f6717a07730" />
+    <UnitTestResult executionId="35f5e6ad-b934-4ad8-9d70-5f8b5f2ac793" testId="620d8eb4-41fb-814e-f106-e0498c652c3f" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Laundry&quot;)" computerName="MGTMGTML0062" duration="00:00:01.6442751" startTime="2026-12-08T16:42:18.9355179-06:00" endTime="2026-12-08T16:42:20.5800890-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="35f5e6ad-b934-4ad8-9d70-5f8b5f2ac793" />
+    <UnitTestResult executionId="baa4a510-4aa7-4baf-8222-ab332f0f13b8" testId="ddd09aff-a1fa-f30a-56cd-c6665617125a" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.7605419" startTime="2026-12-08T16:42:01.2759397-06:00" endTime="2026-12-08T16:42:03.0364293-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="baa4a510-4aa7-4baf-8222-ab332f0f13b8" />
+    <UnitTestResult executionId="1f1f0906-5822-48b4-81d9-f816ac397ae3" testId="6d5bbe9c-03bd-a013-a6b4-6edb2a4d76ec" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history&quot;)" computerName="MGTMGTML0062" duration="00:00:01.1308284" startTime="2026-12-08T16:41:43.5743744-06:00" endTime="2026-12-08T16:41:44.7056192-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1f1f0906-5822-48b4-81d9-f816ac397ae3" />
+    <UnitTestResult executionId="07f3f837-6b61-428a-b71f-75aeea277615" testId="195779c4-822f-1232-f45d-87cf54215015" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Forms&quot;)" computerName="MGTMGTML0062" duration="00:00:02.1955309" startTime="2026-12-08T16:42:12.7957242-06:00" endTime="2026-12-08T16:42:14.9912940-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="07f3f837-6b61-428a-b71f-75aeea277615" />
+    <UnitTestResult executionId="4c0f043a-0c42-48e0-802d-43b1f02dd7db" testId="865de698-91a0-0d6b-58b3-b53b4c6c7358" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;templates&quot;)" computerName="MGTMGTML0062" duration="00:00:01.2847912" startTime="2026-12-08T16:41:41.1770517-06:00" endTime="2026-12-08T16:41:42.4622133-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c0f043a-0c42-48e0-802d-43b1f02dd7db" />
+    <UnitTestResult executionId="f41a12e4-81fa-4135-ba97-0c876c7981b9" testId="8c866c9e-3c2c-4160-10e8-24a80412b176" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/reopen&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:02.0317503" startTime="2026-12-08T16:42:06.8705046-06:00" endTime="2026-12-08T16:42:08.9025990-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f41a12e4-81fa-4135-ba97-0c876c7981b9" />
+    <UnitTestResult executionId="2f267c5a-1ac7-431e-b146-66608cdc8c3c" testId="daec106e-0cdf-fd4a-f626-501ed04bbbab" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;programming&quot;)" computerName="MGTMGTML0062" duration="00:00:01.1111990" startTime="2026-12-08T16:41:42.4624994-06:00" endTime="2026-12-08T16:41:43.5741043-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f267c5a-1ac7-431e-b146-66608cdc8c3c" />
+    <UnitTestResult executionId="1ce2c9ac-d8e4-49fe-89a7-4f04840e62bf" testId="74aa132c-b3f7-0cf8-9720-4393cfa01850" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms&quot;)" computerName="MGTMGTML0062" duration="00:00:01.3026431" startTime="2026-12-08T16:41:39.8751789-06:00" endTime="2026-12-08T16:41:41.1766479-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1ce2c9ac-d8e4-49fe-89a7-4f04840e62bf" />
+    <UnitTestResult executionId="ef664ccc-1dfa-470f-83d7-17aa2aac7ffc" testId="6ea39b10-eabd-5e6b-a7b1-91f78ac260fd" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;stickers&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.0694410" startTime="2026-12-08T16:41:51.4122924-06:00" endTime="2026-12-08T16:41:52.4821286-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ef664ccc-1dfa-470f-83d7-17aa2aac7ffc" />
+    <UnitTestResult executionId="4f126d4c-4493-4f33-aa4f-f93aa2ed5b2d" testId="9a973b4c-3295-7444-a8a6-5819ea5a775e" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/void&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.1019565" startTime="2026-12-08T16:41:50.3096037-06:00" endTime="2026-12-08T16:41:51.4120694-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4f126d4c-4493-4f33-aa4f-f93aa2ed5b2d" />
+    <UnitTestResult executionId="d1a5de0e-d0f9-4a8b-b28d-edf7945c6547" testId="204f1f75-2990-127f-be94-bd588516784d" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Verify&quot;)" computerName="MGTMGTML0062" duration="00:00:01.7113576" startTime="2026-12-08T16:42:17.2236203-06:00" endTime="2026-12-08T16:42:18.9349239-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d1a5de0e-d0f9-4a8b-b28d-edf7945c6547" />
+    <UnitTestResult executionId="e9456a2e-f752-4319-b626-844e78bbb02d" testId="c28cf27b-f820-b6a7-339b-15b16a4d2ea0" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalTemplatesExposeFourSuppliedMethodsWithoutServerPaths" computerName="MGTMGTML0062" duration="00:00:02.0489795" startTime="2026-12-08T16:42:20.5809701-06:00" endTime="2026-12-08T16:42:22.6302665-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9456a2e-f752-4319-b626-844e78bbb02d" />
+    <UnitTestResult executionId="74d1504c-c321-472f-be08-cca76ff83299" testId="af35ca84-d9e8-becc-d6f2-ed06b0239fcf" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;prints&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.6964703" startTime="2026-12-08T16:42:03.0370928-06:00" endTime="2026-12-08T16:42:04.7337099-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="74d1504c-c321-472f-be08-cca76ff83299" />
+    <UnitTestResult executionId="49fc23f5-d98d-4501-b76c-5a36013d00f4" testId="8e6a6e16-51bc-5ccf-a270-6380ae4f2525" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Prepare&quot;)" computerName="MGTMGTML0062" duration="00:00:02.2306173" startTime="2026-12-08T16:42:14.9918756-06:00" endTime="2026-12-08T16:42:17.2227982-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="49fc23f5-d98d-4501-b76c-5a36013d00f4" />
+    <UnitTestResult executionId="1d925d8e-8038-4a1f-a2fe-50e3dde6441d" testId="fc2e65d9-8f2c-6285-f53b-a5eb3f1f6ba4" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Cut&quot;)" computerName="MGTMGTML0062" duration="00:00:01.9959893" startTime="2026-12-08T16:42:10.7991188-06:00" endTime="2026-12-08T16:42:12.7949545-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1d925d8e-8038-4a1f-a2fe-50e3dde6441d" />
+    <UnitTestResult executionId="7ae0d9f3-9081-41bf-99f9-2428d8a34a92" testId="cb4a0893-ba5b-665c-1bb0-8d84b9b4fd9c" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/print&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.2647831" startTime="2026-12-08T16:41:47.8889463-06:00" endTime="2026-12-08T16:41:49.1463589-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7ae0d9f3-9081-41bf-99f9-2428d8a34a92" />
+    <UnitTestResult executionId="fa03b88f-3245-4c9b-b734-d6c98cd55eef" testId="3d8d0e7d-f613-f0aa-a087-3089a9665ace" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;routes&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:03.7015258" startTime="2026-12-08T16:41:57.5144271-06:00" endTime="2026-12-08T16:42:01.2750941-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fa03b88f-3245-4c9b-b734-d6c98cd55eef" />
+    <UnitTestResult executionId="bba85f23-c47d-4bfb-b5d5-a8d080dd6809" testId="237c87b8-0341-8a91-c301-90ff265d69f5" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports&quot;)" computerName="MGTMGTML0062" duration="00:00:01.0700505" startTime="2026-12-08T16:41:46.8083656-06:00" endTime="2026-12-08T16:41:47.8789094-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bba85f23-c47d-4bfb-b5d5-a8d080dd6809" />
+    <UnitTestResult executionId="6e1ada3a-c3a0-4ab5-a077-8167634686e1" testId="9f1aaca3-f72e-87b4-f240-34737b2466ce" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/templat&quot;···, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.0983586" startTime="2026-12-08T16:41:52.4823712-06:00" endTime="2026-12-08T16:41:53.5811317-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e1ada3a-c3a0-4ab5-a077-8167634686e1" />
+    <UnitTestResult executionId="199c4443-e5e1-41d5-b75d-17d1fdcdd27b" testId="ee2e3568-a950-c20d-61ec-88800083d0b7" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/issue&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:02.1341507" startTime="2026-12-08T16:42:04.7344553-06:00" endTime="2026-12-08T16:42:06.8696499-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="199c4443-e5e1-41d5-b75d-17d1fdcdd27b" />
+    <UnitTestResult executionId="bb55307c-d9f3-412b-ad43-430be4e27144" testId="26eadf99-1c50-34f2-5d0b-cf7896277e87" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/repeat&quot;, method: &quot;POST&quot;)" computerName="MGTMGTML0062" duration="00:00:01.1622817" startTime="2026-12-08T16:41:49.1468443-06:00" endTime="2026-12-08T16:41:50.3094370-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb55307c-d9f3-412b-ad43-430be4e27144" />
+    <UnitTestResult executionId="8a4f26df-a9cf-4a09-a202-b3e43582fff0" testId="6a1bdd09-9c45-be5d-b99f-e915b6aad17c" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/results&quot;, method: &quot;PUT&quot;)" computerName="MGTMGTML0062" duration="00:00:01.6208605" startTime="2026-12-08T16:41:53.5819945-06:00" endTime="2026-12-08T16:41:55.2287358-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8a4f26df-a9cf-4a09-a202-b3e43582fff0" />
+    <UnitTestResult executionId="58c0055e-60c1-4246-a413-ebee5585dd8c" testId="d3b6d89c-bb68-5f76-056c-72a98bf8b0b4" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;status&quot;)" computerName="MGTMGTML0062" duration="00:00:01.4250068" startTime="2026-12-08T16:41:38.4713274-06:00" endTime="2026-12-08T16:41:39.8732654-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58c0055e-60c1-4246-a413-ebee5585dd8c" />
+    <UnitTestResult executionId="b8d12cb2-3a20-43bc-bc41-5bcb3396c884" testId="e5a24bd2-571f-67cd-0de8-f65a40c2b43d" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers&quot;)" computerName="MGTMGTML0062" duration="00:00:04.5193002" startTime="2026-12-08T16:41:33.9541273-06:00" endTime="2026-12-08T16:41:38.4457052-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b8d12cb2-3a20-43bc-bc41-5bcb3396c884" />
+    <UnitTestResult executionId="2f8e6dbb-4538-4327-b09c-a2f1cf480d29" testId="be8e01f2-e677-f814-9b99-96bf43ae7e70" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;reports/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/file&quot;)" computerName="MGTMGTML0062" duration="00:00:01.0753202" startTime="2026-12-08T16:41:45.7322805-06:00" endTime="2026-12-08T16:41:46.8080389-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f8e6dbb-4538-4327-b09c-a2f1cf480d29" />
+    <UnitTestResult executionId="7ce1b012-cf2c-477a-bde9-2b662ccbf209" testId="89c32fe5-18d2-e10c-4893-690076b1e2d5" testName="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Stickers&quot;)" computerName="MGTMGTML0062" duration="00:00:01.8946377" startTime="2026-12-08T16:42:08.9034949-06:00" endTime="2026-12-08T16:42:10.7983110-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7ce1b012-cf2c-477a-bde9-2b662ccbf209" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Laundry&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="620d8eb4-41fb-814e-f106-e0498c652c3f">
+      <Execution id="35f5e6ad-b934-4ad8-9d70-5f8b5f2ac793" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;templates&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="865de698-91a0-0d6b-58b3-b53b4c6c7358">
+      <Execution id="4c0f043a-0c42-48e0-802d-43b1f02dd7db" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;programming&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="daec106e-0cdf-fd4a-f626-501ed04bbbab">
+      <Execution id="2f267c5a-1ac7-431e-b146-66608cdc8c3c" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="e5a24bd2-571f-67cd-0de8-f65a40c2b43d">
+      <Execution id="b8d12cb2-3a20-43bc-bc41-5bcb3396c884" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/issue&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="ee2e3568-a950-c20d-61ec-88800083d0b7">
+      <Execution id="199c4443-e5e1-41d5-b75d-17d1fdcdd27b" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Cut&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="fc2e65d9-8f2c-6285-f53b-a5eb3f1f6ba4">
+      <Execution id="1d925d8e-8038-4a1f-a2fe-50e3dde6441d" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/void&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="9a973b4c-3295-7444-a8a6-5819ea5a775e">
+      <Execution id="4f126d4c-4493-4f33-aa4f-f93aa2ed5b2d" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="6d5bbe9c-03bd-a013-a6b4-6edb2a4d76ec">
+      <Execution id="1f1f0906-5822-48b4-81d9-f816ac397ae3" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="237c87b8-0341-8a91-c301-90ff265d69f5">
+      <Execution id="bba85f23-c47d-4bfb-b5d5-a8d080dd6809" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/repeat&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="26eadf99-1c50-34f2-5d0b-cf7896277e87">
+      <Execution id="bb55307c-d9f3-412b-ad43-430be4e27144" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;routes&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="3d8d0e7d-f613-f0aa-a087-3089a9665ace">
+      <Execution id="fa03b88f-3245-4c9b-b734-d6c98cd55eef" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;reports/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/file&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="be8e01f2-e677-f814-9b99-96bf43ae7e70">
+      <Execution id="2f8e6dbb-4538-4327-b09c-a2f1cf480d29" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;status&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="d3b6d89c-bb68-5f76-056c-72a98bf8b0b4">
+      <Execution id="58c0055e-60c1-4246-a413-ebee5585dd8c" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/results&quot;, method: &quot;PUT&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="6a1bdd09-9c45-be5d-b99f-e915b6aad17c">
+      <Execution id="8a4f26df-a9cf-4a09-a202-b3e43582fff0" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;stickers&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="6ea39b10-eabd-5e6b-a7b1-91f78ac260fd">
+      <Execution id="ef664ccc-1dfa-470f-83d7-17aa2aac7ffc" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Prepare&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="8e6a6e16-51bc-5ccf-a270-6380ae4f2525">
+      <Execution id="49fc23f5-d98d-4501-b76c-5a36013d00f4" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="ddd09aff-a1fa-f30a-56cd-c6665617125a">
+      <Execution id="baa4a510-4aa7-4baf-8222-ab332f0f13b8" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;prints&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="af35ca84-d9e8-becc-d6f2-ed06b0239fcf">
+      <Execution id="74d1504c-c321-472f-be08-cca76ff83299" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/prepare&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="cdb31b3a-f150-3c21-f61d-aecbd79d3e71">
+      <Execution id="823fc594-62e1-4ab2-902a-3d6216b73042" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalTemplatesExposeFourSuppliedMethodsWithoutServerPaths" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="c28cf27b-f820-b6a7-339b-15b16a4d2ea0">
+      <Execution id="e9456a2e-f752-4319-b626-844e78bbb02d" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalTemplatesExposeFourSuppliedMethodsWithoutServerPaths" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;prints&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="66b004fb-55ca-2bea-693b-a24992d87236">
+      <Execution id="42ff09be-ad4d-44ab-a326-8f6717a07730" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Forms&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="195779c4-822f-1232-f45d-87cf54215015">
+      <Execution id="07f3f837-6b61-428a-b71f-75aeea277615" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Stickers&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="89c32fe5-18d2-e10c-4893-690076b1e2d5">
+      <Execution id="7ce1b012-cf2c-477a-bde9-2b662ccbf209" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/templat&quot;···, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="9f1aaca3-f72e-87b4-f240-34737b2466ce">
+      <Execution id="6e1ada3a-c3a0-4ab5-a077-8167634686e1" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/print&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="cb4a0893-ba5b-665c-1bb0-8d84b9b4fd9c">
+      <Execution id="7ae0d9f3-9081-41bf-99f9-2428d8a34a92" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(path: &quot;runs/reopen&quot;, method: &quot;POST&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="8c866c9e-3c2c-4160-10e8-24a80412b176">
+      <Execution id="f41a12e4-81fa-4135-ba97-0c876c7981b9" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission(path: &quot;runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="74aa132c-b3f7-0cf8-9720-4393cfa01850">
+      <Execution id="1ce2c9ac-d8e4-49fe-89a7-4f04840e62bf" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalReadsRequireExistingAuthenticationAndSpecificViewPermission" />
+    </UnitTest>
+    <UnitTest name="Lims.Api.Tests.PlanningAuthorizationTests.PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(mode: &quot;Verify&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.api.tests\bin\debug\net10.0\lims.api.tests.dll" id="204f1f75-2990-127f-be94-bd588516784d">
+      <Execution id="d1a5de0e-d0f9-4a8b-b28d-edf7945c6547" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Api.Tests\bin\Debug\net10.0\Lims.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Api.Tests.PlanningAuthorizationTests" name="PhysicalScanChecksEachModePermissionBeforeDatabaseAccess" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="cdb31b3a-f150-3c21-f61d-aecbd79d3e71" executionId="823fc594-62e1-4ab2-902a-3d6216b73042" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="66b004fb-55ca-2bea-693b-a24992d87236" executionId="42ff09be-ad4d-44ab-a326-8f6717a07730" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="620d8eb4-41fb-814e-f106-e0498c652c3f" executionId="35f5e6ad-b934-4ad8-9d70-5f8b5f2ac793" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ddd09aff-a1fa-f30a-56cd-c6665617125a" executionId="baa4a510-4aa7-4baf-8222-ab332f0f13b8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6d5bbe9c-03bd-a013-a6b4-6edb2a4d76ec" executionId="1f1f0906-5822-48b4-81d9-f816ac397ae3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="195779c4-822f-1232-f45d-87cf54215015" executionId="07f3f837-6b61-428a-b71f-75aeea277615" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="865de698-91a0-0d6b-58b3-b53b4c6c7358" executionId="4c0f043a-0c42-48e0-802d-43b1f02dd7db" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8c866c9e-3c2c-4160-10e8-24a80412b176" executionId="f41a12e4-81fa-4135-ba97-0c876c7981b9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="daec106e-0cdf-fd4a-f626-501ed04bbbab" executionId="2f267c5a-1ac7-431e-b146-66608cdc8c3c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="74aa132c-b3f7-0cf8-9720-4393cfa01850" executionId="1ce2c9ac-d8e4-49fe-89a7-4f04840e62bf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ea39b10-eabd-5e6b-a7b1-91f78ac260fd" executionId="ef664ccc-1dfa-470f-83d7-17aa2aac7ffc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a973b4c-3295-7444-a8a6-5819ea5a775e" executionId="4f126d4c-4493-4f33-aa4f-f93aa2ed5b2d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="204f1f75-2990-127f-be94-bd588516784d" executionId="d1a5de0e-d0f9-4a8b-b28d-edf7945c6547" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c28cf27b-f820-b6a7-339b-15b16a4d2ea0" executionId="e9456a2e-f752-4319-b626-844e78bbb02d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="af35ca84-d9e8-becc-d6f2-ed06b0239fcf" executionId="74d1504c-c321-472f-be08-cca76ff83299" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8e6a6e16-51bc-5ccf-a270-6380ae4f2525" executionId="49fc23f5-d98d-4501-b76c-5a36013d00f4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fc2e65d9-8f2c-6285-f53b-a5eb3f1f6ba4" executionId="1d925d8e-8038-4a1f-a2fe-50e3dde6441d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cb4a0893-ba5b-665c-1bb0-8d84b9b4fd9c" executionId="7ae0d9f3-9081-41bf-99f9-2428d8a34a92" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3d8d0e7d-f613-f0aa-a087-3089a9665ace" executionId="fa03b88f-3245-4c9b-b734-d6c98cd55eef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="237c87b8-0341-8a91-c301-90ff265d69f5" executionId="bba85f23-c47d-4bfb-b5d5-a8d080dd6809" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9f1aaca3-f72e-87b4-f240-34737b2466ce" executionId="6e1ada3a-c3a0-4ab5-a077-8167634686e1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ee2e3568-a950-c20d-61ec-88800083d0b7" executionId="199c4443-e5e1-41d5-b75d-17d1fdcdd27b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="26eadf99-1c50-34f2-5d0b-cf7896277e87" executionId="bb55307c-d9f3-412b-ad43-430be4e27144" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a1bdd09-9c45-be5d-b99f-e915b6aad17c" executionId="8a4f26df-a9cf-4a09-a202-b3e43582fff0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3b6d89c-bb68-5f76-056c-72a98bf8b0b4" executionId="58c0055e-60c1-4246-a413-ebee5585dd8c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e5a24bd2-571f-67cd-0de8-f65a40c2b43d" executionId="b8d12cb2-3a20-43bc-bc41-5bcb3396c884" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="be8e01f2-e677-f814-9b99-96bf43ae7e70" executionId="2f8e6dbb-4538-4327-b09c-a2f1cf480d29" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89c32fe5-18d2-e10c-4893-690076b1e2d5" executionId="7ce1b012-cf2c-477a-bde9-2b662ccbf209" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Resultados sin formato de lista" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Todos los resultados cargados" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="28" executed="28" passed="28" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:01.44]   Discovering: Lims.Api.Tests&#xD;
+[xUnit.net 00:00:01.56]   Discovered:  Lims.Api.Tests&#xD;
+[xUnit.net 00:00:01.62]   Starting:    Lims.Api.Tests&#xD;
+[16:41:36 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:37 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:37 INF] Hosting environment: Testing&#xD;
+[16:41:37 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:38 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers responded 401 in 88.0991 ms&#xD;
+[16:41:38 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers responded 403 in 68.3097 ms&#xD;
+[16:41:38 INF] Application is shutting down...&#xD;
+[16:41:38 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:39 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:39 INF] Hosting environment: Testing&#xD;
+[16:41:39 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:39 INF] HTTP GET /api/physical/status responded 401 in 6.3491 ms&#xD;
+[16:41:39 INF] HTTP GET /api/physical/status responded 403 in 3.2096 ms&#xD;
+[16:41:39 INF] Application is shutting down...&#xD;
+[16:41:39 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:40 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:40 INF] Hosting environment: Testing&#xD;
+[16:41:40 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:41 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms responded 401 in 2.7745 ms&#xD;
+[16:41:41 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms responded 403 in 3.1915 ms&#xD;
+[16:41:41 INF] Application is shutting down...&#xD;
+[16:41:41 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:41 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:41 INF] Hosting environment: Testing&#xD;
+[16:41:41 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:42 INF] HTTP GET /api/physical/templates responded 401 in 3.1192 ms&#xD;
+[16:41:42 INF] HTTP GET /api/physical/templates responded 403 in 1.7828 ms&#xD;
+[16:41:42 INF] Application is shutting down...&#xD;
+[16:41:42 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:43 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:43 INF] Hosting environment: Testing&#xD;
+[16:41:43 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:43 INF] HTTP GET /api/physical/programming responded 401 in 2.9783 ms&#xD;
+[16:41:43 INF] HTTP GET /api/physical/programming responded 403 in 2.4657 ms&#xD;
+[16:41:43 INF] Application is shutting down...&#xD;
+[16:41:43 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:44 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:44 INF] Hosting environment: Testing&#xD;
+[16:41:44 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:44 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history responded 401 in 1.8782 ms&#xD;
+[16:41:44 INF] HTTP GET /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history responded 403 in 2.6725 ms&#xD;
+[16:41:44 INF] Application is shutting down...&#xD;
+[16:41:44 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:45 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:45 INF] Hosting environment: Testing&#xD;
+[16:41:45 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:45 INF] HTTP GET /api/physical/prints responded 401 in 2.7650 ms&#xD;
+[16:41:45 INF] HTTP GET /api/physical/prints responded 403 in 2.7150 ms&#xD;
+[16:41:45 INF] Application is shutting down...&#xD;
+[16:41:45 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:46 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:46 INF] Hosting environment: Testing&#xD;
+[16:41:46 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:46 INF] HTTP GET /api/physical/reports/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/file responded 401 in 2.6475 ms&#xD;
+[16:41:46 INF] HTTP GET /api/physical/reports/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/file responded 403 in 2.5805 ms&#xD;
+[16:41:46 INF] Application is shutting down...&#xD;
+[16:41:46 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:47 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:47 INF] Hosting environment: Testing&#xD;
+[16:41:47 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:47 INF] HTTP GET /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports responded 401 in 3.3199 ms&#xD;
+[16:41:47 INF] HTTP GET /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports responded 403 in 2.5027 ms&#xD;
+[16:41:47 INF] Application is shutting down...&#xD;
+[16:41:47 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:48 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:48 INF] Hosting environment: Testing&#xD;
+[16:41:48 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:49 INF] HTTP POST /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/print responded 403 in 2.6495 ms&#xD;
+[16:41:49 INF] Application is shutting down...&#xD;
+[16:41:49 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:49 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:49 INF] Hosting environment: Testing&#xD;
+[16:41:49 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:50 INF] HTTP POST /api/physical/runs/repeat responded 403 in 3.1153 ms&#xD;
+[16:41:50 INF] Application is shutting down...&#xD;
+[16:41:50 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:50 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:50 INF] Hosting environment: Testing&#xD;
+[16:41:50 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:51 INF] HTTP POST /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/void responded 403 in 23.3493 ms&#xD;
+[16:41:51 INF] Application is shutting down...&#xD;
+[16:41:51 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:51 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:51 INF] Hosting environment: Testing&#xD;
+[16:41:51 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:52 INF] HTTP POST /api/physical/stickers responded 403 in 2.8717 ms&#xD;
+[16:41:52 INF] Application is shutting down...&#xD;
+[16:41:52 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:53 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:53 INF] Hosting environment: Testing&#xD;
+[16:41:53 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:53 INF] HTTP POST /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/template responded 403 in 4.2914 ms&#xD;
+[16:41:53 INF] Application is shutting down...&#xD;
+[16:41:53 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:54 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:54 INF] Hosting environment: Testing&#xD;
+[16:41:54 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:55 INF] HTTP PUT /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/results responded 403 in 11.8431 ms&#xD;
+[16:41:55 INF] Application is shutting down...&#xD;
+[16:41:55 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:56 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:56 INF] Hosting environment: Testing&#xD;
+[16:41:56 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:41:57 INF] HTTP POST /api/physical/runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/prepare responded 403 in 30.7987 ms&#xD;
+[16:41:57 INF] Application is shutting down...&#xD;
+[16:41:58 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:41:59 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:41:59 INF] Hosting environment: Testing&#xD;
+[16:41:59 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:01 INF] HTTP POST /api/physical/routes responded 403 in 56.8122 ms&#xD;
+[16:42:01 INF] Application is shutting down...&#xD;
+[16:42:01 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:02 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:02 INF] Hosting environment: Testing&#xD;
+[16:42:02 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:03 INF] HTTP POST /api/physical/forms responded 403 in 2.9560 ms&#xD;
+[16:42:03 INF] Application is shutting down...&#xD;
+[16:42:03 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:03 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:03 INF] Hosting environment: Testing&#xD;
+[16:42:03 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:04 INF] HTTP POST /api/physical/prints responded 403 in 5.0953 ms&#xD;
+[16:42:04 INF] Application is shutting down...&#xD;
+[16:42:04 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:05 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:05 INF] Hosting environment: Testing&#xD;
+[16:42:05 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:06 INF] HTTP POST /api/physical/forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/issue responded 403 in 4.1098 ms&#xD;
+[16:42:06 INF] Application is shutting down...&#xD;
+[16:42:06 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:08 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:08 INF] Hosting environment: Testing&#xD;
+[16:42:08 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:08 INF] HTTP POST /api/physical/runs/reopen responded 403 in 3.4699 ms&#xD;
+[16:42:08 INF] Application is shutting down...&#xD;
+[16:42:09 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:09 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:09 INF] Hosting environment: Testing&#xD;
+[16:42:09 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:10 INF] HTTP POST /api/physical/scan responded 403 in 42.4840 ms&#xD;
+[16:42:10 INF] Application is shutting down...&#xD;
+[16:42:10 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:11 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:11 INF] Hosting environment: Testing&#xD;
+[16:42:11 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:12 INF] HTTP POST /api/physical/scan responded 403 in 5.6120 ms&#xD;
+[16:42:12 INF] Application is shutting down...&#xD;
+[16:42:12 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:13 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:13 INF] Hosting environment: Testing&#xD;
+[16:42:13 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:14 INF] HTTP POST /api/physical/scan responded 403 in 4.5485 ms&#xD;
+[16:42:14 INF] Application is shutting down...&#xD;
+[16:42:15 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:16 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:16 INF] Hosting environment: Testing&#xD;
+[16:42:16 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:17 INF] HTTP POST /api/physical/scan responded 403 in 5.7509 ms&#xD;
+[16:42:17 INF] Application is shutting down...&#xD;
+[16:42:17 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:18 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:18 INF] Hosting environment: Testing&#xD;
+[16:42:18 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:18 INF] HTTP POST /api/physical/scan responded 403 in 3.9477 ms&#xD;
+[16:42:18 INF] Application is shutting down...&#xD;
+[16:42:18 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:19 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:19 INF] Hosting environment: Testing&#xD;
+[16:42:19 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:20 INF] HTTP POST /api/physical/scan responded 403 in 4.2664 ms&#xD;
+[16:42:20 INF] Application is shutting down...&#xD;
+[16:42:20 INF] ApplicationStarted for Testing with authentication endpoints enabled&#xD;
+[16:42:21 INF] Application started. Press Ctrl+C to shut down.&#xD;
+[16:42:21 INF] Hosting environment: Testing&#xD;
+[16:42:21 INF] Content root path: C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Backend\Lims.Api&#xD;
+[16:42:22 INF] HTTP GET /api/physical/templates responded 200 in 19.9477 ms&#xD;
+[16:42:22 INF] Application is shutting down...&#xD;
+[xUnit.net 00:00:50.39]   Finished:    Lims.Api.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

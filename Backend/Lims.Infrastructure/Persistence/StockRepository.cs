@@ -25,20 +25,36 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
 
     public async Task<StockSourcePage> SourcesAsync(string? search, DateOnly today, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var query = Sources().AsNoTracking().Where(source => source.Presentation == "Solid" && source.Status == ReferenceMaterialStatus.Active &&
-            source.AvailableQuantity > 0 && (!HistoricalEntryPolicy.EnforceCurrentExpiration || source.ExpirationDate >= today) &&
-            (source.Unit.Symbol == "g" || source.Unit.Symbol == "mg" || source.Unit.Symbol == "µg" || source.Unit.Symbol == "μg" || source.Unit.Symbol == "ug"));
+        var candidates = Sources().AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = Pattern(search);
-            query = query.Where(source => EF.Functions.ILike(source.Name, term, "\\") || EF.Functions.ILike(source.Lot, term, "\\") ||
+            candidates = candidates.Where(source => EF.Functions.ILike(source.Name, term, "\\") || EF.Functions.ILike(source.Lot, term, "\\") ||
                 (source.CasNumber != null && EF.Functions.ILike(source.CasNumber, term, "\\")) ||
                 (source.CatalogNumber != null && EF.Functions.ILike(source.CatalogNumber, term, "\\")));
         }
+        // Classify every matching material by its own persisted identity. An archived
+        // bottle must never hide a different active bottle with the same CAS.
+        // The eligibility conditions are unchanged; exclusions explain all other matches.
+        var classified = candidates.Select(source => new
+        {
+            Source = source,
+            Exclusion = source.Status == ReferenceMaterialStatus.Archived ? "archived" :
+                source.Status != ReferenceMaterialStatus.Active ? "inactive" :
+                source.Presentation != "Solid" ? "commercial" :
+                source.AvailableQuantity <= 0 ? "no_balance" :
+                HistoricalEntryPolicy.EnforceCurrentExpiration && source.ExpirationDate < today ? "expired" :
+                source.Unit.Symbol == "g" || source.Unit.Symbol == "mg" || source.Unit.Symbol == "µg" || source.Unit.Symbol == "μg" || source.Unit.Symbol == "ug" ? null :
+                source.Unit.Symbol == "mL" || source.Unit.Symbol == "L" ? "volume_inventory" : "unsupported_unit",
+        });
+        var query = classified.Where(row => row.Exclusion == null).Select(row => row.Source);
         var count = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var exclusions = await classified.Where(row => row.Exclusion != null).GroupBy(row => row.Exclusion).OrderBy(group => group.Key)
+            .Select(group => new StockSourceExclusion(group.Key!, group.Count()))
+            .ToArrayAsync(cancellationToken).ConfigureAwait(false);
         var items = await query.OrderBy(source => source.Name).ThenBy(source => source.Lot).ThenBy(source => source.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToArrayAsync(cancellationToken).ConfigureAwait(false);
-        return new StockSourcePage(items.Select(ToSource).ToArray(), page, pageSize, count);
+        return new StockSourcePage(items.Select(ToSource).ToArray(), page, pageSize, count, exclusions);
     }
 
     public Task<ReferenceMaterial?> FindSourceAsync(Guid id, CancellationToken cancellationToken) =>

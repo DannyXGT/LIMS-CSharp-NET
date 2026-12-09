@@ -20,17 +20,19 @@ public static class PhysicalStations
 {
     public static IReadOnlyList<string> All { get; }=["Cut","Laundry","Prepare","Verify"];
     public static string Label(string value)=>value switch {"Cut"=>"Corte","Laundry"=>"Lavandería","Prepare"=>"Preparación","Verify"=>"Verificación",_=>value};
-    public static string State(string value)=>value switch {"Done"=>"Realizado","Pending"=>"Pendiente","Partial"=>"Parcial","NA"=>"N/A","Unconfigured"=>"Configurar ruta",_=>value};
+    public static string State(string value)=>value switch {"Done"=>"Realizado","Pending"=>"Pendiente","Partial"=>"Parcial","NA"=>"N/A","Unconfigured"=>"Configurar ruta","Unavailable"=>"Sin seguimiento",_=>value};
 }
 public sealed record PhysicalRoute(string Test,string? Method,int Revision,IReadOnlyList<string> Order);
-public sealed record PhysicalQuery(string? Search=null,string? Test=null,string? PendingStation=null,int Page=1,int PageSize=500,bool IncludeInactive=false,Guid? ExecutionId=null);
+public sealed record PhysicalQuery(string? Search=null,string? Test=null,string? PendingStation=null,int Page=1,int PageSize=500,bool IncludeInactive=false,Guid? ExecutionId=null,string? Tab=null,string? Customer=null,string? Priority=null);
+public sealed record PhysicalStageStamp(int ActorId,string ActorName,DateTimeOffset At,string? Shift=null);
 public sealed record PhysicalRow(Guid ExecutionId,Guid EpisodeId,string Job,string Test,string? Buyer,string? Vendor,string? Service,
     DateOnly? InDate,DateOnly? DueDate,string? AdministrativeState,bool Active,bool OnHold,string? Schedule,string? Priority,
-    Guid? RunId,int RunNumber,long Version,IReadOnlyDictionary<string,string> States,string? Customer=null);
-public sealed record PhysicalPage(IReadOnlyList<PhysicalRow> Items,int Total,int Page,int PageSize);
+    Guid? RunId,int RunNumber,long Version,IReadOnlyDictionary<string,string> States,string? Customer=null,IReadOnlyList<string>? Route=null,IReadOnlyDictionary<string,PhysicalStageStamp>? Stamps=null);
+public sealed record PhysicalAvailability(bool TrackingReady,bool DocumentStorageConfigured,IReadOnlyList<string> MissingRelations,string? Message=null,bool SpecimenTrackingReady=false);
+public sealed record PhysicalPage(IReadOnlyList<PhysicalRow> Items,int Total,int Page,int PageSize,PhysicalAvailability? Availability=null,IReadOnlyDictionary<string,int>? Counts=null);
 public sealed record PhysicalRunSummary(Guid Id,int Number,long Version,IReadOnlyDictionary<string,string> States,DateTimeOffset CreatedAt);
-public sealed record PhysicalScan(Guid RequestId,string Mode,string Code,string Station,IReadOnlyList<Guid>? CompletedForms=null);
-public sealed record PhysicalScanResult(string Outcome,string Message,PhysicalRow? Row,IReadOnlyList<PhysicalSticker> Stickers);
+public sealed record PhysicalScan(Guid RequestId,string Mode,string Code,string Station,IReadOnlyList<Guid>? CompletedForms=null,string? Shift=null);
+public sealed record PhysicalScanResult(string Outcome,string Message,PhysicalRow? Row,IReadOnlyList<PhysicalSticker> Stickers,IReadOnlyDictionary<string,int>? Counts=null);
 public sealed record PhysicalSticker(long Id,Guid RunId,string Job,string Test,string Barcode,DateTimeOffset CreatedAt);
 public sealed record PhysicalPrintRequest(Guid Id,long StickerId,string Job,string Test,string Barcode,DateTimeOffset CreatedAt,string State,string? Printer,string? Error);
 public sealed record PhysicalPrintAction(Guid RequestId,string Action,IReadOnlyList<Guid> PrintIds,string? Printer=null,string? Reason=null);
@@ -42,8 +44,14 @@ public sealed record PhysicalField(string Key,string Label,string Group="Datos d
 /// <summary>Coordinates in PDF points, from the original Letter page's top left corner.</summary>
 public sealed record PhysicalPdfPlacement(string Key,double X,double Y,double Width,double Height=10,string? Match=null,double FontSize=7);
 public sealed record PhysicalForm(Guid Id,Guid RunId,string Family,string Method,string TemplateId,string TemplateRevision,string TemplateSha256,
-    string Component,string State,long Version,bool Prepared,IReadOnlyDictionary<string,string> Results,string DocumentState,string? DocumentError);
-public sealed record PhysicalFormRequest(Guid RequestId,Guid RunId,string Family,string Method,string TemplateId,string Component,int Quantity);
+    string Component,string State,long Version,bool Prepared,IReadOnlyDictionary<string,string> Results,string DocumentState,string? DocumentError,Guid? SpecimenId=null);
+public sealed record PhysicalFormRequest(Guid RequestId,Guid RunId,string Family,string Method,string TemplateId,string Component,int Quantity,IReadOnlyList<Guid>? SpecimenIds=null);
+public sealed record PhysicalSpecimen(Guid Id,string Identifier,string Surface,string Description,bool Locked=false)
+{
+    public string Label=>string.Join(" · ",new[]{Identifier,Surface=="Other"?"Otra parte":Surface,Description}.Where(s=>!string.IsNullOrWhiteSpace(s)));
+}
+public sealed record PhysicalSpecimenSet(Guid RunId,long Version,IReadOnlyList<PhysicalSpecimen> Items);
+public sealed record PhysicalSpecimenSave(Guid RequestId,Guid RunId,long Version,IReadOnlyList<PhysicalSpecimen> Items);
 public sealed record PhysicalResultSave(Guid RequestId,long Version,IReadOnlyDictionary<string,string> Results,string? Reason=null);
 public sealed record PhysicalFormAction(Guid RequestId,long Version,string Reason);
 public sealed record PhysicalTemplateBind(Guid RequestId,long Version,string TemplateId,string Reason);

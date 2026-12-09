@@ -51,6 +51,7 @@
       <TextBlock Text="ESTÁNDAR ORIGEN" Style="{StaticResource LimsSectionTitleStyle}" FontSize="13" />
       <design:LimsSearchSelect x:Name="SourceList" ItemsSource="{x:Bind ViewModel.Sources}" SelectedItem="{x:Bind ViewModel.SelectedSource, Mode=TwoWay}" PlaceholderText="Buscar nombre, CAS, catálogo o lote…" SearchPlaceholder="Buscar nombre, CAS, catálogo o lote…" SearchTextChanged="OnSourceSearchChanged" AutomationProperties.Name="Buscar estándar origen" />
       <Button x:Name="MoreSourcesButton" Content="Cargar más estándares" Click="OnMoreSources" Style="{StaticResource LimsUtilityActionStyle}" HorizontalAlignment="Left" Visibility="Collapsed" />
+      <TextBlock x:Name="SourceSearchStatus" Text="{x:Bind ViewModel.SourceSearchSummary, Mode=OneWay}" Style="{StaticResource LimsCaptionStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
      </StackPanel>
      <Border x:Name="SourceCard" Padding="10" Background="{ThemeResource LimsSurfaceSecondaryBrush}" CornerRadius="10" Visibility="Collapsed">
       <StackPanel Spacing="3">

@@ -45,5 +45,5 @@ public static class PhysicalSchema
           id uuid PRIMARY KEY,actor_id integer NOT NULL REFERENCES planning.actors(id),fingerprint text NOT NULL,response jsonb NOT NULL);
         CREATE TABLE planning.physical_migrations(version text PRIMARY KEY,installed_at timestamptz NOT NULL DEFAULT now());
         INSERT INTO planning.physical_migrations VALUES('20261208_01',now());
-        """;
+        """+PhysicalSpecimenSchema.Sql;
 }

@@ -20,6 +20,11 @@ public sealed class PlanningSheetGrid : Grid
 {
     public PlanningSheetModel Model{get;}=new();
     public Func<int,string,string?>? CellForegroundResource {get;set;}
+    public Func<int,(string Background,string Foreground)?>? RowTone {get;set;}
+    public Func<int,double?>? ProgressValue {get;set;}
+    public Func<int,string?>? ProgressColor {get;set;}
+    public bool RespectHandledEnter {get;init;}
+    private readonly double _rowHeight,_headerHeight,_fontSize;private readonly string? _headerColor;
     public bool AllowColumnLayout{get;set;}
     public bool ShowHeaderFilters {get;set;}=true;
     public bool ShowHeaderSort {get;set;}=true;
@@ -67,17 +72,18 @@ public sealed class PlanningSheetGrid : Grid
         foreach(var (key,icon) in _sortIcons){icon.Glyph=_descending?"\uE70D":"\uE70E";icon.Visibility=ShowHeaderSort&&key==_sortKey?Visibility.Visible:Visibility.Collapsed;}
         foreach(var (key,icon) in _filterIcons)icon.Foreground=PlanningUi.Brush(_filtered.Contains(key)?"LimsAccentBrush":"LimsTextSecondaryBrush");
     }
-    public PlanningSheetGrid(bool readOnly=false,string tableName="Tabla de Consulta de Jobs")
+    public PlanningSheetGrid(bool readOnly=false,string tableName="Tabla de Consulta de Jobs",double rowHeight=32,double headerHeight=40,double fontSize=12,string? headerColor=null)
     {
+        _rowHeight=rowHeight;_headerHeight=headerHeight;_fontSize=fontSize;_headerColor=headerColor;
         var table=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));table.RowSpacing=0;
-        _header.Height=40;_header.Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush");PlanningUi.Place(table,_header,0);PlanningUi.Place(table,_rows,1);
+        _header.Height=_headerHeight;_header.Background=(_headerColor is null?PlanningUi.Brush("LimsSurfaceSecondaryBrush"):Color(_headerColor));PlanningUi.Place(table,_header,0);PlanningUi.Place(table,_rows,1);
         _horizontal=new ScrollViewer{Content=table,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalContentAlignment=VerticalAlignment.Stretch};Children.Add(_horizontal);
         _focusCell.BorderBrush=PlanningUi.Brush("LimsFocusBrush");_focusLayer.Children.Add(_focusCell);_focusLayer.Clip=_focusClip;Children.Add(_focusLayer);
         _rows.ItemsSource=Model.Rows;
         _rows.ItemsPanel=(ItemsPanelTemplate)XamlReader.Load("<ItemsPanelTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><ItemsStackPanel CacheLength='1' ItemsUpdatingScrollMode='KeepScrollOffset'/></ItemsPanelTemplate>");
         var rowStyle=new Style(typeof(ListViewItem)){BasedOn=(Style)Application.Current.Resources["LimsDataRowStyle"]};
-        rowStyle.Setters.Add(new Setter(ListViewItem.MinHeightProperty,32d));rowStyle.Setters.Add(new Setter(ListViewItem.PaddingProperty,new Thickness(0)));rowStyle.Setters.Add(new Setter(ListViewItem.MarginProperty,new Thickness(0)));rowStyle.Setters.Add(new Setter(ListViewItem.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch));
-        rowStyle.Setters.Add(new Setter(FrameworkElement.HeightProperty,32d));
+        rowStyle.Setters.Add(new Setter(ListViewItem.MinHeightProperty,_rowHeight));rowStyle.Setters.Add(new Setter(ListViewItem.PaddingProperty,new Thickness(0)));rowStyle.Setters.Add(new Setter(ListViewItem.MarginProperty,new Thickness(0)));rowStyle.Setters.Add(new Setter(ListViewItem.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch));
+        rowStyle.Setters.Add(new Setter(FrameworkElement.HeightProperty,_rowHeight));
         rowStyle.Setters.Add(new Setter(ListViewItem.UseSystemFocusVisualsProperty,false));_rows.UseSystemFocusVisuals=false;
         _rows.ItemContainerStyle=rowStyle;
         AutomationProperties.SetName(_rows,tableName);
@@ -123,19 +129,19 @@ public sealed class PlanningSheetGrid : Grid
         for(int i=0;i<Model.Columns.Count;i++)
         {
             int col=i;var column=Model.Columns[i];
-            var head=new Grid{Width=column.Width,Height=40,Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush"),BorderBrush=PlanningUi.Brush("LimsBorderBrush"),BorderThickness=new Thickness(0,0,1,1)};
+            var head=new Grid{Width=column.Width,Height=_headerHeight,Background=(_headerColor is null?PlanningUi.Brush("LimsSurfaceSecondaryBrush"):Color(_headerColor)),BorderBrush=PlanningUi.Brush("LimsBorderBrush"),BorderThickness=new Thickness(0,0,1,1)};
             if(col<FrozenColumns){head.RenderTransform=_frozenTranslation;Canvas.SetZIndex(head,10);}
             head.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});head.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             var button=PlanningUi.Button(column.Title,async()=>{if(SortRequested is{} sort)await sort(column.Key);});
             if(!ShowHeaderSort){button.IsHitTestVisible=false;button.IsTabStop=false;AutomationProperties.SetName(button,column.Title);}
-            button.Height=40;button.MinHeight=0;button.Padding=new Thickness(10,0,4,0);button.CornerRadius=new CornerRadius(0);button.BorderThickness=new Thickness(0);button.Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush");button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
-            var label=PlanningUi.Text(column.Title,12,true);label.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;label.TextWrapping=TextWrapping.Wrap;label.TextTrimming=TextTrimming.CharacterEllipsis;label.MaxLines=2;label.VerticalAlignment=VerticalAlignment.Center;
+            button.Height=_headerHeight;button.MinHeight=0;button.Padding=new Thickness(10,0,4,0);button.CornerRadius=new CornerRadius(0);button.BorderThickness=new Thickness(0);button.Background=(_headerColor is null?PlanningUi.Brush("LimsSurfaceSecondaryBrush"):Color(_headerColor));button.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+            var label=PlanningUi.Text(column.Title,(int)Math.Min(12,_fontSize),true);label.FontSize=Math.Min(12,_fontSize);if(_headerColor is not null)label.Foreground=Color("#d7ecff");label.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;label.TextWrapping=TextWrapping.Wrap;label.TextTrimming=TextTrimming.CharacterEllipsis;label.MaxLines=2;label.VerticalAlignment=VerticalAlignment.Center;
             var sortIcon=new FontIcon{FontFamily=new FontFamily("Segoe Fluent Icons"),FontSize=10,Foreground=PlanningUi.Brush("LimsAccentBrush"),VerticalAlignment=VerticalAlignment.Center};_sortIcons[column.Key]=sortIcon;
             var caption=ConsultationVisuals.Split(label,sortIcon);caption.ColumnSpacing=4;button.Content=caption;AutomationProperties.SetName(button,"Ordenar por "+column.Title);ToolTipService.SetToolTip(button,"Ordenar por "+column.Title+(column.Editable?" (columna editable)":""));head.Children.Add(button);
             if(ShowHeaderFilters)
             {
                 var icon=new LimsIcon{Icon=LimsIconKind.Filter,Size=12};_filterIcons[column.Key]=icon;
-                var filter=new Button{Content=icon,Width=28,MinWidth=28,MinHeight=40,Padding=new Thickness(4),Style=(Style)Application.Current.Resources["LimsIconButtonStyle"]};
+                var filter=new Button{Content=icon,Width=28,MinWidth=28,MinHeight=_headerHeight,Padding=new Thickness(4),Style=(Style)Application.Current.Resources["LimsIconButtonStyle"]};
                 AutomationProperties.SetName(filter,"Filtrar "+column.Title);ToolTipService.SetToolTip(filter,"Filtrar "+column.Title);filter.Click+=(_,_)=>FilterRequested?.Invoke(column.Key,filter);Grid.SetColumn(filter,1);head.Children.Add(filter);
             }
             var flyout=new MenuFlyout();var select=new MenuFlyoutItem{Text="Seleccionar columna cargada"};select.Click+=(_,_)=>{Model.SelectColumn(col);Changed();};flyout.Items.Add(select);button.ContextFlyout=flyout;_header.Children.Add(head);
@@ -158,7 +164,7 @@ public sealed class PlanningSheetGrid : Grid
             }
         }
         UpdateHeader();
-        _rows.ItemTemplate=(DataTemplate)XamlReader.Load($"<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><Grid Height='32' Width='{Model.Columns.Sum(c=>c.Width)}' HorizontalAlignment='Left'/></DataTemplate>");
+        _rows.ItemTemplate=(DataTemplate)XamlReader.Load($"<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><Grid Height='{_rowHeight}' Width='{Model.Columns.Sum(c=>c.Width)}' HorizontalAlignment='Left'/></DataTemplate>");
         Model.Select(Model.Active.Row,Math.Min(Model.Active.Column,Model.Columns.Count-1));
         _rows.UpdateLayout();Paint();
     }
@@ -176,17 +182,23 @@ public sealed class PlanningSheetGrid : Grid
             if(build)
             {
                 CreatedCells++;grid.ColumnDefinitions.Add(new(){Width=new(Model.Columns[col].Width)});
-                text=PlanningUi.Text("",12);text.TextWrapping=TextWrapping.NoWrap;text.TextTrimming=TextTrimming.CharacterEllipsis;text.VerticalAlignment=VerticalAlignment.Center;
+                text=PlanningUi.Text("",(int)_fontSize);text.FontSize=_fontSize;text.TextWrapping=TextWrapping.NoWrap;text.TextTrimming=TextTrimming.CharacterEllipsis;text.VerticalAlignment=VerticalAlignment.Center;
                 UIElement content=text;
-                if(Model.Columns[col].Key=="Job")
+                if(Model.Columns[col].Key=="Job"&&_rowHeight>=32)
                 {
                     var detail=PlanningUi.Text("",10,true);detail.TextWrapping=TextWrapping.NoWrap;detail.TextTrimming=TextTrimming.CharacterEllipsis;
                     content=new StackPanel{Spacing=0,VerticalAlignment=VerticalAlignment.Center,Children={text,detail}};
                 }
-                if(Model.Columns[col].Key is "DigitizationState" or "Progress" or "Priority")
+                if(Model.Columns[col].Key is "DigitizationState" or "Progress" or "Priority"&&!(Model.Columns[col].Key=="Progress"&&ProgressValue is not null))
                 {
                     text.FontSize=11;text.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
                     content=new Border{Child=text,CornerRadius=new CornerRadius(4),Padding=new Thickness(6,2,6,2),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center,MaxWidth=Model.Columns[col].Width-16};
+                }
+                if(Model.Columns[col].Key=="Progress"&&ProgressValue is not null)
+                {
+                    var bar=new Border{Height=3,VerticalAlignment=VerticalAlignment.Bottom,Background=Color("#2496cf"),HorizontalAlignment=HorizontalAlignment.Left,CornerRadius=new CornerRadius(2)};
+                    var progress=new Grid{Height=23,VerticalAlignment=VerticalAlignment.Center};progress.Children.Add(bar);progress.Children.Add(text);text.HorizontalAlignment=HorizontalAlignment.Left;text.VerticalAlignment=VerticalAlignment.Top;text.FontSize=10.5;content=progress;
+                    progress.SizeChanged+=(_,e)=>bar.Width=e.NewSize.Width*(progress.Tag is double value?value:0)/100;
                 }
                 cell=new Border{Child=content,Padding=new Thickness(10,0,6,0),BorderThickness=new Thickness(0,0,1,1),BorderBrush=PlanningUi.Brush("LimsBorderBrush")};
                 Grid.SetColumn(cell,col);if(col<FrozenColumns){cell.RenderTransform=_frozenTranslation;Canvas.SetZIndex(cell,10);}
@@ -240,7 +252,7 @@ public sealed class PlanningSheetGrid : Grid
     private bool Shift()=>_shiftPressed||new[]{VirtualKey.Shift,VirtualKey.LeftShift,VirtualKey.RightShift}.Any(key=>(InputKeyboardSource.GetKeyStateForCurrentThread(key)&CoreVirtualKeyStates.Down)!=0);
     private async void Key(object sender,KeyRoutedEventArgs args)
     {
-        if(args.OriginalSource is TextBox)return;
+        if(args.OriginalSource is TextBox||RespectHandledEnter&&args.Key==VirtualKey.Enter&&args.Handled)return;
         if(args.Key is VirtualKey.Shift or VirtualKey.LeftShift or VirtualKey.RightShift){_shiftPressed=true;return;}
         bool ctrl=(InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)&CoreVirtualKeyStates.Down)!=0;
         if(ctrl&&args.Key==VirtualKey.C){args.Handled=true;if(CopyRequested is{} copy)await copy();return;}
@@ -272,7 +284,7 @@ public sealed class PlanningSheetGrid : Grid
     {
         if(Model.Rows.Count==0)return;
         if(_vertical is{} vertical)
-        {var top=Model.Active.Row*32d;var bottom=top+32;var offset=vertical.VerticalOffset;if(top<offset)offset=top;else if(bottom>offset+vertical.ViewportHeight)offset=bottom-vertical.ViewportHeight;if(Math.Abs(offset-vertical.VerticalOffset)>.25)vertical.ChangeView(null,Math.Clamp(offset,0,vertical.ScrollableHeight),null,true);}
+        {var top=Model.Active.Row*_rowHeight;var bottom=top+_rowHeight;var offset=vertical.VerticalOffset;if(top<offset)offset=top;else if(bottom>offset+vertical.ViewportHeight)offset=bottom-vertical.ViewportHeight;if(Math.Abs(offset-vertical.VerticalOffset)>.25)vertical.ChangeView(null,Math.Clamp(offset,0,vertical.ScrollableHeight),null,true);}
         if(Model.Active.Column>=FrozenColumns)
         {
             double left=Model.Columns.Take(Model.Active.Column).Sum(c=>c.Width),right=left+Model.Columns[Model.Active.Column].Width;
@@ -292,19 +304,23 @@ public sealed class PlanningSheetGrid : Grid
             cell.Background=PlanningUi.Brush(active?"LimsSurfaceElevatedBrush":selected?"LimsSurfaceSecondaryBrush":row%2==0?"LimsSurfaceBrush":"LimsInputBackgroundBrush");
             if(selected)cell.Background=_selectionBackground;
             cell.BorderBrush=PlanningUi.Brush(selected?"LimsAccentBrush":"LimsBorderBrush");
+            if(RowTone?.Invoke(row) is {} tone){if(!selected)cell.Background=Color(tone.Background);text.Foreground=Color(tone.Foreground);}
             if(selectionOnly)continue;
+            text.Text=Model.Value(row,col);
             text.FontWeight=Model.Columns[col].Key is "Job" or "DigitizationState" or "Progress" or "Priority"?Microsoft.UI.Text.FontWeights.SemiBold:Microsoft.UI.Text.FontWeights.Normal;
             text.Foreground=PlanningUi.Brush(Model.Columns[col].Key=="Job"?(Model.Rows[row].OnHold?"LimsWarningBrush":"LimsInformationBrush"):Model.Columns[col].Key=="DigitizationState"?(Model.Rows[row].Complete?"LimsSuccessBrush":Model.Rows[row].DigitizationState=="Información incompleta"?"LimsWarningBrush":"LimsTextSecondaryBrush"):"LimsTextPrimaryBrush");
             if(Model.Columns[col].Key=="State")text.Foreground=PlanningUi.Brush(Model.Value(row,col) switch{"Retenido"=>"LimsWarningBrush","Resuelto"=>"LimsSuccessBrush",_=>"LimsTextSecondaryBrush"});
             if(Model.Columns[col].Key=="JobState")text.Foreground=PlanningUi.Brush(Model.Rows[row].JobState=="No informado"?"LimsTextSecondaryBrush":"LimsInformationBrush");
             if(Model.Columns[col].Key=="Progress")text.Foreground=PlanningUi.Brush(Model.Rows[row].Progress=="REPORTADO"?"LimsSuccessBrush":Model.Rows[row].ProgressPercent is null?"LimsTextSecondaryBrush":"LimsInformationBrush");
             if(Model.Columns[col].Key=="Priority")text.Foreground=PlanningUi.Brush(Model.Rows[row].Priority=="VENCIDO"?"LimsWarningBrush":"LimsInformationBrush");
+            if(RowTone?.Invoke(row) is {} rowTone)text.Foreground=Color(rowTone.Foreground);
+            if(cell.Child is Grid progress&&ProgressValue is not null){var value=ProgressValue(row)??0;progress.Tag=value;var bar=(Border)progress.Children[0];bar.Width=progress.ActualWidth*value/100;bar.Background=Color(ProgressColor?.Invoke(row)??"#2496cf");}
             if(CellForegroundResource?.Invoke(row,Model.Columns[col].Key) is {} colorKey)text.Foreground=PlanningUi.Brush(colorKey);
             if(cell.Child is Border badge)badge.Background=Model.Columns[col].Key=="JobState"?UnknownBadge:Model.Rows[row].Complete?DigitizedBadge:Model.Rows[row].DigitizationState=="Información incompleta"?PendingBadge:UnknownBadge;
 
         }
     }
-    private static TextBlock CellText(Border cell)=>cell.Child is TextBlock value?value:cell.Child is StackPanel job?(TextBlock)job.Children[0]:(TextBlock)((Border)cell.Child).Child;
+    private static TextBlock CellText(Border cell)=>cell.Child is TextBlock value?value:cell.Child is Grid progress?(TextBlock)progress.Children[1]:cell.Child is StackPanel job?(TextBlock)job.Children[0]:(TextBlock)((Border)cell.Child).Child;
     private static readonly SolidColorBrush DigitizedBadge=Color("#16392E"),PendingBadge=Color("#44331B"),UnknownBadge=Color("#193345");
     private static SolidColorBrush SelectionBackground()
     {
@@ -322,9 +338,9 @@ public sealed class PlanningSheetGrid : Grid
         if(Model.Rows.Count==0||Model.Columns.Count==0||_rows.ActualHeight<=0){_focusCell.Visibility=Visibility.Collapsed;return;}
         var origin=_rows.TransformToVisual(this).TransformPoint(new());var cell=Model.Active;
         var left=Model.Columns.Take(cell.Column).Sum(c=>c.Width)+origin.X+(cell.Column<FrozenColumns?_horizontal.HorizontalOffset:0);
-        var top=origin.Y+cell.Row*32-(_vertical?.VerticalOffset??0);
+        var top=origin.Y+cell.Row*_rowHeight-(_vertical?.VerticalOffset??0);
         _focusClip.Rect=new(0,origin.Y,ActualWidth,Math.Max(0,_rows.ActualHeight));
-        _focusCell.Width=Model.Columns[cell.Column].Width;_focusCell.Height=32;Canvas.SetLeft(_focusCell,left);Canvas.SetTop(_focusCell,top);
+        _focusCell.Width=Model.Columns[cell.Column].Width;_focusCell.Height=_rowHeight;Canvas.SetLeft(_focusCell,left);Canvas.SetTop(_focusCell,top);
         _focusCell.Visibility=cell.Column>=FrozenColumns&&left<FrozenWidth-.5?Visibility.Collapsed:Visibility.Visible;
     }
 }

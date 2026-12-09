@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Lims.Api.Tests;
 
@@ -36,6 +38,61 @@ public sealed class StockEndpointsTests : IDisposable
             services.AddSingleton<IStockService>(_service);
         }));
         _client = _factory.CreateClient();
+    }
+    [Theory]
+    [InlineData("42P01", 503, ErrorCodes.DatabaseSchemaOutOfDate, "actualizaciones")]
+    [InlineData("42703", 503, ErrorCodes.DatabaseSchemaOutOfDate, "actualizaciones")]
+    [InlineData("42883", 503, ErrorCodes.DatabaseSchemaOutOfDate, "actualizaciones")]
+    [InlineData("22003", 400, ErrorCodes.NumericValueOutOfRange, "precisión numérica")]
+    [InlineData("22001", 400, ErrorCodes.ValidationError, "longitud")]
+    [InlineData("23502", 400, ErrorCodes.ValidationError, "dato obligatorio")]
+    [InlineData("23503", 409, ErrorCodes.DatabaseConstraintViolation, "registros relacionados")]
+    [InlineData("23505", 409, ErrorCodes.DatabaseConstraintViolation, "Ya existe")]
+    [InlineData("23514", 409, ErrorCodes.DatabaseConstraintViolation, "fechas")]
+    [InlineData("42501", 503, ErrorCodes.DatabaseAccessDenied, "permiso")]
+    [InlineData("40P01", 503, ErrorCodes.ServerUnavailable, "simultánea")]
+    [InlineData("57014", 503, ErrorCodes.ServerUnavailable, "espera")]
+    [InlineData("XX000", 500, ErrorCodes.DatabaseOperationFailed, "rechazó la operación")]
+    public async Task StockSaveExplainsDatabaseFailuresWithoutExposingInternalDetails(string sqlState, int status, string code, string explanation)
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _client.DefaultRequestHeaders.Add("X-Correlation-ID", "stock-readable-error-123");
+        _service.CreateException = new DbUpdateException("private-wrapper-detail",
+            new PostgresException("private-database-detail", "ERROR", "ERROR", sqlState,
+                constraintName: "ck_reference_preparations_dates"));
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        Assert.Equal(status, (int)response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(code, error.Code);
+        Assert.StartsWith("No se pudo guardar el Stock preparado.", error.Message, StringComparison.Ordinal);
+        Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
+        Assert.Equal("stock-readable-error-123", error.CorrelationId);
+        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("ck_reference", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("overflow", ErrorCodes.NumericValueOutOfRange, "precisión requerida")]
+    [InlineData("timeout", ErrorCodes.Timeout, "tiempo de espera")]
+    [InlineData("connection", ErrorCodes.ServerUnavailable, "comunicarse con la base de datos")]
+    [InlineData("unknown", ErrorCodes.UnexpectedError, "fallo interno")]
+    public async Task StockSaveDistinguishesNumericConnectionAndUnknownFailures(string kind, string code, string explanation)
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = kind switch
+        {
+            "overflow" => new InvalidOperationException("private-detail", new OverflowException("private-decimal-detail")),
+            "timeout" => new TimeoutException("private-timeout-detail"),
+            "connection" => new NpgsqlException("private-connection-detail"),
+            _ => new InvalidOperationException("private-detail"),
+        };
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.Equal(code, error.Code);
+        Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(error.CorrelationId));
     }
     [Fact]
     public async Task AnonymousRequestsAreRejected()
@@ -144,6 +201,7 @@ public sealed class StockEndpointsTests : IDisposable
         public int ActorUserId { get; private set; }
         public StockCalculationRequest? LastPreview { get; private set; }
         public string? FailureCode { get; set; }
+        public Exception? CreateException { get; set; }
         public Task<OperationResult<IReadOnlyList<SolventOption>>> SolventsAsync(string? search, CancellationToken cancellationToken) => Task.FromResult(OperationResult.Success<IReadOnlyList<SolventOption>>([]));
         public StockOptions GetOptions() => new(["mg/L"], ["mL"]);
         public Task<OperationResult<StockSourcePage>> SourcesAsync(string? search, int page, int pageSize, CancellationToken cancellationToken) => Task.FromResult(OperationResult.Success(new StockSourcePage([], page, pageSize, 0)));
@@ -154,6 +212,7 @@ public sealed class StockEndpointsTests : IDisposable
         }
         public Task<OperationResult<StockDetail>> CreateAsync(CreateStockRequest request, int actorUserId, CancellationToken cancellationToken)
         {
+            if (CreateException is { } exception) throw exception;
             ActorUserId = actorUserId;
             return Task.FromResult(OperationResult.Success(new StockDetail(new StockSummary(request.RequestId, "STK-20261006-001", request.Name,
                 "Estándar", "Lote", 100, 100, "mg/L", 1000, "mL", request.PreparationDate, "Test User", "Active"),

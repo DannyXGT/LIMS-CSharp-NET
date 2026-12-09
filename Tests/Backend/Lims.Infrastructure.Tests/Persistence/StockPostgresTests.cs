@@ -417,6 +417,90 @@ public sealed class StockPostgresTests
     }
 
     [StockPostgresFact]
+    public async Task CasSearchIncludesEveryEligibleActiveBottleBeyondFirstPageDespiteArchivedSameCas()
+    {
+        await using var fixture = await Fixture.CreateAsync(250);
+        await using var db = fixture.Context();
+        var method = await db.ReferenceMethods.FirstAsync();
+        var unit = await db.ReferenceUnits.SingleAsync(u => u.Symbol == "mg");
+        var location = await db.ReferenceLocations.FirstAsync();
+        ReferenceMaterial Material(string name, string? cas, string lot)
+        {
+            var material = new ReferenceMaterial(Guid.NewGuid(), name, null, null,
+                method, 99m, lot, "Prueba", new(2026, 1, 1), new(2099, 1, 1), 250, unit, 1, "Ambiente", location, 42, DateTimeOffset.UtcNow);
+            // Preserve the user's literal CAS, including a legacy check-digit typo,
+            // without weakening validation of new operational material registrations.
+            db.Entry(material).Property(m => m.CasNumber).CurrentValue = cas;
+            return material;
+        }
+        foreach (var i in Enumerable.Range(1, 30)) db.ReferenceMaterials.Add(Material("AAA prueba " + i, null, "P-" + i));
+        var active = new List<ReferenceMaterial>();
+        foreach (var cas in new[] { "62-53-2", "95-53-4", "1146-65-2" })
+        {
+            var usable = Material("ZZZ patrón CAS " + cas, cas, "ACTIVO-" + cas);
+            active.Add(usable);
+            db.ReferenceMaterials.Add(usable);
+            var archived = Material(usable.Name, cas, "ARCHIVADO-" + cas);
+            archived.Archive("Prueba de dos frascos del mismo CAS", 42, DateTimeOffset.UtcNow);
+            db.ReferenceMaterials.Add(archived);
+        }
+        await db.SaveChangesAsync();
+        var service = Service(db);
+        var first = (await service.SourcesAsync(null, 1, 25, default)).Value!;
+        var second = (await service.SourcesAsync(null, 2, 25, default)).Value!;
+        Assert.Equal(34, first.TotalCount);
+        Assert.Equal(25, first.Items.Count);
+        Assert.Equal(9, second.Items.Count);
+        Assert.DoesNotContain(first.Items, row => active.Any(source => source.Id == row.Id));
+        Assert.Equal(34, first.Items.Concat(second.Items).Select(row => row.Id).Distinct().Count());
+        Assert.Equal(3, Assert.Single(first.Exclusions!).Count);
+        foreach (var source in active)
+        {
+            var found = (await service.SourcesAsync(source.CasNumber, 1, 25, default)).Value!;
+            Assert.Equal(source.Id, Assert.Single(found.Items).Id);
+            Assert.Equal(250m, found.Items[0].AvailableQuantity);
+            Assert.Equal(1, found.TotalCount);
+            Assert.Equal(new StockSourceExclusion("archived", 1), Assert.Single(found.Exclusions!));
+        }
+        Assert.Empty(await db.ReferencePreparations.ToArrayAsync());
+        Assert.Empty(await db.ReferenceMaterialMovements.ToArrayAsync());
+    }
+
+    [StockPostgresFact]
+    public async Task FullAvailableVolumeInventoryIsExplainedSeparatelyFromArchivedBottleForEachReportedCas()
+    {
+        await using var fixture = await Fixture.CreateAsync(250);
+        await using var db = fixture.Context();
+        var method = await db.ReferenceMethods.FirstAsync();
+        var unit = await db.ReferenceUnits.SingleAsync(u => u.Symbol == "mL");
+        var location = await db.ReferenceLocations.FirstAsync();
+        foreach (var cas in new[] { "62-53-2", "95-53-4", "1146-65-2" })
+        {
+            foreach (var archived in new[] { false, true })
+            {
+                var material = new ReferenceMaterial(Guid.NewGuid(), "Patrón de prueba " + cas, null, null, method, 99m,
+                    (archived ? "OLD-" : "ACT-" ) + cas, "Prueba", new(2026, 1, 1), new(2099, 1, 1), 1,
+                    unit, 1, "Ambiente", location, 42, DateTimeOffset.UtcNow);
+                if (archived) material.Archive("Archivado de prueba", 42, DateTimeOffset.UtcNow);
+                db.ReferenceMaterials.Add(material);
+                db.Entry(material).Property(m => m.CasNumber).CurrentValue = cas;
+            }
+        }
+        await db.SaveChangesAsync();
+        foreach (var cas in new[] { "62-53-2", "95-53-4", "1146-65-2" })
+        {
+            var page = (await Service(db).SourcesAsync(cas, 1, 25, default)).Value!;
+            Assert.Empty(page.Items);
+            Assert.Equal(0, page.TotalCount);
+            Assert.Equal(2, page.Exclusions!.Sum(item => item.Count));
+            Assert.Contains(new StockSourceExclusion("volume_inventory", 1), page.Exclusions!);
+            Assert.Contains(new StockSourceExclusion("archived", 1), page.Exclusions!);
+        }
+        Assert.All(await db.ReferenceMaterials.Where(m => m.CasNumber != "64-17-5").ToArrayAsync(), source => Assert.Equal(1m, source.AvailableQuantity));
+        Assert.Empty(await db.ReferenceMaterialMovements.ToArrayAsync());
+    }
+
+    [StockPostgresFact]
     public async Task HistoricalDetailKeepsOriginalPurityLotAndFormulaAfterSourceIsEdited()
     {
         await using var fixture = await Fixture.CreateAsync(100);

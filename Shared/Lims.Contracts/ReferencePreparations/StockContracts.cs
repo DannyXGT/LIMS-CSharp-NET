@@ -17,7 +17,9 @@ public sealed record StockSource(
     public override string ToString() => SearchDisplay;
 }
 
-public sealed record StockSourcePage(IReadOnlyList<StockSource> Items, int Page, int PageSize, int TotalCount);
+public sealed record StockSourceExclusion(string Reason, int Count);
+public sealed record StockSourcePage(IReadOnlyList<StockSource> Items, int Page, int PageSize, int TotalCount,
+    IReadOnlyList<StockSourceExclusion>? Exclusions = null);
 public sealed record StockOptions(IReadOnlyList<string> ConcentrationUnits, IReadOnlyList<string> FinalVolumeUnits);
 public sealed record StockCalculationRequest(Guid SourceMaterialId, Guid SourceVersion,
     decimal TargetConcentration, string ConcentrationUnit, decimal FinalVolume, string FinalVolumeUnit,

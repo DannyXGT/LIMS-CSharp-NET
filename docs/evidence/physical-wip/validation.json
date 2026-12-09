@@ -1,0 +1,816 @@
+{
+  "implementation": "Existing WinUI client; window-level automatic reader, one transient bubble per JOB and station/window, secondary commands under Actions, separate grade matrix and metadata. Explicit cut parts A Fabric, B Fabric and A Print retain independent worksheets and results.",
+  "tests": [
+    {
+      "file": "C:\\Users\\danny.jimenez\\Desktop\\Proyectos\\LIMS-CSharp-NET\\artifacts\\physical-wip\\tests\\physical-api.trx",
+      "counters": {
+        "total": "30",
+        "executed": "30",
+        "passed": "30",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "file": "C:\\Users\\danny.jimenez\\Desktop\\Proyectos\\LIMS-CSharp-NET\\artifacts\\physical-wip\\tests\\physical-wip-postgres.trx",
+      "counters": {
+        "total": "14",
+        "executed": "14",
+        "passed": "14",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    },
+    {
+      "file": "C:\\Users\\danny.jimenez\\Desktop\\Proyectos\\LIMS-CSharp-NET\\artifacts\\physical-wip\\tests\\desktop-physical-internal.trx",
+      "counters": {
+        "total": "27",
+        "executed": "27",
+        "passed": "27",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      }
+    }
+  ],
+  "nativeChecks": [
+    {
+      "Passed": true,
+      "Scenario": "general",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 33,
+      "TableHeight": 508,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "actions-menu",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "cut-menu",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "menu-scan-pause",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 751,
+        "Verify": 249
+      },
+      "ScannerEnabled": true,
+      "ManualScannerField": false,
+      "ScanCalls": 1,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 1,
+        "ActorName": "Técnico de Corte · sintético",
+        "At": "2026-12-09T17:30:56.7167385+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "filters-menu",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "reader-menu",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "cut-scan",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 752,
+        "Verify": 249
+      },
+      "ScannerEnabled": true,
+      "ManualScannerField": false,
+      "ScanCalls": 3,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 1,
+        "ActorName": "Técnico de Corte · sintético",
+        "At": "2026-12-09T17:31:03.2330526+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "prepare-scan",
+      "Tab": "Prepare",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 250
+      },
+      "ScannerEnabled": true,
+      "ManualScannerField": false,
+      "ScanCalls": 1,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 2,
+        "ActorName": "Operador anterior · sintético",
+        "At": "2026-12-09T15:31:05.0919273+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "verify-open",
+      "Tab": "Verify",
+      "Rows": 249,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 1,
+      "PageQueries": 3,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 2,
+        "ActorName": "Operador anterior · sintético",
+        "At": "2026-12-09T15:31:06.9747524+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "parts-editor",
+      "Tab": "Verify",
+      "Rows": 249,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 1,
+      "PageQueries": 3,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 2,
+        "ActorName": "Operador anterior · sintético",
+        "At": "2026-12-09T15:31:11.8071906+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "identify-parts",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "toast-expiry",
+      "Tab": "Cut",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 752,
+        "Verify": 249
+      },
+      "ScannerEnabled": true,
+      "ManualScannerField": false,
+      "ScanCalls": 2,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 1,
+        "ActorName": "Técnico de Corte · sintético",
+        "At": "2026-12-09T17:31:18.6001396+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "laundry",
+      "Tab": "Laundry",
+      "Rows": 166,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": true,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 2,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": {
+        "ActorId": 2,
+        "ActorName": "Operador anterior · sintético",
+        "At": "2026-12-09T15:31:27.1066459+00:00",
+        "Shift": "Diurno"
+      },
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "table-only",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 20,
+      "TableHeight": 315.20001220703125,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "read-only",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "empty",
+      "Tab": "General",
+      "Rows": 0,
+      "Counts": {
+        "General": 0,
+        "Cut": 0,
+        "Laundry": 0,
+        "Prepare": 0,
+        "Verify": 0
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 0,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "error",
+      "Tab": "General",
+      "Rows": 0,
+      "Counts": null,
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 0,
+      "TableHeight": 208,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "missing-schema",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 0,
+        "Laundry": 0,
+        "Prepare": 0,
+        "Verify": 0
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 13,
+      "TableHeight": 208,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    },
+    {
+      "Passed": true,
+      "Scenario": "print-empty",
+      "Tab": "General",
+      "Rows": 500,
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 750,
+        "Verify": 249
+      },
+      "ScannerEnabled": false,
+      "ManualScannerField": false,
+      "ScanCalls": 0,
+      "PageQueries": 1,
+      "NoTableReloadAfterScan": true,
+      "StageStamp": null,
+      "RealizedRows": 16,
+      "TableHeight": 257.6000061035156,
+      "NoHorizontalOverflow": true,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."
+    }
+  ],
+  "realKeyboard": [
+    {
+      "Passed": true,
+      "ManualScannerField": false,
+      "ScanCalls": 3,
+      "PageQueries": 2,
+      "Search": "",
+      "Receipt": "Ya estaba realizado.\nTécnico de Corte · sintético · 09/12 10:59:32",
+      "Rows": [
+        {
+          "ExecutionId": "feea88d0-83dd-417b-8cc1-72d224a4a968",
+          "EpisodeId": "556d1a1c-b2c8-429a-a113-1e14e8b151dd",
+          "Job": "SYNTHETIC00001",
+          "Test": "CROCKING",
+          "Buyer": "Buyer sintético",
+          "Vendor": "Vendor sintético",
+          "Service": "Regular",
+          "InDate": "2026-12-09",
+          "DueDate": "2026-12-10",
+          "AdministrativeState": null,
+          "Active": true,
+          "OnHold": false,
+          "Schedule": "10:30",
+          "Priority": "Regular",
+          "RunId": "60e76de8-e3f2-456e-9466-ba75dfd8a4d0",
+          "RunNumber": 1,
+          "Version": 1,
+          "States": {
+            "Cut": "Done",
+            "Laundry": "NA",
+            "Prepare": "Pending",
+            "Verify": "Pending"
+          },
+          "Customer": "Cliente sintético 2",
+          "Route": [
+            "Cut",
+            "Prepare",
+            "Verify"
+          ],
+          "Stamps": {
+            "Cut": {
+              "ActorId": 1,
+              "ActorName": "Técnico de Corte · sintético",
+              "At": "2026-12-09T16:59:32.8273813+00:00",
+              "Shift": "Diurno"
+            }
+          }
+        },
+        {
+          "ExecutionId": "85764c67-9f6f-4754-b307-b81699607e50",
+          "EpisodeId": "add2a007-4e9e-4089-ad21-20d64e97a4b3",
+          "Job": "SYNTHETIC00002",
+          "Test": "CROCKING",
+          "Buyer": "Buyer sintético",
+          "Vendor": "Vendor sintético",
+          "Service": "Regular",
+          "InDate": "2026-12-09",
+          "DueDate": "2026-12-10",
+          "AdministrativeState": null,
+          "Active": true,
+          "OnHold": false,
+          "Schedule": "10:30",
+          "Priority": "Regular",
+          "RunId": "9562ccb7-0462-4b89-907e-34a5257501cb",
+          "RunNumber": 1,
+          "Version": 1,
+          "States": {
+            "Cut": "Done",
+            "Laundry": "NA",
+            "Prepare": "Pending",
+            "Verify": "Pending"
+          },
+          "Customer": "Cliente sintético 3",
+          "Route": [
+            "Cut",
+            "Prepare",
+            "Verify"
+          ],
+          "Stamps": {
+            "Cut": {
+              "ActorId": 1,
+              "ActorName": "Técnico de Corte · sintético",
+              "At": "2026-12-09T16:59:33.0155537+00:00",
+              "Shift": "Diurno"
+            }
+          }
+        }
+      ],
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 752,
+        "Verify": 249
+      },
+      "Boundary": "Real keyboard events in WinUI; synthetic HTTP and identity."
+    },
+    {
+      "Passed": true,
+      "ManualScannerField": false,
+      "ScanCalls": 4,
+      "PageQueries": 2,
+      "Search": "LACOSTE",
+      "Receipt": "Ya estaba realizado.\nOperador anterior · sintético · 09/12 08:59:31",
+      "Rows": [
+        {
+          "ExecutionId": "feea88d0-83dd-417b-8cc1-72d224a4a968",
+          "EpisodeId": "556d1a1c-b2c8-429a-a113-1e14e8b151dd",
+          "Job": "SYNTHETIC00001",
+          "Test": "CROCKING",
+          "Buyer": "Buyer sintético",
+          "Vendor": "Vendor sintético",
+          "Service": "Regular",
+          "InDate": "2026-12-09",
+          "DueDate": "2026-12-10",
+          "AdministrativeState": null,
+          "Active": true,
+          "OnHold": false,
+          "Schedule": "10:30",
+          "Priority": "Regular",
+          "RunId": "60e76de8-e3f2-456e-9466-ba75dfd8a4d0",
+          "RunNumber": 1,
+          "Version": 1,
+          "States": {
+            "Cut": "Done",
+            "Laundry": "NA",
+            "Prepare": "Pending",
+            "Verify": "Pending"
+          },
+          "Customer": "Cliente sintético 2",
+          "Route": [
+            "Cut",
+            "Prepare",
+            "Verify"
+          ],
+          "Stamps": {
+            "Cut": {
+              "ActorId": 1,
+              "ActorName": "Técnico de Corte · sintético",
+              "At": "2026-12-09T16:59:32.8273813+00:00",
+              "Shift": "Diurno"
+            }
+          }
+        },
+        {
+          "ExecutionId": "85764c67-9f6f-4754-b307-b81699607e50",
+          "EpisodeId": "add2a007-4e9e-4089-ad21-20d64e97a4b3",
+          "Job": "SYNTHETIC00002",
+          "Test": "CROCKING",
+          "Buyer": "Buyer sintético",
+          "Vendor": "Vendor sintético",
+          "Service": "Regular",
+          "InDate": "2026-12-09",
+          "DueDate": "2026-12-10",
+          "AdministrativeState": null,
+          "Active": true,
+          "OnHold": false,
+          "Schedule": "10:30",
+          "Priority": "Regular",
+          "RunId": "9562ccb7-0462-4b89-907e-34a5257501cb",
+          "RunNumber": 1,
+          "Version": 1,
+          "States": {
+            "Cut": "Done",
+            "Laundry": "NA",
+            "Prepare": "Pending",
+            "Verify": "Pending"
+          },
+          "Customer": "Cliente sintético 3",
+          "Route": [
+            "Cut",
+            "Prepare",
+            "Verify"
+          ],
+          "Stamps": {
+            "Cut": {
+              "ActorId": 1,
+              "ActorName": "Técnico de Corte · sintético",
+              "At": "2026-12-09T16:59:33.0155537+00:00",
+              "Shift": "Diurno"
+            }
+          }
+        }
+      ],
+      "Counts": {
+        "General": 2500,
+        "Cut": 2500,
+        "Laundry": 166,
+        "Prepare": 752,
+        "Verify": 249
+      },
+      "Boundary": "Real keyboard events in WinUI; synthetic HTTP and identity."
+    }
+  ],
+  "images": [
+    {
+      "file": "physical-general.png",
+      "sha256": "ea0388a709f78ed2d24859dc82678008c1b198cb288dfc984f95e9393261ed59"
+    },
+    {
+      "file": "physical-general-1366.png",
+      "sha256": "80ec2b1abf1e5059bb170e78ced579ab559bdc6d8e619a798c74474d42486cf3"
+    },
+    {
+      "file": "physical-cut-scan.png",
+      "sha256": "454e93f233812a7667004aecbeffb6ee1a86dcdf2297260f2483a1390f85fb0e"
+    },
+    {
+      "file": "physical-keyboard-continuous.png",
+      "sha256": "514dc182141004e61561f610550e2715b4a4af35276d7f6b389798c8e1a8f43e"
+    },
+    {
+      "file": "physical-verify-editor.png",
+      "sha256": "47f7ad1499d64d8cb6b1764fdec4dfeb41ba7ce42fae8d44cdef347dd00a3ce9"
+    },
+    {
+      "file": "physical-identification.png",
+      "sha256": "0a580cdb6dc70719f7f3dde07dd42af82edbbf1d99aeec4464f749350ee4eb01"
+    },
+    {
+      "file": "physical-toast-bubbles.png",
+      "sha256": "edae7f05df66302095fe27a52bdd2aa4adb0570d4eea29374fa831479857bf2e"
+    },
+    {
+      "file": "physical-actions-menu-popup.png",
+      "sha256": "569c2e723a73a0b2dda61500aed598661868c61eb829f4a3538e10ff2f0b07d7"
+    },
+    {
+      "file": "physical-cut-menu-popup.png",
+      "sha256": "b9affcc4cad85152269073ea47fcd60da86631dc54c0583782066b8078fe625b"
+    }
+  ],
+  "apiDelivery": {
+    "archive": "C:\\Users\\danny.jimenez\\Desktop\\Proyectos\\LIMS-CSharp-NET\\artifacts\\publish\\Lims.Api-Physical-Wip-20261209-165629.zip",
+    "bytes": 6003600,
+    "files": 69,
+    "sha256": "3CDE2E64D4E5BDFC1E306D17F3A34E43ED0E18F6C560DDDA72E61897FC7C7B13",
+    "productionModified": false,
+    "migrationExecuted": false
+  },
+  "build": "Client x64 and real WinUI harness compiled with zero warnings and errors.",
+  "baselineFailure": "Previous full desktop suite had a pre-existing ReferenceMaterialErrorsTests failure outside Physical; the current 27 targeted tests passed.",
+  "schema": "Additive 20261209_02 specimen migration prepared and included in the API package. Applied only in disposable test databases, never in production. Older schemas retain legacy tracking and forms; new specimen writes require the additive migration.",
+  "boundary": "Real WinUI and keyboard events at 125 percent scaling, synthetic HTTP and users. Persistence verified in 14 disposable local PostgreSQL tests, authorization in 30 API tests. No production writes, API deployment or real hardware/printer validation.",
+  "visualRevision": {
+    "name": "Compact native physical workspace",
+    "changes": [
+      "Compact station tabs with global counts",
+      "Native LIMS popup styling and semantic icon catalog",
+      "Visible primary task per station",
+      "Reader pauses while menus are open and resumes afterward",
+      "Width-aware columns and overdue priority emphasis"
+    ],
+    "checks": 19,
+    "noHorizontalOverflow": true,
+    "keyboardAttempt": {
+      "KeyboardVerified": false,
+      "Boundary": "Own isolated fixture only; foreground safeguards retained."
+    },
+    "existingApiAndDatabaseEvidenceRetained": true
+  }
+}

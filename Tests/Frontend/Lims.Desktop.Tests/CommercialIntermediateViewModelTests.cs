@@ -2,6 +2,7 @@ using Lims.Contracts.ReferenceMaterials;
 using Lims.Contracts.ReferencePreparations;
 using Lims.Desktop.Http;
 using Lims.Desktop.ViewModels;
+using Lims.Contracts.Errors;
 
 namespace Lims.Desktop.Tests;
 
@@ -86,6 +87,22 @@ public sealed class CommercialIntermediateViewModelTests
         vm.ExpirationDate = null; Assert.False(vm.CanSave);
         vm.ExpirationDate = vm.ReceivedDate; Assert.True(vm.CanSave); Assert.Single(vm.Rows);
     }
+    [Fact]
+    public async Task ServerFailureExplainsCauseAndRetryKeepsCommercialRequest()
+    {
+        const string explanation = "No se pudo guardar la Intermedia comercial. La cuenta del servicio no tiene permiso para escribir en la base de datos.";
+        var api = new Api { SaveError = new(ErrorCodes.DatabaseAccessDenied, explanation, "commercial-save-123") };
+        var vm = await Ready(api, true);
+        vm.Paste("A\t\t50\tµg/mL");
+        Assert.Null(await vm.SaveAsync());
+        Assert.StartsWith(explanation, vm.Message, StringComparison.Ordinal);
+        Assert.Contains("Referencia de soporte: commercial-save-123", vm.Message, StringComparison.Ordinal);
+        Assert.False(vm.InputsEnabled);
+        api.SaveError = null;
+        Assert.NotNull(await vm.SaveAsync());
+        Assert.Same(api.Requests[0], api.Requests[1]);
+    }
+
     private static async Task<CommercialIntermediateViewModel> Ready(Api api, bool filled = false)
     {
         var vm = new CommercialIntermediateViewModel(api, "Ana", () => true); await vm.LoadAsync(); if (filled) Fill(vm); return vm;
@@ -104,12 +121,14 @@ public sealed class CommercialIntermediateViewModelTests
             Commercial: new("", "", null, null, null, null, null, null, [new(Guid.NewGuid(), "A", null, 50, "µg/mL")]));
         public List<RegisterCommercialPreparationRequest> Requests { get; } = [];
         public bool LoseFirst { get; init; }
+        public ApiError? SaveError { get; set; }
         public TaskCompletionSource? Gate { get; init; }
         public string? Kind { get; private set; }
         public Task<ApiCallResult<CommercialPreparationOptions>> OptionsAsync(string kind, string? search, CancellationToken ct) => Task.FromResult(Ok(new CommercialPreparationOptions([new(1, "Ensayo")], [new(1, "Mililitros", "mL")], [new(1, "Lab")], [Material], [new(4, "Metanol", "MeOH", true, 1)], true)));
         public async Task<ApiCallResult<CommercialPreparationDetail>> RegisterAsync(string kind, RegisterCommercialPreparationRequest request, CancellationToken ct)
         {
             Kind = kind; Requests.Add(request);
+            if (SaveError is not null) return new(false, null, SaveError, 503);
             if (Gate is not null) await Gate.Task;
             if (LoseFirst && Requests.Count == 1) throw new HttpRequestException();
             return Ok(new CommercialPreparationDetail(kind, "INT-TEST", Material, "Ana", DateTimeOffset.UtcNow));

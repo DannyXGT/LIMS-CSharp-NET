@@ -1,0 +1,70 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="5a5a61c1-1c5e-48dd-89d5-e1695a9bdf07" name="danny.jimenez@MGTMGTML0062 2026-12-08 16:41:37" runUser="WINADROOT\danny.jimenez" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-08T16:41:37.5746781-06:00" queuing="2026-12-08T16:41:37.5746787-06:00" start="2026-12-08T16:41:34.0974413-06:00" finish="2026-12-08T16:41:37.5885462-06:00" />
+  <TestSettings name="default" id="9eee199b-9b5b-4925-b5c9-455778f3a147">
+    <Deployment runDeploymentRoot="danny.jimenez_MGTMGTML0062_2026-12-08_16_41_37" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="38dfede9-23f0-415b-be84-cfc7044ee840" testId="e0a56bcf-1247-f641-b013-5335d37bb05b" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f116-r07-m1&quot;, method: &quot;ISO 105:X12:2016&quot;)" computerName="MGTMGTML0062" duration="00:00:00.0788184" startTime="2026-12-08T16:41:37.1570605-06:00" endTime="2026-12-08T16:41:37.2365532-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="38dfede9-23f0-415b-be84-cfc7044ee840" />
+    <UnitTestResult executionId="e07d6741-3dd0-42d1-9049-5e1f5efd9019" testId="4b686d2f-dea4-6482-44ad-5f7d8fe667b6" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f116-r07-m2&quot;, method: &quot;GB/T 3920-2024&quot;)" computerName="MGTMGTML0062" duration="00:00:00.2670617" startTime="2026-12-08T16:41:36.8397021-06:00" endTime="2026-12-08T16:41:37.0807731-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e07d6741-3dd0-42d1-9049-5e1f5efd9019" />
+    <UnitTestResult executionId="4b8e1a3e-63e3-4dc7-abe9-c65ad4c898f9" testId="94da3a9f-d5c5-cfb6-4b7a-41e42d070b8b" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OversizedMappedTextFailsInsteadOfClippingAnOfficialResult" computerName="MGTMGTML0062" duration="00:00:00.3968284" startTime="2026-12-08T16:41:36.4394988-06:00" endTime="2026-12-08T16:41:36.8088193-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4b8e1a3e-63e3-4dc7-abe9-c65ad4c898f9" />
+    <UnitTestResult executionId="2657e239-dd99-4744-99ae-8365b41b9017" testId="3143f9f3-d576-484c-ca70-27c3759646e1" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.BlankPrintPreservesEmptyRatingsAndRejectsChangedSourceOrWorkbook" computerName="MGTMGTML0062" duration="00:00:00.1148615" startTime="2026-12-08T16:41:37.3112490-06:00" endTime="2026-12-08T16:41:37.4266289-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2657e239-dd99-4744-99ae-8365b41b9017" />
+    <UnitTestResult executionId="b364a64c-f524-45bd-8d2a-ebd81bb3afdf" testId="9001e5b0-fc1b-eb56-85c5-726ea2ce39a2" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.ExplicitApplicabilityDoesNotTurnBlanksOrAllNAIntoResults" computerName="MGTMGTML0062" duration="00:00:00.0069166" startTime="2026-12-08T16:41:37.4270920-06:00" endTime="2026-12-08T16:41:37.4342685-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b364a64c-f524-45bd-8d2a-ebd81bb3afdf" />
+    <UnitTestResult executionId="7e4e294a-fa2f-4df8-a155-2788963ae69e" testId="0f50bb4d-48eb-f056-244c-870faa2f415f" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f100-r08-m2&quot;, method: &quot;AATCC 116-2013&quot;)" computerName="MGTMGTML0062" duration="00:00:00.0753159" startTime="2026-12-08T16:41:37.0824707-06:00" endTime="2026-12-08T16:41:37.1567842-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7e4e294a-fa2f-4df8-a155-2788963ae69e" />
+    <UnitTestResult executionId="2a228318-e59f-437d-b245-d01338ff012b" testId="a2c0301f-a568-4c81-556b-8450239cd279" testName="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f100-r08-m1&quot;, method: &quot;AATCC TM08-2016e(2022)e&quot;)" computerName="MGTMGTML0062" duration="00:00:00.0735216" startTime="2026-12-08T16:41:37.2369810-06:00" endTime="2026-12-08T16:41:37.3108359-06:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a228318-e59f-437d-b245-d01338ff012b" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OversizedMappedTextFailsInsteadOfClippingAnOfficialResult" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="94da3a9f-d5c5-cfb6-4b7a-41e42d070b8b">
+      <Execution id="4b8e1a3e-63e3-4dc7-abe9-c65ad4c898f9" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="OversizedMappedTextFailsInsteadOfClippingAnOfficialResult" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f116-r07-m1&quot;, method: &quot;ISO 105:X12:2016&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="e0a56bcf-1247-f641-b013-5335d37bb05b">
+      <Execution id="38dfede9-23f0-415b-be84-cfc7044ee840" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f116-r07-m2&quot;, method: &quot;GB/T 3920-2024&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="4b686d2f-dea4-6482-44ad-5f7d8fe667b6">
+      <Execution id="e07d6741-3dd0-42d1-9049-5e1f5efd9019" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f100-r08-m2&quot;, method: &quot;AATCC 116-2013&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="0f50bb4d-48eb-f056-244c-870faa2f415f">
+      <Execution id="7e4e294a-fa2f-4df8-a155-2788963ae69e" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice(id: &quot;its-f100-r08-m1&quot;, method: &quot;AATCC TM08-2016e(2022)e&quot;)" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="a2c0301f-a568-4c81-556b-8450239cd279">
+      <Execution id="2a228318-e59f-437d-b245-d01338ff012b" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="OriginalPdfAndDerivedWorkbookRenderSelectedMethodWithoutOffice" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.BlankPrintPreservesEmptyRatingsAndRejectsChangedSourceOrWorkbook" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="3143f9f3-d576-484c-ca70-27c3759646e1">
+      <Execution id="2657e239-dd99-4744-99ae-8365b41b9017" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="BlankPrintPreservesEmptyRatingsAndRejectsChangedSourceOrWorkbook" />
+    </UnitTest>
+    <UnitTest name="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests.ExplicitApplicabilityDoesNotTurnBlanksOrAllNAIntoResults" storage="c:\users\danny.jimenez\desktop\proyectos\lims-csharp-net\tests\backend\lims.infrastructure.tests\bin\debug\net10.0\lims.infrastructure.tests.dll" id="9001e5b0-fc1b-eb56-85c5-726ea2ce39a2">
+      <Execution id="b364a64c-f524-45bd-8d2a-ebd81bb3afdf" />
+      <TestMethod codeBase="C:\Users\danny.jimenez\Desktop\Proyectos\LIMS-CSharp-NET\Tests\Backend\Lims.Infrastructure.Tests\bin\Debug\net10.0\Lims.Infrastructure.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="Lims.Infrastructure.Tests.PhysicalOriginalTemplateTests" name="ExplicitApplicabilityDoesNotTurnBlanksOrAllNAIntoResults" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="e0a56bcf-1247-f641-b013-5335d37bb05b" executionId="38dfede9-23f0-415b-be84-cfc7044ee840" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4b686d2f-dea4-6482-44ad-5f7d8fe667b6" executionId="e07d6741-3dd0-42d1-9049-5e1f5efd9019" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="94da3a9f-d5c5-cfb6-4b7a-41e42d070b8b" executionId="4b8e1a3e-63e3-4dc7-abe9-c65ad4c898f9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3143f9f3-d576-484c-ca70-27c3759646e1" executionId="2657e239-dd99-4744-99ae-8365b41b9017" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9001e5b0-fc1b-eb56-85c5-726ea2ce39a2" executionId="b364a64c-f524-45bd-8d2a-ebd81bb3afdf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0f50bb4d-48eb-f056-244c-870faa2f415f" executionId="7e4e294a-fa2f-4df8-a155-2788963ae69e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a2c0301f-a568-4c81-556b-8450239cd279" executionId="2a228318-e59f-437d-b245-d01338ff012b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Resultados sin formato de lista" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Todos los resultados cargados" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="7" executed="7" passed="7" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:01.02]   Discovering: Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:01.11]   Discovered:  Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:01.15]   Starting:    Lims.Infrastructure.Tests&#xD;
+[xUnit.net 00:00:02.23]   Finished:    Lims.Infrastructure.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

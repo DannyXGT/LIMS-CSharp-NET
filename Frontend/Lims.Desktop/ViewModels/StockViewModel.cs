@@ -130,6 +130,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     [ObservableProperty] public partial int TotalCount { get; set; }
     [ObservableProperty] public partial int SourcePage { get; set; } = 1;
     [ObservableProperty] public partial int SourceCount { get; set; }
+    [ObservableProperty] public partial string SourceSearchSummary { get; set; } = string.Empty;
     public string PreparedBy => session.Profile?.Name ?? "Usuario no informado";
     public bool CanView => HasPermission(PermissionCatalog.StockView);
     public void RefreshPermissions()
@@ -167,6 +168,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
         ExpirationDate = null;
         StorageTemperature = string.Empty;
         Created = null;
+        SourceSearchSummary = string.Empty;
         _requestId = Guid.NewGuid();
         _pendingRequest = null;
     }
@@ -198,7 +200,10 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
             else foreach (var item in response.Value.Items) if (!Sources.Any(existing => existing.Id == item.Id)) Sources.Add(item);
             SourcePage = response.Value.Page;
             SourceCount = response.Value.TotalCount;
-            Message = Sources.Count == 0 ? "No se encontraron estándares disponibles para Stock por pesada." : string.Empty;
+            SourceSearchSummary = StockSourceSearchPresentation.Summary(response.Value, Sources.Count);
+            Message = Sources.Count == 0 ? response.Value.Exclusions is { Count: > 0 }
+                ? "Los registros encontrados no pueden usarse por pesada; revise el motivo indicado bajo el selector."
+                : "No se encontraron estándares utilizables por pesada para esta búsqueda." : string.Empty;
         }
         catch (HttpRequestException) { if (revision == _sourceRevision) Message = "No se pudo conectar con el servidor."; }
         catch (OperationCanceledException) { }

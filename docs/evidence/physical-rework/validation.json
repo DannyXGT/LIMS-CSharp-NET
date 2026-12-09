@@ -1,0 +1,175 @@
+{
+  "generatedUtc": "2026-12-09T14:46:22.806029+00:00",
+  "visual": [
+    {
+      "Passed": true,
+      "Scenario": "programming",
+      "ScannerEnabled": true,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "missing-schema",
+      "ScannerEnabled": false,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "empty",
+      "ScannerEnabled": true,
+      "EmptyVisible": true,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "error",
+      "ScannerEnabled": false,
+      "EmptyVisible": true,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "scanner",
+      "ScannerEnabled": true,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "editor-aatcc",
+      "ScannerEnabled": true,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "editor-iso",
+      "ScannerEnabled": true,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    },
+    {
+      "Passed": true,
+      "Scenario": "print",
+      "ScannerEnabled": true,
+      "EmptyVisible": false,
+      "KeyboardAcceleratorPlacementMode": 1,
+      "RasterizationScale": 1.25,
+      "Boundary": "Real WinUI control, synthetic HTTP, no production writes"
+    }
+  ],
+  "tests": [
+    {
+      "file": "physical-postgres.trx",
+      "counters": {
+        "total": "9",
+        "executed": "9",
+        "passed": "9",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "failures": []
+    },
+    {
+      "file": "desktop.trx",
+      "counters": {
+        "total": "288",
+        "executed": "288",
+        "passed": "287",
+        "failed": "1",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "failures": [
+        "Lims.Desktop.Tests.ReferenceMaterialErrorsTests.TechnicalServerMessagesNeverReachPresentation(code: \"server.unexpected_error\")"
+      ]
+    },
+    {
+      "file": "physical-api.trx",
+      "counters": {
+        "total": "28",
+        "executed": "28",
+        "passed": "28",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "failures": []
+    },
+    {
+      "file": "physical-originals.trx",
+      "counters": {
+        "total": "7",
+        "executed": "7",
+        "passed": "7",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "failures": []
+    }
+  ],
+  "nativeScannerButtonOpenedWindow": true,
+  "productionModified": false,
+  "productionMigrationExecuted": false,
+  "productionAcceptance": false,
+  "boundary": "Native WinUI inside the existing Shell with synthetic HTTP. PostgreSQL tests use local disposable databases. Real printing, SMB write/read, deployed API and authenticated production remain unverified.",
+  "knownFailure": "ReferenceMaterialErrorsTests.TechnicalServerMessagesNeverReachPresentation(server.unexpected_error): existing ReferenceMaterialErrors.cs returns the technical message; no change to that file in this rework."
+}

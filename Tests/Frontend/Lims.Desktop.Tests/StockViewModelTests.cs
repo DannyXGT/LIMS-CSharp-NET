@@ -281,6 +281,25 @@ public sealed class StockViewModelTests
     }
 
     [Fact]
+    public async Task NumericSaveFailureShowsCauseWithoutLosingSourceOrRetryIdentity()
+    {
+        const string explanation = "No se pudo guardar el Stock preparado. El servidor no pudo leer un valor numérico con la precisión requerida. Solicite revisar la configuración de decimales.";
+        var api = new FakeStockApi { CreateError = new(ErrorCodes.NumericValueOutOfRange, explanation, "stock-decimal-123") };
+        var vm = Model(api);
+        await ReadyAsync(vm);
+        var source = vm.SelectedSource;
+        Assert.False(await vm.SaveAsync(CancellationToken.None));
+        Assert.StartsWith(explanation, vm.Message, StringComparison.Ordinal);
+        Assert.Contains("Referencia de soporte: stock-decimal-123", vm.Message, StringComparison.Ordinal);
+        Assert.Same(source, vm.SelectedSource);
+        Assert.Null(vm.Created);
+        Assert.True(vm.CanSave);
+        api.CreateError = null;
+        Assert.True(await vm.SaveAsync(CancellationToken.None));
+        Assert.Equal(api.Requests[0], api.Requests[1]);
+    }
+
+    [Fact]
     public async Task NewDraftResetsIdentityAndValidationAcceptsLocalizedDecimals()
     {
         var api = new FakeStockApi();
@@ -433,6 +452,37 @@ public sealed class StockViewModelTests
         vm.BeginNew(); Assert.Empty(vm.SolventRows); Assert.Equal(string.Empty, vm.Compound); Assert.False(vm.CanSave);
     }
 
+    [Fact]
+    public async Task CasQueryExplainsExcludedVolumeAndArchivedRowsInsteadOfClaimingNoMatchingStandard()
+    {
+        var api = new FakeStockApi { SourceHandler = (_, _) => Task.FromResult(Ok(new StockSourcePage([], 1, 25, 0,
+            [new("volume_inventory", 1), new("archived", 1)]))) };
+        var vm = Model(api);
+        await vm.SearchSourcesAsync("95-53-4", 1, default);
+        Assert.Empty(vm.Sources);
+        Assert.Contains("mL/L", vm.SourceSearchSummary, StringComparison.Ordinal);
+        Assert.Contains("archivados", vm.SourceSearchSummary, StringComparison.Ordinal);
+        Assert.Contains("motivo", vm.Message, StringComparison.Ordinal);
+        Assert.False(vm.CanSave);
+    }
+
+    [Fact]
+    public async Task DelayedPreviousCasQueryCannotReplaceTheLatestSearchOrItsCounts()
+    {
+        var delayed = new TaskCompletionSource<ApiCallResult<StockSourcePage>>();
+        var latest = Source with { Id = Guid.NewGuid(), CasNumber = "1146-65-2" };
+        var api = new FakeStockApi { SourceHandler = (search, _) => search == "95-53-4" ? delayed.Task :
+            Task.FromResult(Ok(new StockSourcePage([latest], 1, 25, 1, []))) };
+        var vm = Model(api);
+        var first = vm.SearchSourcesAsync("95-53-4", 1, default);
+        await vm.SearchSourcesAsync("1146-65-2", 1, default);
+        delayed.SetResult(Ok(new StockSourcePage([], 1, 25, 0, [new("archived", 5)])));
+        await first;
+        Assert.Equal(latest.Id, Assert.Single(vm.Sources).Id);
+        Assert.Equal(1, vm.SourceCount);
+        Assert.DoesNotContain("archivados", vm.SourceSearchSummary, StringComparison.Ordinal);
+    }
+
     private static StockViewModel Model(FakeStockApi api) => new(api, new Session("Administrador", []));
     private static async Task ReadyAsync(StockViewModel vm)
     {
@@ -452,6 +502,7 @@ public sealed class StockViewModelTests
     private static ApiCallResult<T> Ok<T>(T value) => new(true, value, null, 200);
     private sealed class FakeStockApi : IStockApiClient
     {
+        public Func<string?, int, Task<ApiCallResult<StockSourcePage>>>? SourceHandler { get; init; }
         public Func<PreparationListFilter?, Task<ApiCallResult<StockPage>>>? ListHandler { get; set; }
         public IReadOnlyList<StockSummary>? ListItems { get; set; }
         public List<Guid> DetailIds { get; } = [];
@@ -470,7 +521,7 @@ public sealed class StockViewModelTests
             new(Guid.NewGuid(), 10, "mg", 100, 90, "Ana López", DateTimeOffset.UtcNow), null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Guid.NewGuid());
         public Task<ApiCallResult<IReadOnlyList<SolventOption>>> SolventsAsync(string? search, CancellationToken cancellationToken) => Task.FromResult(Ok<IReadOnlyList<SolventOption>>([new(4, "Metanol", "MeOH", true, 3), new(8, "Agua", "H2O", true, 7), new(3, "Acetonitrilo", "ACN", true, 2)]));
         public Task<ApiCallResult<StockOptions>> OptionsAsync(CancellationToken cancellationToken) => Task.FromResult(Ok(new StockOptions(["mg/L"], ["mL"])));
-        public Task<ApiCallResult<StockSourcePage>> SourcesAsync(string? search, int page, CancellationToken cancellationToken) { SourceCalls++; return Task.FromResult(Ok(new StockSourcePage([Source], page, 25, 1))); }
+        public Task<ApiCallResult<StockSourcePage>> SourcesAsync(string? search, int page, CancellationToken cancellationToken) { SourceCalls++; return SourceHandler?.Invoke(search, page) ?? Task.FromResult(Ok(new StockSourcePage([Source], page, 25, 1))); }
         public Task<ApiCallResult<StockCalculation>> PreviewAsync(StockCalculationRequest request, CancellationToken cancellationToken) { LastPreview = request; return PreviewHandler?.Invoke(request) ?? Task.FromResult(Ok(Result)); }
         public Task<ApiCallResult<StockDetail>> CreateAsync(CreateStockRequest request, CancellationToken cancellationToken)
         {

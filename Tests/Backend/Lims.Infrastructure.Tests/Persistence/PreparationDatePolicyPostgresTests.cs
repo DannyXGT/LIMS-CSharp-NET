@@ -12,6 +12,81 @@ namespace Lims.Infrastructure.Tests.Persistence;
 public sealed class PreparationDatePolicyPostgresTests
 {
     [StockPostgresFact]
+    public async Task TargetedRepairAllowsScreenshotStockWithExpiredSourceAndPreservesExactDatesBalancesAndAudit()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(250, 99.59m);
+        await using var db = fixture.Context();
+        var source = await db.ReferenceMaterials.Include(m => m.Method).Include(m => m.Unit).Include(m => m.Location).SingleAsync();
+        source.Update("4-Aminophenylthioether", "139-65-1", "DRE-C10215500", source.Method, source.PurityPercent,
+            "G1069500", "DR EHRENSTORFER", new(2025, 1, 1), new(2026, 4, 1), source.PresentationQuantity,
+            source.Unit, 1, source.StorageTemperature, source.Location, 42, DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync();
+        var request = fixture.Request(1000) with
+        {
+            Name = "Stock de 4-Aminophenylthioether", Compound = "4-Aminophenylthioether",
+            Calculation = new(source.Id, source.Version, 1000, "mg/L", 25, "mL", 0.0248m, "g"),
+            PreparationDate = new(2026, 12, 8), ExpirationDate = new(2026, 4, 1),
+            Solvents = [new(3, 100m)],
+        };
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE reference_preparations DROP CONSTRAINT ck_reference_preparations_dates; ALTER TABLE reference_preparations ADD CONSTRAINT ck_reference_preparations_dates CHECK (expiration_date >= preparation_date AND (kind <> 'Stock' OR preparation_date <= source_expiration_date) AND updated_at >= created_at)");
+        var service = new StockService(new StockRepository(db), TimeProvider.System);
+        var before = await Assert.ThrowsAsync<DbUpdateException>(() => service.CreateAsync(request, 42, default));
+        var postgres = Assert.IsType<PostgresException>(before.InnerException);
+        Assert.Equal(PostgresErrorCodes.CheckViolation, postgres.SqlState);
+        Assert.Equal("ck_reference_preparations_dates", postgres.ConstraintName);
+        Assert.Empty(await db.ReferencePreparations.ToArrayAsync());
+        Assert.Empty(await db.ReferenceMaterialMovements.ToArrayAsync());
+        Assert.Equal(250m, await db.ReferenceMaterials.Select(m => m.AvailableQuantity).SingleAsync());
+
+        var sql = await File.ReadAllTextAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+            "../../../../../../artifacts/sql/repair_stock_date_constraint.sql")));
+        await db.Database.ExecuteSqlRawAsync(sql);
+        await db.Database.ExecuteSqlRawAsync(sql);
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM pg_tables WHERE schemaname=current_schema() AND tablename='__EFMigrationsHistory'").SingleAsync());
+        var saved = await service.CreateAsync(request, 42, default);
+        Assert.True(saved.IsSuccess, saved.Error?.Message);
+        Assert.Equal(request.PreparationDate, saved.Value!.Preparation.PreparationDate);
+        Assert.Equal(request.ExpirationDate, saved.Value.Preparation.ExpirationDate);
+        Assert.Equal(new DateOnly(2026, 4, 1), saved.Value.Source.ExpirationDate);
+        Assert.Equal(24.8m, saved.Value.Consumption.Quantity);
+        Assert.Equal(225.2m, await db.ReferenceMaterials.Select(m => m.AvailableQuantity).SingleAsync());
+        Assert.Equal(987.9328m, saved.Value.Calculation.ActualConcentration);
+        Assert.Equal(saved.Value.CreatedAt, saved.Value.UpdatedAt);
+        var repeated = await service.CreateAsync(request, 42, default);
+        Assert.True(repeated.IsSuccess);
+        Assert.Equal(saved.Value.Preparation.Id, repeated.Value!.Preparation.Id);
+        Assert.Single(await db.ReferencePreparations.ToArrayAsync());
+        Assert.Single(await db.ReferenceMaterialMovements.ToArrayAsync());
+        // The scoped repair must not relax the predecessor rule for other preparation kinds.
+        db.ReferencePreparations.Add(ReferencePreparation.Intermediate(Guid.NewGuid(), "OTHER-DATES-TEST", "Intermedia de prueba",
+            source.MethodId, source.Method.Name, 10, "mL", "[]", new(2026, 12, 8), new(2026, 4, 1),
+            42, null, DateTimeOffset.UtcNow, new string('A', 64), null, false));
+        var otherKind = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.Equal("ck_reference_preparations_dates", Assert.IsType<PostgresException>(otherKind.InnerException).ConstraintName);
+        db.ChangeTracker.Clear();
+        var invalidAudit = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync("UPDATE reference_preparations SET updated_at=created_at-interval '1 minute'"));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, invalidAudit.SqlState);
+    }
+
+    [StockPostgresFact]
+    public async Task TargetedStockRepairRefusesUnknownRulesAndNeverRestoresAlreadyPausedDateChecks()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using var db = fixture.Context();
+        var sql = await File.ReadAllTextAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
+            "../../../../../../artifacts/sql/repair_stock_date_constraint.sql")));
+        var original = await db.Database.SqlQueryRaw<string>("SELECT pg_get_constraintdef(oid) AS \"Value\" FROM pg_constraint WHERE conrelid='reference_preparations'::regclass AND conname='ck_reference_preparations_dates'").SingleAsync();
+        await db.Database.ExecuteSqlRawAsync(sql);
+        Assert.Equal(original, await db.Database.SqlQueryRaw<string>("SELECT pg_get_constraintdef(oid) AS \"Value\" FROM pg_constraint WHERE conrelid='reference_preparations'::regclass AND conname='ck_reference_preparations_dates'").SingleAsync());
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE reference_preparations DROP CONSTRAINT ck_reference_preparations_dates; ALTER TABLE reference_preparations ADD CONSTRAINT ck_reference_preparations_dates CHECK (updated_at >= created_at AND preparation_date > DATE '2000-01-01')");
+        await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql));
+        await db.Database.ExecuteSqlRawAsync("ROLLBACK");
+        var unchanged = await db.Database.SqlQueryRaw<string>("SELECT pg_get_constraintdef(oid) AS \"Value\" FROM pg_constraint WHERE conrelid='reference_preparations'::regclass AND conname='ck_reference_preparations_dates'").SingleAsync();
+        Assert.Contains("2000-01-01", unchanged, StringComparison.Ordinal);
+        Assert.Equal(100m, await db.ReferenceMaterials.Select(m => m.AvailableQuantity).SingleAsync());
+    }
+
+    [StockPostgresFact]
     public async Task DeploymentSqlRequiresPredecessorIsIdempotentAndRetainsAuditChecks()
     {
         await using var f = await StockPostgresTests.Fixture.CreateAsync(10000);

@@ -200,7 +200,7 @@ public sealed partial class CommercialIntermediateViewModel : ObservableObject
         {
             if (_api is null) { Message = "El servicio comercial no está disponible."; return; }
             var response = await _api.OptionsAsync("Intermedia", search, ct);
-            if (!response.IsSuccess || response.Value is not { } options) { Message = response.Error?.Message ?? "No se pudieron consultar los catálogos comerciales."; return; }
+            if (!response.IsSuccess || response.Value is not { } options) { Message = Lims.Desktop.Presentation.ReferenceMaterialErrors.PreparationMessage(response.Error); return; }
             Replace(Methods, options.Methods); Replace(Locations, options.Locations); Replace(VolumeUnits, options.Units.Where(u => u.Symbol is "mL" or "L"));
             Composition.SetCatalog(options.Solvents); SupportsSolventComposition = options.SupportsSolventComposition;
             if (Composition.Rows.Count == 0) Composition.Add();
@@ -237,7 +237,7 @@ public sealed partial class CommercialIntermediateViewModel : ObservableObject
             _pending ??= ReadRequest(); Message = "";
             var response = await _api.RegisterAsync("Intermedia", _pending, ct);
             if (response.IsSuccess && response.Value is { } saved) { Created = saved; return saved; }
-            Message = response.Error?.Message ?? "No se confirmó el guardado. Reintente esta misma solicitud.";
+            Message = Lims.Desktop.Presentation.ReferenceMaterialErrors.PreparationMessage(response.Error);
             if (response.StatusCode is >= 400 and < 500) _pending = null;
         }
         catch (HttpRequestException) { Message = "No se confirmó el guardado. Reintente esta misma solicitud."; }

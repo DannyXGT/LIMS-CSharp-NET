@@ -34,17 +34,14 @@ internal sealed class StockApiClient(IHttpClientFactory clients) : IStockApiClie
             try
             {
                 var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(false);
-                return new(value is not null, value, null, (int)response.StatusCode);
+                return new(value is not null, value, value is null ? ApiErrorResponse.InvalidResponse(response) : null, (int)response.StatusCode);
             }
             catch (System.Text.Json.JsonException)
             {
-                return new(false, default, new ApiError(ErrorCodes.UnexpectedError,
-                    "No se pudo interpretar la respuesta. Reintente esta misma solicitud.", string.Empty), (int)response.StatusCode);
+                return new(false, default, ApiErrorResponse.InvalidResponse(response), (int)response.StatusCode);
             }
         }
-        ApiError? error = null;
-        try { error = await response.Content.ReadFromJsonAsync<ApiError>(cancellationToken).ConfigureAwait(false); }
-        catch (System.Text.Json.JsonException) { }
+        var error = await ApiErrorResponse.ReadAsync(response, cancellationToken).ConfigureAwait(false);
         return new(false, default, error, (int)response.StatusCode);
     }
 }

@@ -1,0 +1,3138 @@
+﻿[
+    {
+        "Name":  "LIMS · Escaneo físico",
+        "Type":  "ControlType.Window",
+        "Enabled":  true,
+        "Focused":  true,
+        "Offscreen":  false,
+        "Bounds":  "64,64,900,740"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  true,
+        "Offscreen":  false,
+        "Bounds":  "73,102,882,693"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  true,
+        "Offscreen":  false,
+        "Bounds":  "73,102,882,693"
+    },
+    {
+        "Name":  "Escaneo físico",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "149,122,154,43"
+    },
+    {
+        "Name":  "0 operaciones confirmadas",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "752,122,183,43"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "93,178,274,70"
+    },
+    {
+        "Name":  "Generar stickers",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "166,190,128,24"
+    },
+    {
+        "Name":  "Worksheet",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "166,217,128,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "377,178,274,70"
+    },
+    {
+        "Name":  "Corte",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "447,190,135,24"
+    },
+    {
+        "Name":  "Sticker de la muestra",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "447,217,135,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "661,178,274,70"
+    },
+    {
+        "Name":  "Lavandería",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "731,190,135,24"
+    },
+    {
+        "Name":  "Sticker de la muestra",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "731,217,135,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "93,258,274,70"
+    },
+    {
+        "Name":  "Generar formatos",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "160,270,140,24"
+    },
+    {
+        "Name":  "Sticker de la muestra",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "160,297,140,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "377,258,274,70"
+    },
+    {
+        "Name":  "Preparación",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "447,270,135,24"
+    },
+    {
+        "Name":  "Sticker de la muestra",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "447,297,135,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "661,258,274,70"
+    },
+    {
+        "Name":  "Verificación",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "731,270,135,24"
+    },
+    {
+        "Name":  "Sticker de la muestra",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "731,297,135,19"
+    },
+    {
+        "Name":  "Lea la worksheet para generar únicamente las identificaciones que faltan.",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "109,356,810,20"
+    },
+    {
+        "Name":  "Lea el código de barras y termine con Enter",
+        "Type":  "ControlType.Edit",
+        "Enabled":  true,
+        "Focused":  true,
+        "Offscreen":  false,
+        "Bounds":  "109,385,810,60"
+    },
+    {
+        "Name":  "Listo para escanear",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "109,490,810,27"
+    },
+    {
+        "Name":  "El lector está listo. Cada lectura se confirma con el servidor.",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "109,522,810,20"
+    },
+    {
+        "Name":  "Últimas lecturas",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "93,570,842,22"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.List",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "93,597,842,147"
+    },
+    {
+        "Name":  "El escaneo no confirma una impresión física.",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "93,756,822,19"
+    },
+    {
+        "Name":  "LIMS UX V2 — fixtures",
+        "Type":  "ControlType.Window",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Non Client Input Sink Window",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31991,-32000,1012,44"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-32000,-31999,1348,758"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-32000,-31999,1348,758"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Image",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31980,-31983,28,28"
+    },
+    {
+        "Name":  "LIMS",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31939,-31981,40,24"
+    },
+    {
+        "Name":  "Gestión de laboratorio",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31873,-31979,153,20"
+    },
+    {
+        "Name":  "DATOS FICTICIOS",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30959,-31976,90,15"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Custom",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-32000,-31939,1348,698"
+    },
+    {
+        "Name":  "Abrir navegación",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31995,-31933,50,45"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Window",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-32000,-31939,60,698"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-32000,-31884,60,555"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Group",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31995,-31883,50,45"
+    },
+    {
+        "Name":  "Programación Física",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31995,-31883,50,45"
+    },
+    {
+        "Name":  "Menú de usuario",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31990,-31305,40,39"
+    },
+    {
+        "Name":  "UD",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31980,-31295,20,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Group",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Programación Física",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31867,-31899,221,43"
+    },
+    {
+        "Name":  "Imprimir stickers",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31010,-31897,149,40"
+    },
+    {
+        "Name":  "Imprimir stickers",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30994,-31887,117,20"
+    },
+    {
+        "Name":  "Abrir escáner · F8",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30851,-31897,153,40"
+    },
+    {
+        "Name":  "Abrir escáner · F8",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30835,-31887,121,20"
+    },
+    {
+        "Name":  "Buscar en toda la programación física",
+        "Type":  "ControlType.Edit",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31923,-31846,598,46"
+    },
+    {
+        "Name":  "Filtrar prueba física",
+        "Type":  "ControlType.Edit",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31315,-31846,187,46"
+    },
+    {
+        "Name":  "Estación pendiente",
+        "Type":  "ControlType.ComboBox",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31123,-31851,235,50"
+    },
+    {
+        "Name":  "Buscar",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30882,-31840,78,40"
+    },
+    {
+        "Name":  "Buscar",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30866,-31831,45,20"
+    },
+    {
+        "Name":  "Más filtros",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30794,-31840,43,40"
+    },
+    {
+        "Name":  "Actualizar Programación Física",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30741,-31840,43,40"
+    },
+    {
+        "Name":  "Seleccione una prueba o escanee su identificación",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31755,1090,41"
+    },
+    {
+        "Name":  "Abrir ensayo",
+        "Type":  "ControlType.Button",
+        "Enabled":  false,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30815,-31754,120,39"
+    },
+    {
+        "Name":  "Abrir ensayo",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30799,-31745,88,19"
+    },
+    {
+        "Name":  "",
+        "Type":  "ControlType.Pane",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31708,1255,382"
+    },
+    {
+        "Name":  "Ordenar por JOB",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31708,49,49"
+    },
+    {
+        "Name":  "JOB",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31694,27,19"
+    },
+    {
+        "Name":  "Ordenar por Prueba",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31757,-31708,71,49"
+    },
+    {
+        "Name":  "Prueba",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31694,49,19"
+    },
+    {
+        "Name":  "Ordenar por Corte",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31564,-31708,62,49"
+    },
+    {
+        "Name":  "Corte",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31694,39,19"
+    },
+    {
+        "Name":  "Ordenar por Lavandería",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31444,-31708,99,49"
+    },
+    {
+        "Name":  "Lavandería",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31694,76,19"
+    },
+    {
+        "Name":  "Ordenar por Preparación",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31319,-31708,106,49"
+    },
+    {
+        "Name":  "Preparación",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31694,84,19"
+    },
+    {
+        "Name":  "Ordenar por Verificación",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31182,-31708,104,49"
+    },
+    {
+        "Name":  "Verificación",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31694,80,19"
+    },
+    {
+        "Name":  "Ordenar por Due date",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31043,-31708,86,49"
+    },
+    {
+        "Name":  "Due date",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31694,64,19"
+    },
+    {
+        "Name":  "Ordenar por Horario",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30912,-31708,76,49"
+    },
+    {
+        "Name":  "Horario",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31694,53,19"
+    },
+    {
+        "Name":  "Ordenar por Prioridad",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30799,-31708,88,49"
+    },
+    {
+        "Name":  "Prioridad",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30786,-31694,66,19"
+    },
+    {
+        "Name":  "Ordenar por Cliente",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Cliente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Servicio",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Servicio",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Buyer",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Buyer",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Vendor",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Vendor",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Ingreso",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ingreso",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Estado administrativo",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Estado administrativo",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ordenar por Ejecución",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Ejecución",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Tabla de Programación Física",
+        "Type":  "ControlType.List",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31658,1255,332"
+    },
+    {
+        "Name":  "SYNTHETIC00001 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31658,1255,40"
+    },
+    {
+        "Name":  "F1 C1 · JOB · SYNTHETIC00001",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31648,160,20"
+    },
+    {
+        "Name":  "F1 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31648,172,20"
+    },
+    {
+        "Name":  "F1 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31648,97,20"
+    },
+    {
+        "Name":  "F1 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31648,104,20"
+    },
+    {
+        "Name":  "F1 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31648,117,20"
+    },
+    {
+        "Name":  "F1 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31648,116,20"
+    },
+    {
+        "Name":  "F1 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31648,110,20"
+    },
+    {
+        "Name":  "F1 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31648,92,20"
+    },
+    {
+        "Name":  "F1 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31647,50,19"
+    },
+    {
+        "Name":  "F1 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F1 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00002 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31618,1255,40"
+    },
+    {
+        "Name":  "F2 C1 · JOB · SYNTHETIC00002",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31608,160,20"
+    },
+    {
+        "Name":  "F2 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31608,172,20"
+    },
+    {
+        "Name":  "F2 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31608,97,20"
+    },
+    {
+        "Name":  "F2 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31608,104,20"
+    },
+    {
+        "Name":  "F2 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31608,117,20"
+    },
+    {
+        "Name":  "F2 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31608,116,20"
+    },
+    {
+        "Name":  "F2 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31608,110,20"
+    },
+    {
+        "Name":  "F2 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31608,92,20"
+    },
+    {
+        "Name":  "F2 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31607,50,19"
+    },
+    {
+        "Name":  "F2 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F2 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00003 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31578,1255,40"
+    },
+    {
+        "Name":  "F3 C1 · JOB · SYNTHETIC00003",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31568,160,20"
+    },
+    {
+        "Name":  "F3 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31568,172,20"
+    },
+    {
+        "Name":  "F3 C3 · Corte · ✓ Realizado",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31568,97,20"
+    },
+    {
+        "Name":  "F3 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31568,104,20"
+    },
+    {
+        "Name":  "F3 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31568,117,20"
+    },
+    {
+        "Name":  "F3 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31568,116,20"
+    },
+    {
+        "Name":  "F3 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31568,110,20"
+    },
+    {
+        "Name":  "F3 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31568,92,20"
+    },
+    {
+        "Name":  "F3 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31567,50,19"
+    },
+    {
+        "Name":  "F3 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F3 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00004 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31538,1255,40"
+    },
+    {
+        "Name":  "F4 C1 · JOB · SYNTHETIC00004",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31528,160,20"
+    },
+    {
+        "Name":  "F4 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31528,172,20"
+    },
+    {
+        "Name":  "F4 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31528,97,20"
+    },
+    {
+        "Name":  "F4 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31528,104,20"
+    },
+    {
+        "Name":  "F4 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31528,117,20"
+    },
+    {
+        "Name":  "F4 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31528,116,20"
+    },
+    {
+        "Name":  "F4 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31528,110,20"
+    },
+    {
+        "Name":  "F4 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31528,92,20"
+    },
+    {
+        "Name":  "F4 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31527,50,19"
+    },
+    {
+        "Name":  "F4 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C11 · Servicio · Express",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F4 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00005 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31498,1255,40"
+    },
+    {
+        "Name":  "F5 C1 · JOB · SYNTHETIC00005",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31488,160,20"
+    },
+    {
+        "Name":  "F5 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31488,172,20"
+    },
+    {
+        "Name":  "F5 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31488,97,20"
+    },
+    {
+        "Name":  "F5 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31488,104,20"
+    },
+    {
+        "Name":  "F5 C5 · Preparación · Parcial",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31488,117,20"
+    },
+    {
+        "Name":  "F5 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31488,116,20"
+    },
+    {
+        "Name":  "F5 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31488,110,20"
+    },
+    {
+        "Name":  "F5 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31488,92,20"
+    },
+    {
+        "Name":  "F5 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31487,50,19"
+    },
+    {
+        "Name":  "F5 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F5 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00006 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31458,1255,40"
+    },
+    {
+        "Name":  "F6 C1 · JOB · SYNTHETIC00006",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31448,160,20"
+    },
+    {
+        "Name":  "F6 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31448,172,20"
+    },
+    {
+        "Name":  "F6 C3 · Corte · ✓ Realizado",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31448,97,20"
+    },
+    {
+        "Name":  "F6 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31448,104,20"
+    },
+    {
+        "Name":  "F6 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31448,117,20"
+    },
+    {
+        "Name":  "F6 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31448,116,20"
+    },
+    {
+        "Name":  "F6 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31448,110,20"
+    },
+    {
+        "Name":  "F6 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31448,92,20"
+    },
+    {
+        "Name":  "F6 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31447,50,19"
+    },
+    {
+        "Name":  "F6 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F6 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00007 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31418,1255,40"
+    },
+    {
+        "Name":  "F7 C1 · JOB · SYNTHETIC00007",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31408,160,20"
+    },
+    {
+        "Name":  "F7 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31408,172,20"
+    },
+    {
+        "Name":  "F7 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31408,97,20"
+    },
+    {
+        "Name":  "F7 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31408,104,20"
+    },
+    {
+        "Name":  "F7 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31408,117,20"
+    },
+    {
+        "Name":  "F7 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31408,116,20"
+    },
+    {
+        "Name":  "F7 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31408,110,20"
+    },
+    {
+        "Name":  "F7 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31408,92,20"
+    },
+    {
+        "Name":  "F7 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31407,50,19"
+    },
+    {
+        "Name":  "F7 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F7 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00008 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31378,1255,40"
+    },
+    {
+        "Name":  "F8 C1 · JOB · SYNTHETIC00008",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31368,160,20"
+    },
+    {
+        "Name":  "F8 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31368,172,20"
+    },
+    {
+        "Name":  "F8 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31368,97,20"
+    },
+    {
+        "Name":  "F8 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31368,104,20"
+    },
+    {
+        "Name":  "F8 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31368,117,20"
+    },
+    {
+        "Name":  "F8 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31368,116,20"
+    },
+    {
+        "Name":  "F8 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31368,110,20"
+    },
+    {
+        "Name":  "F8 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31368,92,20"
+    },
+    {
+        "Name":  "F8 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31367,50,19"
+    },
+    {
+        "Name":  "F8 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C11 · Servicio · Express",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F8 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00009 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31938,-31338,1255,12"
+    },
+    {
+        "Name":  "F9 C1 · JOB · SYNTHETIC00009",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31925,-31328,160,2"
+    },
+    {
+        "Name":  "F9 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31744,-31328,172,2"
+    },
+    {
+        "Name":  "F9 C3 · Corte · ✓ Realizado",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31551,-31328,97,2"
+    },
+    {
+        "Name":  "F9 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31431,-31328,104,2"
+    },
+    {
+        "Name":  "F9 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31307,-31328,117,2"
+    },
+    {
+        "Name":  "F9 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31168,-31328,116,2"
+    },
+    {
+        "Name":  "F9 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31030,-31328,110,2"
+    },
+    {
+        "Name":  "F9 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30899,-31328,92,2"
+    },
+    {
+        "Name":  "F9 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30778,-31327,50,1"
+    },
+    {
+        "Name":  "F9 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F9 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00010 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C1 · JOB · SYNTHETIC00010",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C5 · Preparación · Parcial",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F10 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00011 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C1 · JOB · SYNTHETIC00011",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F11 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00012 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C1 · JOB · SYNTHETIC00012",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C3 · Corte · ✓ Realizado",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C11 · Servicio · Express",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F12 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00013 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C1 · JOB · SYNTHETIC00013",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F13 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00014 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C1 · JOB · SYNTHETIC00014",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F14 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00015 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C1 · JOB · SYNTHETIC00015",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C3 · Corte · ✓ Realizado",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C5 · Preparación · Parcial",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F15 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00016 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C1 · JOB · SYNTHETIC00016",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C11 · Servicio · Express",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F16 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "SYNTHETIC00017 · CROCKING · ",
+        "Type":  "ControlType.ListItem",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C1 · JOB · SYNTHETIC00017",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C2 · Prueba · CROCKING",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C3 · Corte · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C4 · Lavandería · N/A",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C5 · Preparación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C6 · Verificación · Pendiente",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C7 · Due date · 09/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C8 · Horario · 10:30",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C9 · Prioridad · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C10 · Cliente · —",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C11 · Servicio · Regular",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C12 · Buyer · Buyer sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C13 · Vendor · Vendor sintético",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C14 · Ingreso · 08/12/2026",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C15 · Estado administrativo · In Progress",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "F17 C16 · Ejecución · 1",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "Horizontal",
+        "Type":  "ControlType.ScrollBar",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  true,
+        "Bounds":  "Empty"
+    },
+    {
+        "Name":  "1–500 de 2,500 pruebas · PHYSICAL",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-31939,-31311,967,39"
+    },
+    {
+        "Name":  "Actualizado 08:45",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30952,-31311,120,39"
+    },
+    {
+        "Name":  "Página anterior",
+        "Type":  "ControlType.Button",
+        "Enabled":  false,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30817,-31311,43,39"
+    },
+    {
+        "Name":  "1 / 5",
+        "Type":  "ControlType.Text",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30764,-31301,28,19"
+    },
+    {
+        "Name":  "Página siguiente",
+        "Type":  "ControlType.Button",
+        "Enabled":  true,
+        "Focused":  false,
+        "Offscreen":  false,
+        "Bounds":  "-30726,-31311,43,39"
+    }
+]

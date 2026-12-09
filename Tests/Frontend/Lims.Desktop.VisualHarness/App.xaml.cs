@@ -136,6 +136,7 @@ public partial class App : Microsoft.UI.Xaml.Application
             switch (action)
             {
                 case "physical": await ShowPhysicalAsync(data); break;
+                case "physical-state": if(_physicalInspect is {} inspect)await inspect(data); break;
                 case "chemicalSupplies": await ShowChemicalSuppliesAsync(data); break;
                 case "shellNavigation": await PreviewShellNavigationAsync(data); break;
                 case "workspaceSelector": await ShowWorkspaceSelectorAsync(data); break;

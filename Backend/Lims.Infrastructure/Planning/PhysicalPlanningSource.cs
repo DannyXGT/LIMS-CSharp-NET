@@ -11,7 +11,8 @@ public sealed partial class PostgresPlanningStore
         var linked=await HasReactLinks(c,tx,ct).ConfigureAwait(false);
         if(linked)active+=" AND "+ReactOperationalPredicate;
         var join=linked?" LEFT JOIN planning.react_execution_links pl ON pl.execution_id=x.id LEFT JOIN public.planificacion_activa pa ON pa.id=pl.react_row_id ":"";
-        var nativeTime="to_char(x.digitized_at AT TIME ZONE 'America/Guatemala','HH24:MI:SS')";
+        // Digitization time is not the schedule assigned by Planning. Leave an unavailable schedule empty.
+        var nativeTime="NULL::text";
         var schedule=linked?"coalesce(nullif(to_jsonb(pa)->>'report_horario',''),nullif(to_jsonb(pa)->>'horario',''),nullif(to_jsonb(pa)->>'hora',''),"+nativeTime+")":nativeTime;
         var priority=linked?"coalesce(nullif(to_jsonb(pa)->>'prioridad',''),nullif(to_jsonb(pa)->>'tipo_prioridad',''))":"NULL::text";
         var customer=linked?"nullif(to_jsonb(pa)->>'cliente','')":"NULL::text";

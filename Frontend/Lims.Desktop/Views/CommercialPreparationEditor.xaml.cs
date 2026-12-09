@@ -1,6 +1,7 @@
 using Lims.Contracts.ReferenceMaterials;
 using Lims.Contracts.ReferencePreparations;
 using Lims.Desktop.Http;
+using Lims.Desktop.Presentation;
 using Lims.Desktop.ViewModels;
 using Lims.Desktop.Validation;
 using Lims.DesignSystem.Controls;
@@ -58,7 +59,7 @@ public sealed partial class CommercialPreparationEditor : UserControl
         try
         {
             var result = await _api.OptionsAsync(_kind, search, CancellationToken.None);
-            if (!result.IsSuccess || result.Value is not { } options) { ErrorText.Text = result.Error?.Message ?? "No se pudieron consultar los productos comerciales."; return; }
+            if (!result.IsSuccess || result.Value is not { } options) { ErrorText.Text = ReferenceMaterialErrors.PreparationMessage(result.Error); return; }
             MethodSelect.ItemsSource = options.Methods; LocationSelect.ItemsSource = options.Locations;
             VolumeUnitSelect.ItemsSource = options.Units.Where(u => u.Symbol is "mL" or "L").ToArray();
             VolumeUnitSelect.SelectedItem = options.Units.FirstOrDefault(u => u.Symbol == "mL");
@@ -104,7 +105,7 @@ public sealed partial class CommercialPreparationEditor : UserControl
             _pending = request; IsBusy = true; IsEnabled = false; ErrorText.Text = "";
             var result = await _api.RegisterAsync(_kind, request, CancellationToken.None);
             if (result.IsSuccess) return result.Value;
-            ErrorText.Text = result.Error?.Message ?? "No se pudo guardar el ingreso comercial.";
+            ErrorText.Text = ReferenceMaterialErrors.PreparationMessage(result.Error);
             if (result.StatusCode is >= 400 and < 500) _pending = null;
         }
         catch (ArgumentException e) { ErrorText.Text = e.Message; }
