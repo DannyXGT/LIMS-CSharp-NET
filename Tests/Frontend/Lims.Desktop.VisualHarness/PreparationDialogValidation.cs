@@ -23,6 +23,20 @@ public partial class App
         FrameworkElement Field(string name) => (FrameworkElement)(isCommercial ? commercial.FindName(name) : dialog.FindName(name));
         switch (action)
         {
+            case "formClosePopup":
+                LimsPopupField.CloseForRoot(dialog.XamlRoot);
+                break;
+            case "formResultScroll":
+                ((ScrollViewer)((Border)dialog.FindName("ResultPanel")).Child).ChangeView(null, data.GetProperty("offset").GetDouble(), null, true);
+                break;
+            case "formVolumeBottle":
+                _stockApi.UseVolumeBottle();
+                _stockPage.ViewModel.SelectedSource = null;
+                _ = _stockPage.ViewModel.SearchSourcesAsync("95-53-4", 1, CancellationToken.None);
+                break;
+            case "formWeightUnit":
+                _stockPage.ViewModel.ActualWeightUnit = data.GetProperty("text").GetString()!;
+                break;
             case "formPagedSources":
                 _stockApi.Scene = "PagedSourceSearch";
                 _stockPage!.ViewModel.SelectedSource = null;
@@ -76,6 +90,8 @@ public partial class App
                     _stockPage.ViewModel.CanSave, _stockPage.ViewModel.Compound, _stockPage.ViewModel.Calculation,
                     _stockPage.ViewModel.Message, _stockPage.ViewModel.SourceSearchSummary,
                     sourceStatus = Bounds((FrameworkElement)dialog.FindName("SourceSearchStatus")),
+                    sourceVolume = Bounds((FrameworkElement)dialog.FindName("SourceVolumePanel")),
+                    _stockPage.ViewModel.RequiresSourceVolume, _stockPage.ViewModel.SourceVolumeTaken,
                     commercialError = ((TextBlock)commercial.FindName("ErrorText")).Text,
                     weight = ((TextBlock)dialog.FindName("CalculatedWeightText")).Text,
                     balance = ((TextBlock)commercial.FindName("BalanceText")).Text,

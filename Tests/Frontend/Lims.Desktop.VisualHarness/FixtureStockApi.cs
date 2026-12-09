@@ -11,10 +11,19 @@ namespace Lims.Desktop.VisualHarness;
 internal sealed class FixtureStockApi : IStockApiClient
 {
     private static readonly string[] SearchTestCasNumbers = ["62-53-2", "95-53-4", "1146-65-2"];
-    public ReferenceMaterial Source { get; } = new(Guid.NewGuid(), "4-Aminobiphenyl · validación", "92-67-1", "CRM-VALIDACIÓN",
+    private ReferenceMaterial _source = new(Guid.NewGuid(), "4-Aminobiphenyl · validación", "92-67-1", "CRM-VALIDACIÓN",
         new ReferenceMethod(1, "Aminas aromáticas", true), 99.11m, "G1151231", "Marca de prueba", new DateOnly(2026, 1, 1),
         new DateOnly(2027, 6, 24), 250m, new ReferenceUnit(3, "Miligramo", "mg", true), 1, "Ambiente",
         new ReferenceLocation(1, "Laboratorio", true), 1, DateTimeOffset.UtcNow);
+    public ReferenceMaterial Source => _source;
+    public void UseVolumeBottle()
+    {
+        _source = new(Guid.NewGuid(), "O-Toluidine · prueba aislada", "95-53-4", "DRE-C17594800",
+            new ReferenceMethod(1, "Azodyes", true), 99.29m, "G1475840", "Marca de prueba", new(2026, 1, 1),
+            new(2030, 6, 5), 1, new ReferenceUnit(4, "Mililitro", "mL", true), 1, "20",
+            new ReferenceLocation(1, "Laboratorio", true), 1, DateTimeOffset.UtcNow);
+        Scene = "VolumeBottle";
+    }
     private readonly List<StockDetail> _prepared = [];
     public Func<IEnumerable<StockSummary>>? CommercialRows { get; set; }
     public string Scene { get; set; } = "Default";
@@ -54,12 +63,13 @@ internal sealed class FixtureStockApi : IStockApiClient
         if (_prepared.Find(item => item.Preparation.Id == request.RequestId) is { } previous) return Task.FromResult(Ok(previous));
         var source = Snapshot();
         var calculation = StockCalculator.Calculate(Source, request.Calculation);
-        Source.Consume(calculation.ActualWeight!.Value, 1, DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).DateTime));
+        var consumed = calculation.SourceVolumeTaken ?? calculation.ActualWeight!.Value;
+        Source.Consume(consumed, 1, DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).DateTime));
         var code = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"STK-{request.PreparationDate:yyyyMMdd}-{_prepared.Count + 1:D3}");
         var summary = new StockSummary(request.RequestId, code, request.Name, source.Name, source.Lot,
             calculation.TargetConcentration, calculation.ActualConcentration!.Value, calculation.ConcentrationUnit,
-            calculation.FinalVolume, calculation.FinalVolumeUnit, request.PreparationDate, "Usuario de prueba", "Active", calculation.ActualWeight!.Value, source.Unit, request.ExpirationDate, calculation.FinalVolume);
-        var detail = new StockDetail(summary, source, calculation, new(Guid.NewGuid(), calculation.ActualWeight!.Value, source.Unit,
+            calculation.FinalVolume, calculation.FinalVolumeUnit, request.PreparationDate, "Usuario de prueba", "Active", calculation.ActualWeight!.Value, calculation.ActualWeightUnit, request.ExpirationDate, calculation.FinalVolume);
+        var detail = new StockDetail(summary, source, calculation, new(Guid.NewGuid(), consumed, source.Unit,
             source.AvailableQuantity, Source.AvailableQuantity, "Usuario de prueba", DateTimeOffset.UtcNow), request.Notes,
             DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Guid.NewGuid(), request.StorageTemperature, [], request.Compound,
             request.Solvents?.Select((s, i) => { var solvent = SolventsAsync(null, cancellationToken).Result.Value!.Single(c => c.Id == s.SolventId); return new StockSolventDetail(s.SolventId, solvent.Name, solvent.Abbreviation, s.Percent, i); }).ToArray(), request.CompositionBasis);

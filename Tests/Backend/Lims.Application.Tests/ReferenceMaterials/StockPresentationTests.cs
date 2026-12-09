@@ -67,7 +67,7 @@ public sealed class StockPresentationTests
         Assert.False(new StockAvailability(100, "mL", null).IsCalculated);
         var liters = new StockAvailability(1, "L", 0.9899m);
         Assert.Equal(98.99m, liters.RemainingPercent);
-        Assert.Equal("0.99 L", liters.AvailableDisplay);
+        Assert.Equal("0.9899 L", liters.AvailableDisplay);
         Assert.Equal("98.99 %", liters.PercentDisplay);
         var large = new StockAvailability(decimal.MaxValue, "L", decimal.MaxValue);
         Assert.Equal(100m, large.RemainingPercent);

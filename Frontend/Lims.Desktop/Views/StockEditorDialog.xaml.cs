@@ -119,6 +119,7 @@ public sealed partial class StockEditorDialog : ContentDialog
         }
         else SourceCard.Visibility = Visibility.Collapsed;
         var calculation = ViewModel.Calculation;
+        SourceVolumePanel.Visibility = ViewModel.RequiresSourceVolume ? Visibility.Visible : Visibility.Collapsed;
         CalculatedWeightText.Text = calculation?.RequiredDisplay ?? "—";
         ActualConcentrationText.Text = calculation?.ConcentrationDisplay ?? "—";
         DifferenceText.Text = calculation?.DifferenceDisplay ?? "— %";
@@ -139,8 +140,9 @@ public sealed partial class StockEditorDialog : ContentDialog
         if (string.IsNullOrWhiteSpace(ViewModel.Concentration)) return "Indique la concentración objetivo.";
         if (string.IsNullOrWhiteSpace(ViewModel.FinalVolume)) return "Indique el volumen final.";
         if (string.IsNullOrWhiteSpace(ViewModel.ActualQuantity)) return "Indique el peso tomado realmente.";
+        if (ViewModel.RequiresSourceVolume && string.IsNullOrWhiteSpace(ViewModel.SourceVolumeTaken)) return "Indique el volumen utilizado del frasco para descontar su inventario.";
         if (ViewModel.IsCalculating) return "Calculando el resultado…";
-        if (ViewModel.Calculation is { HasSufficientMaterial: false }) return "El estándar no tiene saldo suficiente para el peso tomado.";
+        if (ViewModel.Calculation is { HasSufficientMaterial: false }) return "El estándar no tiene saldo suficiente para la cantidad utilizada.";
         if (!ViewModel.Composition.IsValid) return ViewModel.Composition.IsReady ?
             ViewModel.SolventRows.Any(r => r.SelectedSolvent is null) ? "Seleccione los solventes de la matriz." : ViewModel.Composition.Error ?? "Complete la composición de solventes." : ViewModel.Composition.CatalogMessage;
         if (ViewModel.ExpirationDate is null) return "Indique la fecha de expiración.";

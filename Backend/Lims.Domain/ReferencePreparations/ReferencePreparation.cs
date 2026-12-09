@@ -11,7 +11,8 @@ public sealed class ReferencePreparation
         decimal targetConcentration, decimal resultConcentration, string concentrationUnit,
         decimal finalQuantity, string finalUnit, decimal calculatedWeight, decimal actualWeight,
         string formula, DateOnly preparationDate, int actorUserId, string? notes,
-        DateTimeOffset now, string requestFingerprint, DateOnly expirationDate, string? storageTemperature, bool enforceDateValidation = true)
+        DateTimeOffset now, string requestFingerprint, DateOnly expirationDate, string? storageTemperature, bool enforceDateValidation = true,
+        decimal? sourceVolumeTaken = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         if (id == Guid.Empty) throw new ArgumentException("La solicitud es inválida.", nameof(id));
@@ -53,8 +54,12 @@ public sealed class ReferencePreparation
         ExpirationDate = expirationDate;
         if (storageTemperature?.Trim().Length > 200) throw new ArgumentException("La temperatura admite hasta 200 caracteres.", nameof(storageTemperature));
         StorageTemperature = string.IsNullOrWhiteSpace(storageTemperature) ? null : storageTemperature.Trim();
-        CalculatedWeightUnit = SourceUnit;
-        ActualWeightUnit = SourceUnit;
+        var volumeInventory = SourceUnit is "mL" or "L";
+        if (volumeInventory ? sourceVolumeTaken is null or <= 0 || sourceVolumeTaken > source.AvailableQuantity || decimal.Round(sourceVolumeTaken.Value, 6) != sourceVolumeTaken : sourceVolumeTaken is not null)
+            throw new ArgumentException("Registre el volumen utilizado en la unidad del frasco, dentro del saldo y con hasta seis decimales.");
+        SourceVolumeTaken = sourceVolumeTaken;
+        CalculatedWeightUnit = volumeInventory ? "mg" : SourceUnit;
+        ActualWeightUnit = CalculatedWeightUnit;
         ActualConcentrationUnit = ConcentrationUnit;
         PreparedByUserId = actorUserId;
         Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
@@ -113,6 +118,8 @@ public sealed class ReferencePreparation
     public string FinalVolumeUnit { get; private set; } = string.Empty;
     public decimal CalculatedWeight { get; private set; }
     public decimal ActualWeight { get; private set; }
+    public decimal? SourceVolumeTaken { get; private set; }
+    public decimal SourceConsumptionQuantity => SourceVolumeTaken ?? ActualWeight;
     public string Formula { get; private set; } = string.Empty;
     public DateOnly PreparationDate { get; private set; }
     public DateOnly ExpirationDate { get; private set; }

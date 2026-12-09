@@ -173,6 +173,11 @@
         </StackPanel>
        </StackPanel>
       </Grid>
+      <StackPanel x:Name="SourceVolumePanel" Spacing="5" Visibility="Collapsed">
+       <TextBlock Text="{x:Bind ViewModel.SourceVolumeLabel, Mode=OneWay}" Style="{StaticResource LimsFormLabelStyle}" TextWrapping="Wrap" />
+       <TextBox x:Name="SourceVolumeBox" Text="{x:Bind ViewModel.SourceVolumeTaken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource LimsCompactTextBoxStyle}" PlaceholderText="Volumen medido utilizado" AutomationProperties.Name="Volumen utilizado del frasco" />
+       <TextBlock Text="El peso calcula la concentración. Este volumen descuenta el inventario; registre el volumen medido, sin asumir que mg y mL son equivalentes." Style="{StaticResource LimsCaptionStyle}" TextWrapping="Wrap" />
+      </StackPanel>
       <Grid ColumnSpacing="8" Padding="0,8,0,0" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,1,0,0">
        <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />

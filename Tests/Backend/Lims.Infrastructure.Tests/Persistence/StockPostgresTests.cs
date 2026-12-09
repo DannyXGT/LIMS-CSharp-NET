@@ -25,6 +25,40 @@ public sealed class StockPostgresFactAttribute : FactAttribute
 public sealed class StockPostgresTests
 {
     [StockPostgresFact]
+    public async Task VolumeBottlePersistsMeasuredMassAndVolumeDebitsOnlyVolumeAndRetriesOnce()
+    {
+        await using var fixture = await Fixture.CreateAsync(250);
+        await using var db = fixture.Context();
+        var source = new ReferenceMaterial(Guid.NewGuid(), "O-Toluidine prueba", "95-53-4", "DRE-C17594800",
+            await db.ReferenceMethods.FirstAsync(), 99.29m, "G1475840", "Prueba",
+            new(2026, 1, 1), new(2099, 1, 1), 1, await db.ReferenceUnits.SingleAsync(u => u.Symbol == "mL"),
+            1, "20", await db.ReferenceLocations.FirstAsync(), 42, DateTimeOffset.UtcNow);
+        db.ReferenceMaterials.Add(source); await db.SaveChangesAsync();
+        var request = fixture.Request(1000) with { Calculation = new(source.Id, source.Version, 1000, "mg/L", 25, "mL", 0.0248m, "g", 0.025m) };
+        var service = Service(db);
+        var missing = await service.CreateAsync(request with { Calculation = request.Calculation with { SourceVolumeTaken = null } }, 42, default);
+        Assert.Equal(ErrorCodes.ValidationError, missing.Error?.Code);
+        var excessive = await service.CreateAsync(request with { Calculation = request.Calculation with { SourceVolumeTaken = 1.01m } }, 42, default);
+        Assert.False(excessive.IsSuccess);
+        Assert.Empty(await db.ReferenceMaterialMovements.ToArrayAsync());
+        Assert.True((await service.CreateAsync(request, 42, default)).IsSuccess);
+        Assert.True((await service.CreateAsync(request, 42, default)).IsSuccess);
+        await using var reopened = fixture.Context();
+        var detail = (await Service(reopened).GetAsync(request.RequestId, default)).Value!;
+        Assert.Equal(24.8m, detail.Calculation.ActualWeight);
+        Assert.Equal("mg", detail.Preparation.ActualWeightUnit);
+        Assert.Equal("mg", detail.Calculation.SourceUnit);
+        Assert.Equal(984.9568m, detail.Calculation.ActualConcentration);
+        Assert.Equal(0.025m, detail.Calculation.SourceVolumeTaken);
+        Assert.Equal("mL", detail.Calculation.InventoryUnit);
+        Assert.Equal("mL", detail.Source.Unit);
+        Assert.Equal(0.975m, detail.Calculation.RemainingQuantity);
+        Assert.Equal(0.025m, detail.Consumption.Quantity);
+        Assert.Equal("mL", detail.Consumption.Unit);
+        Assert.Single(await reopened.ReferenceMaterialMovements.ToArrayAsync());
+        Assert.Equal(0.975m, (await reopened.ReferenceMaterials.SingleAsync(m => m.Id == source.Id)).AvailableQuantity);
+    }
+    [StockPostgresFact]
     public Task RecurringCalculatedWeightRoundTripsWithoutOverflowAndCanBeDiluted() => AssertDecimalRoundTripAsync(1000);
 
     [StockPostgresFact]
@@ -467,7 +501,7 @@ public sealed class StockPostgresTests
     }
 
     [StockPostgresFact]
-    public async Task FullAvailableVolumeInventoryIsExplainedSeparatelyFromArchivedBottleForEachReportedCas()
+    public async Task FullAvailableVolumeInventoryIsSelectableWithoutArchivedBottleForEachReportedCas()
     {
         await using var fixture = await Fixture.CreateAsync(250);
         await using var db = fixture.Context();
@@ -490,10 +524,12 @@ public sealed class StockPostgresTests
         foreach (var cas in new[] { "62-53-2", "95-53-4", "1146-65-2" })
         {
             var page = (await Service(db).SourcesAsync(cas, 1, 25, default)).Value!;
-            Assert.Empty(page.Items);
-            Assert.Equal(0, page.TotalCount);
-            Assert.Equal(2, page.Exclusions!.Sum(item => item.Count));
-            Assert.Contains(new StockSourceExclusion("volume_inventory", 1), page.Exclusions!);
+            var active = Assert.Single(page.Items);
+            Assert.Equal(cas, active.CasNumber);
+            Assert.Equal("mL", active.Unit);
+            Assert.Equal(1m, active.AvailableQuantity);
+            Assert.Equal(1, page.TotalCount);
+            Assert.Equal(1, page.Exclusions!.Sum(item => item.Count));
             Assert.Contains(new StockSourceExclusion("archived", 1), page.Exclusions!);
         }
         Assert.All(await db.ReferenceMaterials.Where(m => m.CasNumber != "64-17-5").ToArrayAsync(), source => Assert.Equal(1m, source.AvailableQuantity));
@@ -557,6 +593,9 @@ public sealed class StockPostgresTests
         var commercialSolvents = await File.ReadAllTextAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../artifacts/sql/commercial_solvent_composition.sql")));
         await context.Database.ExecuteSqlRawAsync(commercialSolvents);
         await context.Database.ExecuteSqlRawAsync(commercialSolvents);
+        var volumeScript = await File.ReadAllTextAsync(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../artifacts/sql/stock_volume_inventory.sql")));
+        await context.Database.ExecuteSqlRawAsync(volumeScript);
+        await context.Database.ExecuteSqlRawAsync(volumeScript);
         Assert.Equal(12, await context.ReferenceSolvents.CountAsync());
         Assert.False(context.Database.HasPendingModelChanges());
         Assert.True((await Service(context).CreateAsync(fixture.Request(50), 42, CancellationToken.None)).IsSuccess);

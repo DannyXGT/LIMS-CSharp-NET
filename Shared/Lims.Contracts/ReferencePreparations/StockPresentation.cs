@@ -8,7 +8,7 @@ public static class StockPresentation
     public static string Quantity(decimal? value, string unit) => value is null ? $"— {unit}" : $"{Number(value.Value, unit)} {unit}";
     public static string Number(decimal value, string unit)
     {
-        var digits = unit.Contains('/', StringComparison.Ordinal) ? 2 : unit is "g" or "mg" or "µg" or "μg" or "ug" ? 3 : 2;
+        var digits = unit.Contains('/', StringComparison.Ordinal) ? 2 : unit is "mL" or "L" ? 6 : unit is "g" or "mg" or "µg" or "μg" or "ug" ? 3 : 2;
         if (value != 0 && decimal.Round(value, digits) == 0)
         {
             while (digits < 28 && decimal.Round(value, digits) == 0) digits++;

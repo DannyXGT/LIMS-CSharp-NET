@@ -58,6 +58,8 @@ public sealed class StockService(IStockRepository repository, TimeProvider timeP
             try
             {
                 var calculation = StockCalculator.Calculate(source, request.Calculation);
+                if (StockUnits.IsVolumeInventory(source.Unit.Symbol) && calculation.SourceVolumeTaken is null)
+                    return Failure<ReferencePreparation>(ErrorCodes.ValidationError, "Registre el volumen utilizado del frasco en " + source.Unit.Symbol + "; el peso tomado calcula la concentración y el volumen descuenta el inventario.");
                 if (!calculation.HasSufficientMaterial)
                     return Failure<ReferencePreparation>(ErrorCodes.InvalidState, "No hay suficiente material disponible.");
                 var code = string.Create(CultureInfo.InvariantCulture, $"STK-{request.PreparationDate:yyyyMMdd}-{sequence:D3}");
@@ -65,7 +67,7 @@ public sealed class StockService(IStockRepository repository, TimeProvider timeP
                     calculation.TargetConcentration, calculation.ActualConcentration!.Value, calculation.ConcentrationUnit,
                     calculation.FinalVolume, calculation.FinalVolumeUnit, calculation.CalculatedWeight, calculation.ActualWeight!.Value,
                     calculation.Formula, request.PreparationDate, actorUserId, request.Notes, now, fingerprint, request.ExpirationDate.Value, request.StorageTemperature,
-                    enforceDateValidation: HistoricalEntryPolicy.EnforceStockPreparationDates);
+                    enforceDateValidation: HistoricalEntryPolicy.EnforceStockPreparationDates, sourceVolumeTaken: calculation.SourceVolumeTaken);
                 preparation.SetStockComposition(request.Compound!, request.Solvents!.Select(s => (s.SolventId, s.Percent)));
                 return OperationResult.Success(preparation);
             }

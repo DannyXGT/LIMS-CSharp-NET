@@ -10,6 +10,30 @@ namespace Lims.Desktop.Tests;
 public sealed class StockViewModelTests
 {
     [Fact]
+    public async Task VolumeBottleKeepsWeightAndMeasuredVolumeSeparateAndClearsThemWhenSourceChanges()
+    {
+        var api = new FakeStockApi(); var vm = Model(api); await ReadyAsync(vm);
+        vm.SelectedSource = Source with { CasNumber = "95-53-4", Unit = "mL", AvailableQuantity = 1, TotalQuantity = 1, PurityPercent = 99.29m };
+        Assert.True(vm.RequiresSourceVolume);
+        Assert.Equal("mg", vm.ActualWeightUnit);
+        vm.Concentration = "1000"; vm.FinalVolume = "25";
+        vm.ActualWeightUnit = "g"; vm.ActualQuantity = "0.0248";
+        Assert.False(vm.CanSave);
+        Assert.Null(vm.Calculation!.RemainingQuantity);
+        vm.SourceVolumeTaken = "0.025";
+        Assert.True(vm.CanSave);
+        Assert.Equal(984.9568m, vm.Calculation!.ActualConcentration);
+        Assert.Equal(0.975m, vm.Calculation.RemainingQuantity);
+        Assert.Equal("0.975 mL", vm.Calculation.RemainingDisplay);
+        Assert.True(await vm.SaveAsync(default));
+        Assert.Equal(0.025m, Assert.Single(api.Requests).Calculation.SourceVolumeTaken);
+        Assert.Equal(0.0248m, api.Requests[0].Calculation.ActualWeight);
+        vm.BeginNew(); vm.SelectedSource = Source;
+        Assert.False(vm.RequiresSourceVolume);
+        Assert.Empty(vm.SourceVolumeTaken);
+        Assert.Empty(vm.ActualQuantity);
+    }
+    [Fact]
     public async Task CommercialSelectionOpensPhysicalMaterialWithoutRequestingInternalPreparation()
     {
         var api = new FakeStockApi(); var vm = Model(api);

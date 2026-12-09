@@ -15,13 +15,15 @@ internal static class StockModel
         preparation.ToTable("reference_preparations", table =>
         {
             table.HasCheckConstraint("ck_reference_preparations_kind_status", "kind IN ('Stock','Intermedia','Curva','AQS') AND status = 'Active' AND (kind <> 'Stock' OR source_material_id IS NOT NULL) AND (kind = 'Stock' OR (source_material_id IS NULL AND method_id IS NOT NULL)) AND (kind NOT IN ('Curva','AQS') OR available_volume = 0)");
-            table.HasCheckConstraint("ck_reference_preparations_quantities", "final_volume > 0 AND available_volume >= 0 AND available_volume <= final_volume AND (kind <> 'Stock' OR (target_concentration > 0 AND actual_concentration > 0 AND calculated_weight > 0 AND actual_weight > 0 AND source_total_quantity >= actual_weight))");
+            table.HasCheckConstraint("ck_reference_preparations_quantities", "final_volume > 0 AND available_volume >= 0 AND available_volume <= final_volume AND (kind <> 'Stock' OR (target_concentration > 0 AND actual_concentration > 0 AND calculated_weight > 0 AND actual_weight > 0 AND source_total_quantity >= COALESCE(source_volume_taken, actual_weight)))");
             table.HasCheckConstraint("ck_reference_preparations_purity", "kind <> 'Stock' OR (purity_percent_used > 0 AND purity_percent_used <= 100)");
-            table.HasCheckConstraint("ck_reference_preparations_units", "final_volume_unit IN ('mL','L') AND (kind <> 'Stock' OR (concentration_unit IN ('mg/L','g/L','µg/L','µg/mL') AND calculated_weight_unit = source_unit AND actual_weight_unit = source_unit AND actual_concentration_unit = concentration_unit AND source_unit IN ('g','mg','µg','μg','ug')))");
+            table.HasCheckConstraint("ck_reference_preparations_units", "final_volume_unit IN ('mL','L') AND (kind <> 'Stock' OR (concentration_unit IN ('mg/L','g/L','µg/L','µg/mL') AND actual_concentration_unit = concentration_unit AND ((source_unit IN ('g','mg','µg','μg','ug') AND source_volume_taken IS NULL AND calculated_weight_unit = source_unit AND actual_weight_unit = source_unit) OR (source_unit IN ('mL','L') AND source_volume_taken IS NOT NULL AND source_volume_taken > 0 AND calculated_weight_unit = 'mg' AND actual_weight_unit = 'mg'))))");
             table.HasCheckConstraint("ck_reference_preparations_identity", "length(trim(code)) > 0 AND length(trim(name)) > 0 AND length(request_fingerprint) = 64");
             table.HasCheckConstraint("ck_reference_preparations_dates", "updated_at >= created_at");
         });
         preparation.HasKey(item => item.Id);
+        preparation.Ignore(item => item.SourceConsumptionQuantity);
+        preparation.Property(item => item.SourceVolumeTaken).HasPrecision(18, 6);
         preparation.Property(item => item.Id).ValueGeneratedNever();
         preparation.Property(item => item.Version).ValueGeneratedNever().IsConcurrencyToken();
         preparation.HasIndex(item => item.Code).IsUnique().HasDatabaseName("ux_reference_preparations_code");

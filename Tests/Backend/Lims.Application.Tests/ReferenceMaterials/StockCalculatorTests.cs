@@ -113,9 +113,33 @@ public sealed class StockCalculatorTests
         var solid = Material("mg", 100, 100);
         var liquid = Material("mL", 100, 100);
         Assert.Throws<ArgumentException>(() => StockCalculator.Calculate(solid, Request(solid) with { ConcentrationUnit = "ppm" }));
-        Assert.Throws<ArgumentException>(() => StockCalculator.Calculate(liquid, Request(liquid)));
+        var volumePreview = StockCalculator.Calculate(liquid, Request(liquid));
+        Assert.False(volumePreview.HasSufficientMaterial);
+        Assert.Null(volumePreview.RemainingQuantity);
         var grams = Material("g", 100, 1);
         Assert.Throws<ArgumentException>(() => StockCalculator.Calculate(grams, Request(grams) with { ActualWeight = 0.000001m, ActualWeightUnit = "µg" }));
+    }
+    [Theory]
+    [InlineData("mL", 1, 0.025, 0.975)]
+    [InlineData("L", 0.001, 0.000025, 0.000975)]
+    public void PureVolumeBottleUsesMeasuredMassForConcentrationAndMeasuredVolumeForBalance(string unit, decimal available, decimal taken, decimal remaining)
+    {
+        var source = Material(unit, 99.29m, available);
+        var request = Request(source, 1000, 25) with { ActualWeight = 0.0248m, ActualWeightUnit = "g", SourceVolumeTaken = taken };
+        var result = StockCalculator.Calculate(source, request);
+        Assert.Equal(25 / 0.9929m, result.CalculatedWeight);
+        Assert.Equal(24.8m, result.ActualWeight);
+        Assert.Equal(984.9568m, result.ActualConcentration);
+        Assert.Equal("mg", result.SourceUnit);
+        Assert.Equal(unit, result.InventoryUnit);
+        Assert.Equal(taken, result.SourceVolumeTaken);
+        Assert.Equal(remaining, result.RemainingQuantity);
+        Assert.EndsWith(unit, result.RemainingDisplay, StringComparison.Ordinal);
+        Assert.True(result.HasSufficientMaterial);
+        Assert.False(StockCalculator.Calculate(source, request with { SourceVolumeTaken = available + taken }).HasSufficientMaterial);
+        foreach (var invalid in new[] { 0m, -1m, 0.0000001m })
+            Assert.Throws<ArgumentException>(() => StockCalculator.Calculate(source, request with { SourceVolumeTaken = invalid }));
+        Assert.Throws<ArgumentException>(() => StockCalculator.Calculate(Material("mg", 99, 100), request));
     }
     [Fact]
     public void ExactConsumptionDepletesMaterialAndRecordsActorAndVersion()

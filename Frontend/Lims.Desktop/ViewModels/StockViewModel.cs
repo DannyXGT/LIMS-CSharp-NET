@@ -116,6 +116,9 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     [ObservableProperty] public partial string FinalVolume { get; set; } = string.Empty;
     [ObservableProperty] public partial string FinalVolumeUnit { get; set; } = "mL";
     [ObservableProperty] public partial string ActualQuantity { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SourceVolumeTaken { get; set; } = string.Empty;
+    public bool RequiresSourceVolume => SelectedSource is { } source && StockUnits.IsVolumeInventory(source.Unit);
+    public string SourceVolumeLabel => $"Volumen utilizado del frasco ({SelectedSource?.Unit ?? "mL"})";
     [ObservableProperty] public partial string ActualWeightUnit { get; set; } = "mg";
     public IReadOnlyList<string> WeightUnits { get; } = ["g", "mg", "µg"];
     [ObservableProperty] public partial DateTimeOffset? ExpirationDate { get; set; }
@@ -145,6 +148,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
         SolventRows.All(r => r.SelectedSolvent is { IsActive: true } selected && SolventCatalog.Any(s => s.Id == selected.Id)) &&
         Name.Trim().Length is > 0 and <= 200 && Notes.Trim().Length <= 2000 && StorageTemperature.Trim().Length <= 200 &&
         SelectedSource is { } source &&
+        (!RequiresSourceVolume || Calculation is { SourceVolumeTaken: > 0 } && Calculation.InventoryUnit == source.Unit) &&
         (!HistoricalEntryPolicy.EnforceCurrentExpiration || source.ExpirationDate >= DateOnly.FromDateTime(DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).DateTime)) &&
         ExpirationDate is not null &&
         (!HistoricalEntryPolicy.EnforceStockPreparationDates ||
@@ -163,7 +167,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
         SelectedSource = null;
         foreach (var row in SolventRows.ToArray()) RemoveSolvent(row);
         Compound = string.Empty;
-        Name = Concentration = FinalVolume = ActualQuantity = Notes = Message = string.Empty;
+        Name = Concentration = FinalVolume = ActualQuantity = SourceVolumeTaken = Notes = Message = string.Empty;
         PreparationDate = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6));
         ExpirationDate = null;
         StorageTemperature = string.Empty;
@@ -251,7 +255,8 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
             var response = await api.PreviewAsync(request!, cancellationToken).ConfigureAwait(true);
             if (revision != _inputRevision) return;
             Calculation = response.IsSuccess ? response.Value : null;
-            Message = !response.IsSuccess ? ReferenceMaterialErrors.PreparationMessage(response.Error) : Calculation?.HasSufficientMaterial == false
+            Message = !response.IsSuccess ? ReferenceMaterialErrors.PreparationMessage(response.Error) : RequiresSourceVolume && request!.SourceVolumeTaken is null
+                ? "Registre el volumen utilizado del frasco para descontar el inventario." : Calculation?.HasSufficientMaterial == false
                 ? "No hay suficiente material disponible." : string.Empty;
         }
         catch (HttpRequestException) { if (revision == _inputRevision) Message = "No se pudo conectar con el servidor."; }
@@ -321,7 +326,13 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
             if (!ReferenceMaterialInput.TryParseDecimal(ActualQuantity, 6, out var parsed) || parsed <= 0) return false;
             actual = parsed;
         }
-        request = new(SelectedSource.Id, SelectedSource.Version, concentration, ConcentrationUnit, volume, FinalVolumeUnit, actual, ActualWeightUnit);
+        decimal? sourceVolume = null;
+        if (RequiresSourceVolume && !string.IsNullOrWhiteSpace(SourceVolumeTaken))
+        {
+            if (!ReferenceMaterialInput.TryParseDecimal(SourceVolumeTaken, 6, out var parsedVolume) || parsedVolume <= 0) return false;
+            sourceVolume = parsedVolume;
+        }
+        request = new(SelectedSource.Id, SelectedSource.Version, concentration, ConcentrationUnit, volume, FinalVolumeUnit, actual, ActualWeightUnit, sourceVolume);
         return true;
     }
     private bool HasPermission(string permission) => string.Equals(session.Profile?.Role, "Administrador", StringComparison.OrdinalIgnoreCase) || session.Profile?.Permissions.Contains(permission, StringComparer.Ordinal) == true;
@@ -338,7 +349,8 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
             try
             {
                 Calculation = StockUnits.Calculate(SelectedSource!.PurityPercent, SelectedSource.AvailableQuantity, SelectedSource.Unit, request!);
-                Message = Calculation.HasSufficientMaterial ? string.Empty : "No hay suficiente material disponible.";
+                Message = RequiresSourceVolume && request!.SourceVolumeTaken is null ? "Registre el volumen utilizado del frasco para descontar el inventario." :
+                    Calculation.HasSufficientMaterial ? string.Empty : "No hay suficiente material disponible.";
             }
             catch (ArgumentException exception) { Message = exception.Message; }
             catch (OverflowException) { Message = "Las cantidades exceden el rango admitido."; }
@@ -351,7 +363,10 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     {
         if (string.IsNullOrWhiteSpace(Compound) || Compound == oldValue?.Name) Compound = newValue?.Name ?? string.Empty;
         ActualQuantity = string.Empty;
-        if (newValue is not null) ActualWeightUnit = newValue.Unit;
+        SourceVolumeTaken = string.Empty;
+        OnPropertyChanged(nameof(RequiresSourceVolume));
+        OnPropertyChanged(nameof(SourceVolumeLabel));
+        if (newValue is not null) ActualWeightUnit = RequiresSourceVolume ? "mg" : newValue.Unit;
         Invalidate();
         var previousName = oldValue is null ? string.Empty : $"Stock de {oldValue.Name}";
         if (newValue is not null && (string.IsNullOrWhiteSpace(Name) || Name == previousName[..Math.Min(200, previousName.Length)]))
@@ -366,6 +381,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     partial void OnFinalVolumeChanged(string value) => Invalidate();
     partial void OnFinalVolumeUnitChanged(string value) => Invalidate();
     partial void OnActualQuantityChanged(string value) => Invalidate();
+    partial void OnSourceVolumeTakenChanged(string value) => Invalidate();
     partial void OnActualWeightUnitChanged(string value) => Invalidate();
     partial void OnExpirationDateChanged(DateTimeOffset? value) { _pendingRequest = null; _requestId = Guid.NewGuid(); NotifyActions(); }
     partial void OnStorageTemperatureChanged(string value) { _pendingRequest = null; _requestId = Guid.NewGuid(); NotifyActions(); }

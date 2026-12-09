@@ -23,7 +23,7 @@ public sealed record StockSourcePage(IReadOnlyList<StockSource> Items, int Page,
 public sealed record StockOptions(IReadOnlyList<string> ConcentrationUnits, IReadOnlyList<string> FinalVolumeUnits);
 public sealed record StockCalculationRequest(Guid SourceMaterialId, Guid SourceVersion,
     decimal TargetConcentration, string ConcentrationUnit, decimal FinalVolume, string FinalVolumeUnit,
-    decimal? ActualWeight = null, string? ActualWeightUnit = null);
+    decimal? ActualWeight = null, string? ActualWeightUnit = null, decimal? SourceVolumeTaken = null);
 public sealed record CreateStockRequest(Guid RequestId, string Name, StockCalculationRequest Calculation,
     DateOnly PreparationDate, string? Notes, DateOnly? ExpirationDate = null, string? StorageTemperature = null,
     string? Compound = null, IReadOnlyList<StockSolventInput>? Solvents = null, string? CompositionBasis = null);
@@ -31,7 +31,7 @@ public sealed record StockCalculation(
     decimal CalculatedWeight, decimal? ActualWeight, string SourceUnit, decimal AvailableQuantity,
     decimal? RemainingQuantity, decimal ShortfallQuantity, bool HasSufficientMaterial,
     decimal PurityPercent, decimal TargetConcentration, decimal? ActualConcentration, string ConcentrationUnit,
-    decimal FinalVolume, string FinalVolumeUnit, string Formula)
+    decimal FinalVolume, string FinalVolumeUnit, string Formula, string? InventoryUnit = null, decimal? SourceVolumeTaken = null)
 {
     [JsonIgnore] public decimal? DifferencePercent => (ActualConcentration - TargetConcentration) / TargetConcentration * 100m;
     [JsonIgnore] public string DifferenceDisplay => StockPresentation.Difference(DifferencePercent);
@@ -41,9 +41,9 @@ public sealed record StockCalculation(
     [JsonIgnore] public string ActualConcentrationUnit => ConcentrationUnit;
     [JsonIgnore] public string RequiredDisplay => StockPresentation.Quantity(CalculatedWeight, SourceUnit);
     [JsonIgnore] public string ConsumedDisplay => StockPresentation.Quantity(ActualWeight, SourceUnit);
-    [JsonIgnore] public string AvailableDisplay => StockPresentation.Quantity(AvailableQuantity, SourceUnit);
-    [JsonIgnore] public string RemainingDisplay => StockPresentation.Quantity(RemainingQuantity, SourceUnit);
-    [JsonIgnore] public string ShortfallDisplay => StockPresentation.Quantity(ShortfallQuantity, SourceUnit);
+    [JsonIgnore] public string AvailableDisplay => StockPresentation.Quantity(AvailableQuantity, InventoryUnit ?? SourceUnit);
+    [JsonIgnore] public string RemainingDisplay => StockPresentation.Quantity(RemainingQuantity, InventoryUnit ?? SourceUnit);
+    [JsonIgnore] public string ShortfallDisplay => StockPresentation.Quantity(ShortfallQuantity, InventoryUnit ?? SourceUnit);
     [JsonIgnore] public string FinalDisplay => StockPresentation.Quantity(FinalVolume, FinalVolumeUnit);
     [JsonIgnore] public string ConcentrationDisplay => StockPresentation.Quantity(ActualConcentration, ConcentrationUnit);
     [JsonIgnore] public string PurityDisplay => ReferenceMaterialPresentation.Purity(PurityPercent);

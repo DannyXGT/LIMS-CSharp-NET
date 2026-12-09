@@ -3,6 +3,7 @@ namespace Lims.Contracts.ReferencePreparations;
 /// <summary>Explicit mass/volume conversions. ppm is not a mass concentration unit.</summary>
 public static class StockUnits
 {
+    public static bool IsVolumeInventory(string unit) => unit is "mL" or "L";
     public static decimal MilligramsPerMassUnit(string unit) => unit switch
     {
         "g" => 1000m, "mg" => 1m, "µg" or "μg" or "ug" => 0.001m,
@@ -28,25 +29,33 @@ public static class StockUnits
         if (purity is <= 0 or > 100) throw new ArgumentException("La pureza debe estar entre 0 y 100 %.", nameof(purity));
         var liters = request.FinalVolume * LitersPerVolumeUnit(request.FinalVolumeUnit);
         var concentrationFactor = MilligramsPerLiter(request.ConcentrationUnit);
-        var massFactor = MilligramsPerMassUnit(sourceUnit);
+        var volumeInventory = IsVolumeInventory(sourceUnit);
+        var weightUnit = volumeInventory ? "mg" : sourceUnit;
+        if (!volumeInventory && request.SourceVolumeTaken is not null)
+            throw new ArgumentException("El volumen utilizado solo corresponde a inventario en mL o L.");
+        if (request.SourceVolumeTaken is { } sourceVolume) Validate(sourceVolume, "volumen utilizado del frasco");
+        var massFactor = MilligramsPerMassUnit(weightUnit);
         var calculated = request.TargetConcentration * concentrationFactor * liters / (purity / 100m) / massFactor;
         decimal? actual = null;
         decimal? real = null;
         if (request.ActualWeight is { } weight)
         {
             Validate(weight, "peso tomado");
-            actual = ConvertMass(weight, request.ActualWeightUnit ?? sourceUnit, sourceUnit);
+            actual = ConvertMass(weight, request.ActualWeightUnit ?? weightUnit, weightUnit);
             // Reject unrepresentable debits at the existing balance/ledger precision. Never silently round a physical measurement.
             Validate(actual.Value, "peso tomado convertido a la unidad del estándar");
             real = actual * massFactor * (purity / 100m) / liters / concentrationFactor;
             if (real is <= 0 or >= 1000000000000m) throw new ArgumentException("La concentración real queda fuera del rango admitido.");
         }
         if (calculated is <= 0 or >= 1000000000000m) throw new ArgumentException("El peso a tomar queda fuera del rango admitido.");
-        var needed = actual ?? calculated;
-        return new(calculated, actual, sourceUnit, available, actual is null ? null : Math.Max(0, available - actual.Value),
-            Math.Max(0, needed - available), needed <= available, purity, request.TargetConcentration, real,
+        // Mass determines concentration; a separately measured volume determines the
+        // debit of a volume-based bottle. Never assume a density or equate mg with mL.
+        var needed = volumeInventory ? request.SourceVolumeTaken : actual ?? calculated;
+        return new(calculated, actual, weightUnit, available, actual is null || needed is null ? null : Math.Max(0, available - needed.Value),
+            needed is null ? 0 : Math.Max(0, needed.Value - available), needed is not null && needed <= available, purity, request.TargetConcentration, real,
             request.ConcentrationUnit, request.FinalVolume, request.FinalVolumeUnit,
-            "Peso a tomar = C × V ÷ pureza; concentración real = peso tomado × pureza ÷ V (unidades convertidas)");
+            "Peso a tomar = C × V ÷ pureza; concentración real = peso tomado × pureza ÷ V (unidades convertidas)",
+            volumeInventory ? sourceUnit : null, request.SourceVolumeTaken);
     }
     private static void Validate(decimal value, string name)
     {

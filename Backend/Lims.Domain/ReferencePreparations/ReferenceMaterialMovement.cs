@@ -7,12 +7,12 @@ public sealed class ReferenceMaterialMovement
     public ReferenceMaterialMovement(ReferencePreparation preparation, decimal balanceBefore, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(preparation);
-        if (balanceBefore < preparation.ActualWeight) throw new ArgumentException("No hay suficiente material disponible.", nameof(balanceBefore));
+        if (balanceBefore < preparation.SourceConsumptionQuantity) throw new ArgumentException("No hay suficiente material disponible.", nameof(balanceBefore));
         Id = Guid.NewGuid();
         PreparationId = preparation.Id;
         Preparation = preparation;
         SourceMaterialId = preparation.SourceMaterialId;
-        Quantity = preparation.ActualWeight;
+        Quantity = preparation.SourceConsumptionQuantity;
         Unit = preparation.SourceUnit;
         BalanceBefore = balanceBefore;
         BalanceAfter = balanceBefore - Quantity;

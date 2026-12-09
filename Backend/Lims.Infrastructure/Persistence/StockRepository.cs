@@ -35,7 +35,8 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
         }
         // Classify every matching material by its own persisted identity. An archived
         // bottle must never hide a different active bottle with the same CAS.
-        // The eligibility conditions are unchanged; exclusions explain all other matches.
+        // Pure standards may be inventoried by mass or volume. Actual mass and measured
+        // source volume are recorded separately when a volume-based bottle is weighed.
         var classified = candidates.Select(source => new
         {
             Source = source,
@@ -44,8 +45,8 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
                 source.Presentation != "Solid" ? "commercial" :
                 source.AvailableQuantity <= 0 ? "no_balance" :
                 HistoricalEntryPolicy.EnforceCurrentExpiration && source.ExpirationDate < today ? "expired" :
-                source.Unit.Symbol == "g" || source.Unit.Symbol == "mg" || source.Unit.Symbol == "µg" || source.Unit.Symbol == "μg" || source.Unit.Symbol == "ug" ? null :
-                source.Unit.Symbol == "mL" || source.Unit.Symbol == "L" ? "volume_inventory" : "unsupported_unit",
+                source.Unit.Symbol == "g" || source.Unit.Symbol == "mg" || source.Unit.Symbol == "µg" || source.Unit.Symbol == "μg" || source.Unit.Symbol == "ug" ||
+                source.Unit.Symbol == "mL" || source.Unit.Symbol == "L" ? null : "unsupported_unit",
         });
         var query = classified.Where(row => row.Exclusion == null).Select(row => row.Source);
         var count = await query.CountAsync(cancellationToken).ConfigureAwait(false);
@@ -93,7 +94,7 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
                 if (solvents.Length != solventIds.Length || solvents.Any(s => !s.IsActive))
                     return OperationResult.Failure<StockDetail>(new OperationError(ErrorCodes.ValidationError, "Seleccione solventes activos del catálogo actual."));
                 var movement = new ReferenceMaterialMovement(preparation, source.AvailableQuantity, now);
-                source.Consume(preparation.ActualWeight, preparation.PreparedByUserId, now, today,
+                source.Consume(preparation.SourceConsumptionQuantity, preparation.PreparedByUserId, now, today,
                     enforceCurrentExpiration: HistoricalEntryPolicy.EnforceCurrentExpiration);
                 dbContext.ReferencePreparations.Add(preparation);
                 dbContext.ReferenceMaterialMovements.Add(movement);
@@ -161,9 +162,10 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
         var source = new StockSource(item.SourceMaterialId!.Value, item.SourceName, item.SourceCasNumber, item.SourceCatalogNumber,
             item.SourceLot, item.SourceBrand, item.SourceMethod, item.PurityPercentUsed, movement.BalanceBefore,
             item.SourceTotalQuantity, item.SourceUnit, item.SourceExpirationDate, item.SourceLocation, item.SourceVersion);
-        var calculation = new StockCalculation(item.CalculatedWeight, item.ActualWeight, item.SourceUnit,
+        var calculation = new StockCalculation(item.CalculatedWeight, item.ActualWeight, item.ActualWeightUnit,
             movement.BalanceBefore, movement.BalanceAfter, 0, true, item.PurityPercentUsed, item.TargetConcentration,
-            item.ActualConcentration, item.ConcentrationUnit, item.FinalVolume, item.FinalVolumeUnit, item.Formula);
+            item.ActualConcentration, item.ConcentrationUnit, item.FinalVolume, item.FinalVolumeUnit, item.Formula,
+            item.SourceVolumeTaken is null ? null : item.SourceUnit, item.SourceVolumeTaken);
         var solvents = await dbContext.StockSolvents.AsNoTracking().Where(s => s.PreparationId == id).OrderBy(s => s.Position)
             .Select(s => new StockSolventDetail(s.SolventId, s.Solvent.Name, s.Solvent.Abbreviation, s.Percent, s.Position))
             .ToArrayAsync(cancellationToken).ConfigureAwait(false);
