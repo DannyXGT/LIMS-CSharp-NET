@@ -22,6 +22,54 @@ namespace Lims.Api.Tests;
 
 public sealed class StockEndpointsTests : IDisposable
 {
+    [Theory]
+    [InlineData("missing-method", "componentes instalados")]
+    [InlineData("missing-field", "componentes instalados")]
+    [InlineData("type-load", "componentes instalados")]
+    [InlineData("cast", "formato")]
+    [InlineData("format", "formato")]
+    [InlineData("null-reference", "dato que no estaba disponible")]
+    [InlineData("empty", "no lo encontró")]
+    [InlineData("multiple", "varios registros")]
+    [InlineData("nullable", "valor obligatorio")]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2201:Do not raise reserved exception types", Justification = "Injects runtime exceptions into the fake service to verify safe API error translation.")]
+    public async Task RecognizedServerFailuresHaveReadableCauseAndActionWithoutRawExceptionDetails(string kind, string explanation)
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = kind switch
+        {
+            "missing-method" => new MissingMethodException("private-assembly-name"),
+            "missing-field" => new MissingFieldException("private-field-name"),
+            "type-load" => new TypeLoadException("private-type-name"),
+            "cast" => new InvalidCastException("private-value"),
+            "format" => new FormatException("private-value"),
+            "null-reference" => new NullReferenceException("private-value"),
+            "empty" => new InvalidOperationException("Sequence contains no elements"),
+            "multiple" => new InvalidOperationException("Sequence contains more than one element"),
+            _ => new InvalidOperationException("Nullable object must have a value."),
+        };
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.False(response.IsSuccessStatusCode);
+        Assert.StartsWith("No se pudo guardar el Stock preparado.", error.Message, StringComparison.Ordinal);
+        Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("System.", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(error.CorrelationId, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Referencia de soporte", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MissingSourceVolumeColumnExplainsTheSpecificRequiredStockUpdate()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = new PostgresException("column p.source_volume_taken does not exist", "ERROR", "ERROR", "42703", columnName: "source_volume_taken");
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("actualización de Stock por volumen", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("source_volume_taken", error.Message, StringComparison.Ordinal);
+    }
     private const string Path = "/api/reference-materials/preparations/stock";
     private readonly AuthenticationApiFactory _baseFactory = new();
     private readonly WebApplicationFactory<Program> _factory;

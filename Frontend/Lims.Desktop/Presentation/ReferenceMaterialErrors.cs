@@ -4,32 +4,44 @@ namespace Lims.Desktop.Presentation;
 
 internal static class ReferenceMaterialErrors
 {
+    private static readonly string[] SupportLabels = ["Referencia de soporte", "ID de soporte", "Error código para el soporte", "Error codigo para el soporte", "Código de soporte", "Codigo de soporte"];
+    private static readonly string[] FriendlyFailurePrefixes = ["No se pudo ", "El servidor ", "La API ", "La base de datos ", "El servicio ", "Los componentes ", "Un dato ", "Falta ", "Ocurrió un fallo "];
     public static string PreparationMessage(ApiError? error)
     {
         var message = error?.Code switch
         {
-            ErrorCodes.UnexpectedError when !HasExplanation(error) || IsLegacyUnexpectedMessage(error.Message) =>
+            ErrorCodes.UnexpectedError when !HasExplanation(error) || IsLegacyUnexpectedMessage(Explanation(error)) =>
                 "El servidor encontró un fallo interno y no pudo confirmar la operación. Conserve los datos y compruebe el listado antes de reintentar. Si persiste, solicite revisar el servicio de LIMS.",
-            ErrorCodes.DatabaseSchemaOutOfDate => "El servidor necesita actualizar el módulo de Preparaciones. La API y la base de datos no tienen las mismas actualizaciones; el administrador debe revisarlas antes de reintentar.",
+            ErrorCodes.DatabaseSchemaOutOfDate when !HasFriendlyFailure(error) => "El servidor necesita actualizar el módulo de Preparaciones. La API y la base de datos no tienen las mismas actualizaciones; el administrador debe revisarlas antes de reintentar.",
             ErrorCodes.ServerUnavailable when !HasExplanation(error) => "No se pudo comunicar con el servidor. Compruebe la conexión y vuelva a intentar; si persiste, solicite revisar el servicio de LIMS.",
             ErrorCodes.InvalidSession => "La sesión venció. Inicie sesión nuevamente.",
             ErrorCodes.Forbidden => "No tiene autorización para realizar esta operación.",
-            _ => HasExplanation(error) ? error!.Message : FallbackMessage(error?.Code),
+            _ => HasExplanation(error) ? Explanation(error) : FallbackMessage(error?.Code),
         };
-        var supportId = error?.CorrelationId;
-        return supportId is { Length: > 0 and <= 64 } &&
-            supportId.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
-            ? $"{message}{Environment.NewLine}Referencia de soporte: {supportId}."
-            : message;
+        return message;
     }
+
+    private static string Explanation(ApiError? error)
+    {
+        var message = error?.Message?.Trim() ?? string.Empty;
+        foreach (var label in SupportLabels)
+        {
+            var position = message.IndexOf(label, StringComparison.OrdinalIgnoreCase);
+            if (position >= 0) message = message[..position].TrimEnd();
+        }
+        if (!string.IsNullOrWhiteSpace(error?.CorrelationId) && message.Contains(error.CorrelationId, StringComparison.Ordinal))
+            message = message.Trim(' ', '.', ':', '\r', '\n') == error.CorrelationId ? string.Empty :
+                message.Replace(error.CorrelationId, string.Empty, StringComparison.Ordinal).Trim();
+        return message;
+    }
+
+    private static bool HasFriendlyFailure(ApiError? error) => FriendlyFailurePrefixes.Any(prefix => Explanation(error).StartsWith(prefix, StringComparison.Ordinal));
 
     private static bool HasExplanation(ApiError? error)
     {
-        if (string.IsNullOrWhiteSpace(error?.Message)) return false;
-        var message = error.Message.Trim();
-        if (message == error.Code || message == error.CorrelationId || Guid.TryParse(message, out _)) return false;
-        if (!string.IsNullOrWhiteSpace(error.CorrelationId))
-            message = message.Replace(error.CorrelationId, "", StringComparison.Ordinal).Trim(' ', '.', ':', '\r', '\n');
+        var message = Explanation(error);
+        if (string.IsNullOrWhiteSpace(message) || message == error?.Code || Guid.TryParse(message, out _)) return false;
+        if (error?.Code == ErrorCodes.UnexpectedError && !HasFriendlyFailure(error)) return false;
         return message.Length > 0 && message is not ("Error" or "Referencia de soporte" or "ID de soporte" or
             "Error código para el soporte" or "Error codigo para el soporte" or "Código de soporte" or "Codigo de soporte");
     }
@@ -61,7 +73,7 @@ internal static class ReferenceMaterialErrors
         ErrorCodes.ValidationError => ValidationMessage(error),
         ErrorCodes.NumericValueOutOfRange or ErrorCodes.DatabaseConstraintViolation or ErrorCodes.DatabaseAccessDenied or
             ErrorCodes.DatabaseOperationFailed or ErrorCodes.Timeout or ErrorCodes.UnexpectedError =>
-            HasExplanation(error) && !IsLegacyUnexpectedMessage(error!.Message) ? error!.Message : FallbackMessage(error?.Code),
+            HasExplanation(error) && !IsLegacyUnexpectedMessage(Explanation(error)) ? Explanation(error) : FallbackMessage(error?.Code),
         _ => "No se pudo completar la operación. Intente nuevamente o contacte al administrador.",
     };
 

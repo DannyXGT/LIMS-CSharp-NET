@@ -30,6 +30,10 @@ internal static class ApiExceptionHandler
         // PostgreSQL also derives from NpgsqlException. A rejected write is not a lost connection.
         if (FindException<PostgresException>(exception) is { } postgres)
         {
+            if (postgres.SqlState == "42703" && (postgres.ColumnName == "source_volume_taken" ||
+                postgres.MessageText.Contains("source_volume_taken", StringComparison.Ordinal)))
+                return (503, ErrorCodes.DatabaseSchemaOutOfDate,
+                    "La base de datos todavía no permite registrar el volumen utilizado del frasco. El administrador debe aplicar la actualización de Stock por volumen antes de guardar.");
             return postgres.SqlState switch
             {
                 "42P01" or "42703" or "42883" => (503, ErrorCodes.DatabaseSchemaOutOfDate,
@@ -65,6 +69,35 @@ internal static class ApiExceptionHandler
         if (FindException<NpgsqlException>(exception) is not null)
             return (503, ErrorCodes.ServerUnavailable,
                 "La API no pudo comunicarse con la base de datos. El administrador debe revisar la conexión y la disponibilidad de la base de datos antes de reintentar.");
+
+        if (FindException<MissingMethodException>(exception) is not null || FindException<MissingFieldException>(exception) is not null ||
+            FindException<TypeLoadException>(exception) is not null || FindException<System.Reflection.ReflectionTypeLoadException>(exception) is not null ||
+            FindException<BadImageFormatException>(exception) is not null)
+            return (503, ErrorCodes.ServerUnavailable,
+                "Los componentes instalados del servicio no son compatibles entre sí. El administrador debe publicar el paquete completo de la misma versión y reiniciar la API.");
+
+        if (FindException<InvalidCastException>(exception) is not null || FindException<FormatException>(exception) is not null)
+            return (500, ErrorCodes.UnexpectedError,
+                "Un dato del origen o del resultado tiene un formato que el servicio no puede leer. El administrador debe revisar la compatibilidad de los datos con la versión instalada; conserve el formulario y compruebe el listado antes de reintentar.");
+
+        if (FindException<NullReferenceException>(exception) is not null)
+            return (500, ErrorCodes.UnexpectedError,
+                "El servidor intentó utilizar un dato que no estaba disponible. Se necesita corregir esa lectura en el servicio de LIMS; conserve el formulario y compruebe el listado antes de reintentar.");
+
+        if (FindException<InvalidOperationException>(exception) is { } operation)
+        {
+            if (operation.Message is "Sequence contains no elements" or "Sequence contains no elements." or
+                "Sequence contains no matching element" or "Sequence contains no matching element.")
+                return (500, ErrorCodes.UnexpectedError,
+                    "El servidor esperaba un registro necesario para completar la operación y no lo encontró. Actualice el listado; si persiste, se debe revisar el registro y sus relaciones en el servicio de LIMS.");
+            if (operation.Message is "Sequence contains more than one element" or "Sequence contains more than one element." or
+                "Sequence contains more than one matching element" or "Sequence contains more than one matching element.")
+                return (500, ErrorCodes.UnexpectedError,
+                    "El servidor encontró varios registros donde esperaba uno. Se deben revisar las relaciones y los movimientos de la preparación antes de volver a guardarla.");
+            if (operation.Message is "Nullable object must have a value" or "Nullable object must have a value.")
+                return (500, ErrorCodes.UnexpectedError,
+                    "El servidor intentó leer un valor obligatorio que no estaba disponible. Se necesita corregir la lectura de ese registro en el servicio de LIMS; conserve el formulario y compruebe el listado antes de reintentar.");
+        }
 
         return (500, ErrorCodes.UnexpectedError,
             "El servidor encontró un fallo interno y no pudo confirmar el resultado. Conserve los datos y compruebe el listado antes de reintentar. Si persiste, solicite revisar el servicio de LIMS.");

@@ -105,11 +105,35 @@ public sealed partial class PhysicalProgrammingView
     private void BuildFeedback()
     {
         _readerFlyout=StyledFlyout();TrackFlyout(_readerFlyout);
-        _readerFlyout.Content=PlanningUi.Stack(PlanningUi.Text("Lector automático",16),_reader,PlanningUi.Text("USB teclado y detección COM. Escanee directamente en la estación activa.",12,true),Command("Reactivar lector · F8",()=>{_readerFlyout.Hide();_scannerPaused=false;_serial.Disconnect();if(CanScan)_serial.Connect();UpdateCommands();FocusScanner();return Task.CompletedTask;}),Command("Pausar lecturas",()=>{_readerFlyout.Hide();_scannerPaused=true;_keyboard.Clear();UpdateCommands();return Task.CompletedTask;}));
+        _readerButton=Command("",()=>Task.CompletedTask);_readerButton.Flyout=_readerFlyout;
+        _readerButton.MinHeight=28;_readerButton.Padding=new Thickness(8,3,8,3);
+        _readerSummary.MaxWidth=210;_readerSummary.TextWrapping=TextWrapping.NoWrap;_readerSummary.TextTrimming=TextTrimming.CharacterEllipsis;
+        _readerButton.Content=PlanningUi.Row(new LimsIcon{Icon=LimsIconKind.Digitization,Size=14},_readerDot,_readerSummary,new LimsIcon{Icon=LimsIconKind.ChevronDown,Size=10});
+        AutomationProperties.SetName(_readerButton,"Conexión y actividad del lector");
+        var connection=new ComboBox{MinWidth=300,Header="Conexión",Style=(Style)Application.Current.Resources["LimsCompactComboBoxStyle"]};
+        var speed=new ComboBox{Header="Velocidad COM",ItemsSource=new[]{9600,19200,38400,57600,115200},SelectedItem=_readerBaud,Style=(Style)Application.Current.Resources["LimsCompactComboBoxStyle"]};
+        AutomationProperties.SetName(connection,"Puerto del scanner");AutomationProperties.SetName(speed,"Velocidad del scanner");
+        var hint=PlanningUi.Text("Puerto abierto confirma la conexión COM. El contador confirma que llegaron datos. USB teclado se confirma con la primera lectura.",12,true);hint.MaxWidth=340;
+        _reader.MaxWidth=_readerActivity.MaxWidth=340;
+        _readerFlyout.Opening+=async(_,_)=>
+        {
+            try
+            {
+                var ports=await Task.Run(ReportScanner.Ports);if(_disposed)return;
+                connection.Items.Clear();connection.Items.Add("Automático · scanner USB / COM");connection.Items.Add("USB teclado");foreach(var port in ports)connection.Items.Add(port);
+                connection.SelectedIndex=_readerPort=="keyboard"?1:0;
+                if(_readerPort is not null&&_readerPort!="keyboard")connection.SelectedItem=ports.FirstOrDefault(p=>p.Path==_readerPort)??(object)connection.Items[0];
+            }
+            catch(Exception error)when(error is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException){hint.Text="No se pudieron enumerar puertos. Revise los permisos de Windows.";}
+        };
+        _readerFlyout.Content=PlanningUi.Stack(PlanningUi.Text("Conexión del lector",16),_reader,_readerActivity,connection,speed,hint,
+            Command("Aplicar conexión",()=>{_readerPort=connection.SelectedIndex==1?"keyboard":(connection.SelectedItem as ReportScannerPort)?.Path;_readerBaud=speed.SelectedItem is int value?value:9600;_readerFlyout.Hide();RestartReader();return Task.CompletedTask;}),
+            Command("Reconectar · F8",()=>{_readerFlyout.Hide();RestartReader();return Task.CompletedTask;}),
+            Command("Pausar lecturas",()=>{_readerFlyout.Hide();_scannerPaused=true;_keyboard.Clear();UpdateCommands();return Task.CompletedTask;}));
         _status.FontSize=11;_status.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;
         var badge=new Border{Child=_status,Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush"),Padding=new Thickness(8,4,8,4),CornerRadius=new CornerRadius(4)};
         var guide=PlanningUi.Row(badge,_stationGuide);guide.Spacing=10;
-        var feedback=PlanningUi.Stack(PlanningUi.Split(guide,_environment),_notice);feedback.Spacing=6;
+        var feedback=PlanningUi.Stack(PlanningUi.Split(guide,PlanningUi.Row(_environment,_readerButton)),_notice);feedback.Spacing=6;
         PlanningUi.Place(_workPanel,feedback,2);
     }
 

@@ -19,6 +19,7 @@ Send-StockErrorCommand @{action='preparations'}
 Send-StockErrorCommand @{action='stockEditor'}
 Start-Sleep -Milliseconds 600
 Send-StockErrorCommand @{action='stockSelect';index=0}
+Send-StockErrorCommand @{action='formClosePopup'}
 foreach ($field in @(@{field='ConcentrationBox';text='100'},@{field='FinalQuantityBox';text='100'},@{field='ActualQuantityBox';text='10.1'})) {
     $field.action='stockText'; Send-StockErrorCommand $field
 }
@@ -35,7 +36,8 @@ foreach ($width in @(1366,1920)) {
     Send-StockErrorCommand @{action='formReport';name=$name}
     $report = Get-Content (Join-Path $evidence ($name+'.json')) -Raw -Encoding utf8 | ConvertFrom-Json
     if ($report.Message -notlike 'No se pudo guardar el Stock preparado.*') { throw 'The save failure lost its explanation.' }
-    if ($report.Message -notmatch 'decimales' -or $report.Message -notmatch 'Referencia de soporte: stock-numeric-fixture-123') { throw 'The cause, next step or secondary reference is missing.' }
+    if ($report.Message -notmatch 'decimales') { throw 'The cause and next step are missing.' }
+    if ($report.Message -match 'Referencia de soporte|stock-numeric-fixture-123') { throw 'A support code is still displayed to the user.' }
     if (-not $report.error.visible -or ($report.error.y + $report.error.height) -gt $report.footer.y + 1) { throw 'The full error is not visible above the footer.' }
     if (($report.footer.y + $report.footer.height) -gt $report.Size.Height + 1) { throw 'The footer extends beyond the visible dialog.' }
     if (-not $report.saveEnabled -or $report.Calculation.ActualWeight -ne 10.1) { throw 'The failed save lost form data or retry availability.' }
@@ -44,6 +46,14 @@ foreach ($width in @(1366,1920)) {
 Send-StockErrorCommand @{action='stockReport'}
 $stock = Get-Content (Join-Path $evidence 'interaction.json') -Raw -Encoding utf8 | ConvertFrom-Json
 if ($stock.CreateCalls -ne 1 -or $null -ne $stock.Created -or $stock.AvailableQuantity -ne 250) { throw 'The fixture error changed inventory or created a preparation.' }
-@{fixtureOnly=$true;passed=$true;resolutions=@('1366x768','1920x1080');scale=$report.RasterizationScale;checks=@('real WinUI Stock save surface','cause and next step before secondary support reference','full message above footer','form and retry preserved','no fixture inventory consumption')} |
+@{fixtureOnly=$true;passed=$true;resolutions=@('1366x768','1920x1080');scale=$report.RasterizationScale;checks=@('real WinUI Stock save surface','cause and next step without support codes','full message above footer','form and retry preserved','no fixture inventory consumption')} |
     ConvertTo-Json -Depth 5 | Set-Content (Join-Path $evidence 'validation-result.json') -Encoding utf8
 Write-Output 'Readable Stock save-error UI validation passed (fixture only).'
+if (-not $SkipStart) {
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+    $stockErrorWindow = Get-Content (Join-Path $evidence 'window.json') -Raw | ConvertFrom-Json
+    $stockErrorElement = [Windows.Automation.AutomationElement]::FromHandle([IntPtr]$stockErrorWindow.hwnd)
+    $stockErrorProcess = Get-Process -Id $stockErrorElement.Current.ProcessId
+    if (-not $stockErrorProcess.Path.StartsWith([IO.Path]::GetFullPath($evidence) + '\', [StringComparison]::OrdinalIgnoreCase)) {throw 'Unexpected fixture process.'}
+    $null = $stockErrorProcess.CloseMainWindow()
+}

@@ -44,14 +44,14 @@ public sealed partial class PhysicalProgrammingView
     }
     private void UpdateReaderState()
     {
-        _status.Text=_activeTab=="General"?"Consulta":CanCapture?"Lector listo":"Lectura en pausa";
+        _status.Text=ScanMode is null?"Consulta":CanCapture?"Escaneo habilitado":"Lectura en pausa";
         _status.Foreground=PlanningUi.Brush(CanCapture?"LimsSuccessBrush":"LimsTextSecondaryBrush");
         _stationGuide.Text=_actionMode=="Stickers"?"Generar stickers · escanee la worksheet":_actionMode=="Forms"?"Generar hojas · escanee el sticker":_activeTab=="General"?"Seleccione una estación para registrar lecturas":_scannerPaused?"Pulse F8 para reactivar":_windows.Count>0?"Continúe en la ventana del ensayo":_popupCount>0?"Cierre el menú para continuar escaneando":CanCapture?PhysicalStations.Label(_activeTab)+" · escanee directamente":"Escaneo no disponible en esta estación";
     }
     private void RefreshActions()
     {
         _actions.Items.Clear();
-        if(_activeTab=="Cut"&&Has(PhysicalPermissions.Stickers))Add("Generar stickers",LimsIconKind.Add,()=>BeginAction("Stickers"),_trackingReady);
+        if(Has(PhysicalPermissions.Stickers))Add("Generar stickers",LimsIconKind.Add,()=>BeginAction("Stickers"),_trackingReady);
         if(_actionMode is not null)Add("Volver al escaneo de la estación",LimsIconKind.ChevronLeft,()=>{_actionMode=null;_keyboard.Clear();UpdateCommands();FocusScanner();});
         if(Has(PhysicalPermissions.Stickers))Add("Impresión de stickers",LimsIconKind.Print,()=>Track(new PhysicalPrintWindow(_api)),_trackingReady);
         if(_actions.Items.Count>0)_actions.Items.Add(new MenuFlyoutSeparator());

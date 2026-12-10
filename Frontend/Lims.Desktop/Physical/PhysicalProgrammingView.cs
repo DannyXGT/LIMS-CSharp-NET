@@ -38,7 +38,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         _sheet.SizeChanged+=(_,e)=>{if(Math.Abs(e.NewSize.Width-_layoutWidth)>10){_layoutWidth=e.NewSize.Width;ConfigureColumns();}};
         _search.KeyDown+=async(_,e)=>{if(e.Key==VirtualKey.Enter&&PhysicalBarcode.StickerId(_search.Text) is null){e.Handled=true;_page=1;await Load();}};
         Loaded+=(_,_)=>{_visible=true;StartReader();UpdateCommands();};Unloaded+=(_,_)=>{_visible=false;StopReader();if(!_disposed)_query?.Cancel();};
-        var f8=new KeyboardAccelerator{Key=VirtualKey.F8};f8.Invoked+=(_,e)=>{e.Handled=true;_scannerPaused=false;_keyboard.Clear();UpdateCommands();FocusScanner();};KeyboardAccelerators.Add(f8);KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
+        var f8=new KeyboardAccelerator{Key=VirtualKey.F8};f8.Invoked+=(_,e)=>{e.Handled=true;RestartReader();};KeyboardAccelerators.Add(f8);KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         ConfigureColumns();UpdateCommands();
     }
     private bool Has(string permission)=>_permissions().Contains(permission,StringComparer.Ordinal);

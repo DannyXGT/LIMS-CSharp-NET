@@ -20,6 +20,7 @@ public partial class App
     {
         _physicalChild?.Close();_physicalChild=null;_physicalView?.Dispose();
         var scenario=data.TryGetProperty("scenario",out var value)?value.GetString()??"general":"general";
+        if(scenario.StartsWith("print-",StringComparison.Ordinal)&&scenario!="print-empty"){await ShowPhysicalPrintAsync(scenario);return;}
         var http=new PhysicalFixtureHttp(scenario);var reader=new PhysicalFixtureReader();
         IReadOnlyList<string> permissions=scenario=="cut-scan"?[PhysicalPermissions.View,PhysicalPermissions.Cut]:scenario=="read-only"?[PhysicalPermissions.View]:PhysicalPermissions.All;
         var profile=new UserProfile(1,"Técnico de Corte · sintético","synthetic.invalid",scenario=="cut-scan"?"Técnico de Corte":"Administrador",null,permissions);
@@ -31,9 +32,54 @@ public partial class App
         if(_window!.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)presenter.Restore();
         _window.AppWindow.MoveAndResize(new RectInt32(0,0,data.TryGetProperty("width",out var width)?width.GetInt32():1366,data.TryGetProperty("height",out var height)?height.GetInt32():768));
         await Task.Delay(100);await view.Load();
-        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan"=>"Prepare","verify" or "verify-open" or "parts-editor"=>"Verify",_=>"General"};
+        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan"=>"Prepare","verify" or "verify-open" or "parts-editor"=>"Verify",_=>"General"};
         if(tab!="General")await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[tab])!;
         var beforeQueries=http.PageQueries;var beforePrepare=http.Counts()["Prepare"];
+        if(scenario=="reader-general")
+        {
+            reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);
+            if(http.ScanCalls!=0||(int)Field("_receivedScans")!=1||!((TextBlock)Field("_receipt")).Text.Contains("General es de consulta",StringComparison.Ordinal))throw new InvalidOperationException("General silently discarded a received scan.");
+        }
+        if(scenario=="reader-paused")
+        {
+            typeof(PhysicalProgrammingView).GetField("_scannerPaused",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(view,true);
+            reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);
+            if(http.ScanCalls!=0||!((TextBlock)Field("_receipt")).Text.Contains("F8",StringComparison.Ordinal))throw new InvalidOperationException("Paused scanner silently discarded a read.");
+        }
+        if(scenario=="reader-invalid")
+        {
+            reader.Emit("PH1ZZ");await Task.Delay(100);
+            if(http.ScanCalls!=0||(int)Field("_receivedScans")!=1||!((TextBlock)Field("_receipt")).Text.Contains("Código no válido",StringComparison.Ordinal))throw new InvalidOperationException("Invalid barcode was not explained.");
+        }
+        if(scenario=="reader-status")
+        {
+            const string error="Puerto ocupado · COM4 · cierre otra aplicación que use el lector";
+            reader.Report(new(false,"COM4",error));await Task.Delay(100);
+            if(((TextBlock)Field("_reader")).Text!=error||((TextBlock)Field("_readerSummary")).Text!="Puerto ocupado")throw new InvalidOperationException("The real port error was hidden.");
+            reader.Report(new(true,"COM4","Conectado"));await Task.Delay(100);
+            if((int)Field("_receivedScans")!=0||!((TextBlock)Field("_readerSummary")).Text.Contains("Puerto abierto",StringComparison.Ordinal))throw new InvalidOperationException("Port opening was mistaken for a received barcode.");
+        }
+        if(scenario=="reader-reconnect")
+        {
+            var connections=reader.ConnectCalls;
+            typeof(PhysicalProgrammingView).GetField("_readerPort",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(view,"COM4");
+            typeof(PhysicalProgrammingView).GetField("_readerBaud",BindingFlags.Instance|BindingFlags.NonPublic)!.SetValue(view,19200);
+            typeof(PhysicalProgrammingView).GetMethod("RestartReader",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null);
+            if(reader.ConnectCalls!=connections+1||reader.LastPort!="COM4"||reader.LastBaud!=19200)throw new InvalidOperationException("Reconnect did not apply the selected connection.");
+        }
+        if(scenario=="reader-keyboard")
+        {
+            var search=(TextBox)Field("_search");var buffer=(ReportScannerInput)Field("_keyboard");
+            var flush=typeof(PhysicalProgrammingView).GetMethod("FlushKeyboard",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            search.Focus(FocusState.Programmatic);search.Text="LACOSTE"+PhysicalBarcode.Sticker(1);buffer.Append(PhysicalBarcode.Sticker(1));
+            if(!(bool)flush.Invoke(view,null)!)throw new InvalidOperationException("Physical keyboard frame was ignored.");
+            for(var i=0;i<60&&http.ScanCalls==0;i++)await Task.Delay(30);
+            if(http.ScanCalls!=1||search.Text!="LACOSTE")throw new InvalidOperationException("Keyboard frame changed the manual search.");
+            buffer.Append("PH1ZZ");if(!(bool)flush.Invoke(view,null)!)throw new InvalidOperationException("Invalid PH frame was silently ignored.");
+            buffer.Append("LACOSTE");if((bool)flush.Invoke(view,null)!)throw new InvalidOperationException("Ordinary typing was mistaken for a scan.");
+            typeof(PhysicalProgrammingView).GetMethod("BeginAction",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,["Stickers"]);
+            buffer.Append("GUAT26025770");if(!(bool)flush.Invoke(view,null)!)throw new InvalidOperationException("Worksheet frame was ignored in sticker generation mode.");
+        }
         if(scenario=="cut-scan")
         {
             reader.Emit(PhysicalBarcode.Sticker(1));reader.Emit(PhysicalBarcode.Sticker(2));
@@ -76,8 +122,9 @@ public partial class App
             if(scenario=="menu-scan-pause")
             {
                 reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);if(http.ScanCalls!=0)throw new InvalidOperationException("Reader captured input while actions were open.");
-                menu.Hide();await Task.Delay(150);reader.Emit(PhysicalBarcode.Sticker(1));for(var i=0;i<60&&http.ScanCalls==0;i++)await Task.Delay(30);
-                if(http.ScanCalls!=1)throw new InvalidOperationException("Reader did not resume after closing actions.");
+                if(((Queue<PhysicalScan>)Field("_queue")).Count!=1||(int)Field("_receivedScans")!=1)throw new InvalidOperationException("The menu silently discarded a received barcode.");
+                menu.Hide();for(var i=0;i<60&&http.ScanCalls==0;i++)await Task.Delay(30);
+                if(http.ScanCalls!=1)throw new InvalidOperationException("Queued read did not resume after closing actions.");
             }
         }
         if(scenario is "filters-menu" or "reader-menu")
@@ -116,7 +163,9 @@ public partial class App
     private sealed class PhysicalFixtureReader:IReportScanner
     {
         public event Action<ReportScannerState>? Status;public event Action<string>? Received;
-        public void Connect(string? path=null,int baud=9600)=>Status?.Invoke(new(false,null,"COM no detectado"));
+        public int ConnectCalls{get;private set;}public string? LastPort{get;private set;}public int LastBaud{get;private set;}
+        public void Connect(string? path=null,int baud=9600){ConnectCalls++;LastPort=path;LastBaud=baud;Status?.Invoke(new(false,null,"COM no detectado"));}
+        public void Report(ReportScannerState state)=>Status?.Invoke(state);
         public void Emit(string code){Status?.Invoke(new(true,"COM sintético","Conectado"));Received?.Invoke(code);}public void Disconnect(){ }public void Dispose(){ }
     }
     private sealed class PhysicalFixtureHttp:HttpMessageHandler,IHttpClientFactory

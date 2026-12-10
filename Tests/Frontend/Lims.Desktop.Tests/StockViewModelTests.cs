@@ -296,7 +296,7 @@ public sealed class StockViewModelTests
         var vm = Model(api);
         await ReadyAsync(vm);
         Assert.False(await vm.SaveAsync(CancellationToken.None));
-        Assert.Contains("Referencia de soporte: stock-save-123", vm.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("stock-save-123", vm.Message, StringComparison.Ordinal);
         Assert.Null(vm.Created);
         Assert.Equal(100, vm.SelectedSource!.AvailableQuantity);
         api.CreateError = null;
@@ -314,7 +314,7 @@ public sealed class StockViewModelTests
         var source = vm.SelectedSource;
         Assert.False(await vm.SaveAsync(CancellationToken.None));
         Assert.StartsWith(explanation, vm.Message, StringComparison.Ordinal);
-        Assert.Contains("Referencia de soporte: stock-decimal-123", vm.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("stock-decimal-123", vm.Message, StringComparison.Ordinal);
         Assert.Same(source, vm.SelectedSource);
         Assert.Null(vm.Created);
         Assert.True(vm.CanSave);

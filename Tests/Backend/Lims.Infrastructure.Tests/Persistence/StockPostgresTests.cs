@@ -25,6 +25,44 @@ public sealed class StockPostgresFactAttribute : FactAttribute
 public sealed class StockPostgresTests
 {
     [StockPostgresFact]
+    public async Task AnilineIncidentMeasurementsSaveReopenAndRetryWithoutChangingDatesOrVolumeUnits()
+    {
+        await using var fixture = await Fixture.CreateAsync(250);
+        await using var db = fixture.Context();
+        // 99.86% reproduces the displayed 990.61 mg/L; the live source was not queried.
+        var source = new ReferenceMaterial(Guid.NewGuid(), "Aniline", null, "INCIDENT-TEST",
+            await db.ReferenceMethods.FirstAsync(), 99.86m, "INCIDENT-TEST", "Prueba aislada",
+            new(2026, 1, 1), new(2029, 2, 6), 1, await db.ReferenceUnits.SingleAsync(u => u.Symbol == "mL"),
+            1, "20", await db.ReferenceLocations.FirstAsync(), 42, DateTimeOffset.UtcNow);
+        db.ReferenceMaterials.Add(source);
+        // Preserve the reported legacy CAS literally, without changing the live catalog.
+        db.Entry(source).Property(m => m.CasNumber).CurrentValue = "62-53-2";
+        await db.SaveChangesAsync();
+        var request = fixture.Request(1000) with
+        {
+            Name = "Stock de Aniline", Compound = "Aniline", PreparationDate = new(2026, 11, 20),
+            ExpirationDate = new(2027, 11, 20), StorageTemperature = "-18", Solvents = [new(3, 100)],
+            Calculation = new(source.Id, source.Version, 1000, "mg/L", 25, "mL", 0.0248m, "g", 0.0248m),
+        };
+        var service = Service(db);
+        var result = await service.CreateAsync(request, 42, default);
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.True((await service.CreateAsync(request, 42, default)).IsSuccess);
+        await using var reopened = fixture.Context();
+        var detail = (await Service(reopened).GetAsync(request.RequestId, default)).Value!;
+        Assert.Equal(990.6112m, detail.Calculation.ActualConcentration);
+        Assert.Equal(25 / 0.9986m, detail.Calculation.CalculatedWeight);
+        Assert.Equal(24.8m, detail.Calculation.ActualWeight);
+        Assert.Equal(0.0248m, detail.Consumption.Quantity);
+        Assert.Equal("mL", detail.Consumption.Unit);
+        Assert.Equal(0.9752m, detail.Consumption.BalanceAfter);
+        Assert.Equal(new DateOnly(2026, 11, 20), detail.Preparation.PreparationDate);
+        Assert.Equal(new DateOnly(2027, 11, 20), detail.Preparation.ExpirationDate);
+        Assert.Equal("-18", detail.StorageTemperature);
+        Assert.Equal("62-53-2", detail.Source.CasNumber);
+        Assert.Single(await reopened.ReferenceMaterialMovements.ToArrayAsync());
+    }
+    [StockPostgresFact]
     public async Task VolumeBottlePersistsMeasuredMassAndVolumeDebitsOnlyVolumeAndRetriesOnce()
     {
         await using var fixture = await Fixture.CreateAsync(250);
