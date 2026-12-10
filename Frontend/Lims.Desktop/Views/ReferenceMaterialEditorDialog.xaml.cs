@@ -67,6 +67,9 @@ public sealed partial class ReferenceMaterialEditorDialog : ContentDialog
         PurityBox.Text = detail.PurityPercent is { } purity ? ReferenceMaterialInput.FormatDecimal(purity) : "";
         LotBox.Text = ReferenceMaterialPresentation.Optional(detail.Lot, string.Empty);
         BrandBox.Text = ReferenceMaterialPresentation.Optional(detail.Brand, string.Empty);
+        ManufacturerBox.Text = detail.Manufacturer ?? string.Empty;
+        CertifyingBodyBox.Text = detail.CertifyingBody ?? string.Empty;
+        AccreditationNumberBox.Text = detail.AccreditationNumber ?? string.Empty;
         ReceivedDatePicker.Date = ToDateTimeOffset(detail.ReceivedDate);
         ExpirationDatePicker.Date = ToDateTimeOffset(detail.ExpirationDate);
         PresentationBox.Text = ReferenceMaterialInput.FormatDecimal(detail.PresentationQuantity);
@@ -101,7 +104,8 @@ public sealed partial class ReferenceMaterialEditorDialog : ContentDialog
         NameBox.Text.Trim(), EmptyToNull(CasBox.Text), EmptyToNull(CatalogBox.Text), SelectedMethodId(),
         ReferenceMaterialInput.ParseDecimal(PurityBox.Text), LotBox.Text.Trim(), BrandBox.Text.Trim(), ToDateOnly(ReceivedDatePicker.Date),
         ToDateOnly(ExpirationDatePicker.Date), ReferenceMaterialInput.ParseDecimal(PresentationBox.Text), SelectedUnitId(),
-        ReferenceMaterialInput.ParsePackageCount(PackageCountBox.Text), StorageTemperatureBox.Text.Trim(), SelectedLocationId());
+        ReferenceMaterialInput.ParsePackageCount(PackageCountBox.Text), StorageTemperatureBox.Text.Trim(), SelectedLocationId(),
+        Manufacturer: ManufacturerBox.Text.Trim(), CertifyingBody: CertifyingBodyBox.Text.Trim(), AccreditationNumber: AccreditationNumberBox.Text.Trim());
 
     public UpdateReferenceMaterialRequest UpdateRequest(Guid version)
     {
@@ -110,7 +114,8 @@ public sealed partial class ReferenceMaterialEditorDialog : ContentDialog
             request.Name, request.CasNumber, request.CatalogNumber, request.MethodId, request.PurityPercent,
             request.Lot, request.Brand, request.ReceivedDate, request.ExpirationDate,
             request.PresentationQuantity, request.UnitId, request.PackageCount,
-            request.StorageTemperature, request.LocationId, version, request.Presentation, request.Commercial);
+            request.StorageTemperature, request.LocationId, version, request.Presentation, request.Commercial,
+            request.Manufacturer, request.CertifyingBody, request.AccreditationNumber);
     }
 
     private void OnOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
@@ -364,7 +369,7 @@ public sealed partial class ReferenceMaterialEditorDialog : ContentDialog
         EditorSurface.IsHitTestVisible = !isSaving;
         foreach (var field in new Control[] { NameBox, CasBox, CatalogBox, MethodBox, LotBox, BrandBox,
             PurityBox, ReceivedDatePicker, ExpirationDatePicker, PresentationBox, UnitCombo,
-            PackageCountBox, StorageLocationBox, StorageTemperatureBox }) field.IsEnabled = !isSaving;
+            PackageCountBox, StorageLocationBox, StorageTemperatureBox, ManufacturerBox, CertifyingBodyBox, AccreditationNumberBox }) field.IsEnabled = !isSaving;
         SaveButtonText.Text = isSaving ? "Guardando..." : _idleSaveText;
     }
 

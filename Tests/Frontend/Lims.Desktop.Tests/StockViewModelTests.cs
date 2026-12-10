@@ -10,6 +10,49 @@ namespace Lims.Desktop.Tests;
 public sealed class StockViewModelTests
 {
     [Fact]
+    public async Task CommittedVolumeBottleRefreshPreservesRecordedInputsAndCannotShowMissingVolumeOrSaveAgain()
+    {
+        var api = new FakeStockApi();
+        var vm = Model(api);
+        await ReadyAsync(vm);
+        var bottle = Source with { Unit = "mL", AvailableQuantity = 1, TotalQuantity = 1, PurityPercent = 99.29m };
+        vm.Sources[0] = bottle;
+        vm.SelectedSource = bottle;
+        vm.Concentration = "1000"; vm.FinalVolume = "25";
+        vm.ActualWeightUnit = "g"; vm.ActualQuantity = "0.0248"; vm.SourceVolumeTaken = "0.025";
+        api.Created = api.Created with
+        {
+            Source = bottle,
+            Calculation = vm.Calculation!,
+            Preparation = api.Created.Preparation with { ActualConcentration = 984.9568m, ActualWeight = 24.8m, ActualWeightUnit = "mg" },
+            Consumption = api.Created.Consumption with { Quantity = 0.025m, Unit = "mL", BalanceBefore = 1, BalanceAfter = 0.975m },
+        };
+        // Match the real selector's two-way binding when its selected collection row is replaced.
+        vm.Sources.CollectionChanged += (_, change) =>
+        {
+            if (change.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Replace)
+                vm.SelectedSource = (StockSource)change.NewItems![0]!;
+        };
+        Assert.True(await vm.SaveAsync(default));
+        Assert.Empty(vm.Message);
+        Assert.Equal("0.0248", vm.ActualQuantity);
+        Assert.Equal("g", vm.ActualWeightUnit);
+        Assert.Equal("0.025", vm.SourceVolumeTaken);
+        Assert.Equal(0.975m, vm.SelectedSource!.AvailableQuantity);
+        Assert.Same(api.Created, vm.Created);
+        Assert.False(vm.CanSave);
+        Assert.False(await vm.SaveAsync(default));
+        Assert.Single(api.Requests);
+        await vm.PreviewAsync(default);
+        Assert.Empty(vm.Message);
+        vm.BeginNew();
+        Assert.Null(vm.Created);
+        Assert.Null(vm.SelectedSource);
+        Assert.Null(vm.Calculation);
+        Assert.Empty(vm.SourceVolumeTaken);
+    }
+
+    [Fact]
     public async Task VolumeBottleKeepsWeightAndMeasuredVolumeSeparateAndClearsThemWhenSourceChanges()
     {
         var api = new FakeStockApi(); var vm = Model(api); await ReadyAsync(vm);
@@ -543,7 +586,7 @@ public sealed class StockViewModelTests
         public Func<StockCalculationRequest, Task<ApiCallResult<StockCalculation>>>? PreviewHandler { get; set; }
         public bool FailFirstCreate { get; set; }
         public string? CreateErrorCode { get; set; }
-        public StockDetail Created { get; } = new(new StockSummary(Guid.NewGuid(), "STK-20261006-001", "Stock", Source.Name, Source.Lot,
+        public StockDetail Created { get; set; } = new(new StockSummary(Guid.NewGuid(), "STK-20261006-001", "Stock", Source.Name, Source.Lot,
             100, 100, "mg/L", 100, "mL", new DateOnly(2026, 10, 6), "Ana López", "Active"), Source, Calculation,
             new(Guid.NewGuid(), 10, "mg", 100, 90, "Ana López", DateTimeOffset.UtcNow), null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Guid.NewGuid());
         public Task<ApiCallResult<IReadOnlyList<SolventOption>>> SolventsAsync(string? search, CancellationToken cancellationToken) => Task.FromResult(Ok<IReadOnlyList<SolventOption>>([new(4, "Metanol", "MeOH", true, 3), new(8, "Agua", "H2O", true, 7), new(3, "Acetonitrilo", "ACN", true, 2)]));

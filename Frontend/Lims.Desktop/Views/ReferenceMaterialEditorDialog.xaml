@@ -135,6 +135,18 @@
                         <TextBlock x:Name="StorageTemperatureError" Style="{StaticResource LimsInlineErrorStyle}" />
                     </StackPanel>
                 </Grid>
+                <StackPanel Grid.Row="6" Spacing="3">
+                    <TextBlock Style="{StaticResource LimsFormLabelStyle}" Text="Fabricante" TextWrapping="Wrap" />
+                    <TextBox x:Name="ManufacturerBox" AutomationProperties.Name="Fabricante" MaxLength="200" Style="{StaticResource LimsCompactTextBoxStyle}" TabIndex="15" />
+                </StackPanel>
+                <StackPanel Grid.Row="6" Grid.Column="1" Spacing="3">
+                    <TextBlock Style="{StaticResource LimsFormLabelStyle}" Text="Ente que certifica" TextWrapping="Wrap" />
+                    <TextBox x:Name="CertifyingBodyBox" AutomationProperties.Name="Ente que certifica" MaxLength="200" Style="{StaticResource LimsCompactTextBoxStyle}" TabIndex="16" />
+                </StackPanel>
+                <StackPanel Grid.Row="6" Grid.Column="2" Spacing="3">
+                    <TextBlock Style="{StaticResource LimsFormLabelStyle}" Text="Número de acreditación" TextWrapping="Wrap" />
+                    <TextBox x:Name="AccreditationNumberBox" AutomationProperties.Name="Número de acreditación" MaxLength="120" Style="{StaticResource LimsCompactTextBoxStyle}" TabIndex="17" />
+                </StackPanel>
             </Grid>
         </ScrollViewer>
 
@@ -149,13 +161,13 @@
                     <TextBlock x:Name="SaveError" MaxWidth="520" Foreground="{ThemeResource LimsErrorTextBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                     <StackPanel x:Name="SupportIdPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                         <TextBlock x:Name="SupportIdText" VerticalAlignment="Center" Style="{StaticResource LimsCaptionStyle}" />
-                        <Button x:Name="CopySupportIdButton" Padding="8,3" Click="OnCopySupportIdClick" Content="Copiar referencia" TabIndex="17" />
+                        <Button x:Name="CopySupportIdButton" Padding="8,3" Click="OnCopySupportIdClick" Content="Copiar referencia" TabIndex="20" />
                     </StackPanel>
                 </StackPanel>
-                <Button x:Name="CancelButton" AutomationProperties.Name="Cancelar" Grid.Column="1" MinWidth="92" Click="OnCancelClick" Style="{StaticResource LimsStandardsSecondaryButtonStyle}" TabIndex="15">
+                <Button x:Name="CancelButton" AutomationProperties.Name="Cancelar" Grid.Column="1" MinWidth="92" Click="OnCancelClick" Style="{StaticResource LimsStandardsSecondaryButtonStyle}" TabIndex="18">
                     Cancelar
                 </Button>
-                <Button x:Name="SaveButton" AutomationProperties.Name="{Binding Text, ElementName=SaveButtonText}" Grid.Column="2" MinWidth="164" Click="OnSaveClick" Style="{StaticResource LimsPrimaryButtonStyle}" TabIndex="16">
+                <Button x:Name="SaveButton" AutomationProperties.Name="{Binding Text, ElementName=SaveButtonText}" Grid.Column="2" MinWidth="164" Click="OnSaveClick" Style="{StaticResource LimsPrimaryButtonStyle}" TabIndex="19">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ProgressRing x:Name="SaveProgressRing" Width="16" Height="16" IsActive="False" Visibility="Collapsed" />
                         <TextBlock x:Name="SaveButtonText" Text="Guardar estándar" />

@@ -52,7 +52,16 @@ try {
     Send-VolumeCommand @{action='stockReport'}
     $saved = Get-Content (Join-Path $evidence 'interaction.json') -Raw -Encoding utf8 | ConvertFrom-Json
     if ($saved.Created.Consumption.Quantity -ne 0.025 -or $saved.Created.Consumption.Unit -ne 'mL' -or $saved.AvailableQuantity -ne 0.975 -or $saved.Created.Preparation.ActualWeightUnit -ne 'mg') {throw 'The fixture must debit mL and preserve the weighed mass.'}
-    @{fixtureOnly=$true;passed=$true;scale=$ready.RasterizationScale;checks=@('mL bottle found by partial CAS','measured volume required','mass-based concentration','volume-based debit','1366x768 and 1920x1080')} |
+    if ($saved.Message -or $saved.CanSave -or $saved.CreateCalls -ne 1) {throw 'A created Stock must not display missing-volume validation or allow duplicate creation.'}
+    foreach ($width in @(1366,1920)) {
+        $height = if ($width -eq 1366) {768} else {1080}
+        Send-VolumeCommand @{action='size';width=$width;height=$height}
+        Send-VolumeCommand @{action='formReport';name=('volume-success-' + $width)}
+        $success = Get-Content (Join-Path $evidence ('volume-success-' + $width + '.json')) -Raw -Encoding utf8 | ConvertFrom-Json
+        if (-not $success.success.visible -or $success.error.visible -or $success.SourceVolumeTaken -ne '0.025' -or $success.successWeight -notmatch '24.8 mg') {throw 'The confirmation must show the recorded weight and preserve the measured volume without an error.'}
+        & $driver -Action Capture -EvidenceFolder $folder -Name ('volume-success-' + $width)
+    }
+    @{fixtureOnly=$true;passed=$true;scale=$ready.RasterizationScale;checks=@('mL bottle found by partial CAS','measured volume required','mass-based concentration','volume-based debit','created Stock has no false missing-volume validation','recorded mass shown','single creation and debit','1366x768 and 1920x1080')} |
         ConvertTo-Json -Depth 5 | Set-Content (Join-Path $evidence 'validation-result.json') -Encoding utf8
 } finally {
     if (Test-Path (Join-Path $evidence 'window.json')) {

@@ -206,7 +206,7 @@ public sealed class AuthenticationEndpointsTests : IClassFixture<AuthenticationA
             3,
             1,
             "T ambiente",
-            1);
+            1, Manufacturer: "Fabricante Álvarez", CertifyingBody: "Ente de certificación", AccreditationNumber: "LAB/17034-123");
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/reference-materials")
         {
             Content = JsonContent.Create(payload),
@@ -221,6 +221,9 @@ public sealed class AuthenticationEndpointsTests : IClassFixture<AuthenticationA
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal("/api/reference-materials/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", response.Headers.Location?.ToString());
         Assert.Equal(payload, _factory.LastCreateRequest);
+        Assert.Equal(payload.Manufacturer, responseBody?.Manufacturer);
+        Assert.Equal(payload.CertifyingBody, responseBody?.CertifyingBody);
+        Assert.Equal(payload.AccreditationNumber, responseBody?.AccreditationNumber);
         Assert.Equal("Naphthol AS", responseBody?.Name);
         Assert.Equal(98.09m, responseBody?.PurityPercent);
         Assert.Equal("mg", responseBody?.Unit);

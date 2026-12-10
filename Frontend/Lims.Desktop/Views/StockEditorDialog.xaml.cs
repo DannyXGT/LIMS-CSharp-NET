@@ -98,7 +98,7 @@ public sealed partial class StockEditorDialog : ContentDialog
         EditorHeading.Description = "Preparación en laboratorio · estándar, cantidades y composición";
         LaboratoryLayout.Visibility = success ? Visibility.Collapsed : Visibility.Visible;
         CommercialEntry.Visibility = Visibility.Collapsed;
-        MessageText.Visibility = string.IsNullOrWhiteSpace(ViewModel.Message) ? Visibility.Collapsed : Visibility.Visible;
+        MessageText.Visibility = success || string.IsNullOrWhiteSpace(ViewModel.Message) ? Visibility.Collapsed : Visibility.Visible;
         SaveButton.Visibility = success ? Visibility.Collapsed : Visibility.Visible;
         SaveButton.IsEnabled = ViewModel.CanSave;
         FooterStatus.Text = success ? "Preparación registrada" : ViewModel.CanSave ? "Listo para guardar" : StockRequirement();
@@ -128,6 +128,8 @@ public sealed partial class StockEditorDialog : ContentDialog
         {
             SuccessCode.Text = created.Preparation.Code;
             SuccessResult.Text = $"{created.Preparation.ConcentrationDisplay} · {created.Preparation.FinalDisplay}";
+            var weight = created.Preparation.ActualWeight?.ToString("0.######", System.Globalization.CultureInfo.GetCultureInfo("es-GT")) ?? "—";
+            SuccessWeighedMass.Text = $"Peso registrado: {weight} {created.Preparation.ActualWeightUnit}";
             SuccessConsumption.Text = $"{created.Consumption.QuantityDisplay} consumidos";
             EditorRoot.Width = Math.Min(460, XamlRoot.Size.Width - 88);
         }

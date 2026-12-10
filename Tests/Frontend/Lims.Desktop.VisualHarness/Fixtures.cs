@@ -106,7 +106,8 @@ internal sealed class FixtureApi : IReferenceMaterialsApiClient
             PurityPercent = request.PurityPercent, PresentationQuantity = request.PresentationQuantity, PackageCount = request.PackageCount,
             UnitId = request.UnitId, Unit = request.Presentation == MaterialPresentations.Solid ? "mg" : "mL", TotalQuantity = request.PresentationQuantity * request.PackageCount,
             AvailableQuantity = request.PresentationQuantity * request.PackageCount, ReceivedDate = request.ReceivedDate, ExpirationDate = request.ExpirationDate,
-            EffectiveExpirationDate = request.ExpirationDate, StorageTemperature = request.StorageTemperature };
+            EffectiveExpirationDate = request.ExpirationDate, StorageTemperature = request.StorageTemperature,
+            Manufacturer = request.Manufacturer, CertifyingBody = request.CertifyingBody, AccreditationNumber = request.AccreditationNumber };
         _details.Insert(0, detail);
         await Task.Delay(700, token);
         return new(true, detail, null, 201);
@@ -116,6 +117,8 @@ internal sealed class FixtureApi : IReferenceMaterialsApiClient
         SaveCalls++;
         var index = _details.FindIndex(d => d.Id == id);
         var updated = _details[index] with { Name = request.Name, Lot = request.Lot, Brand = request.Brand,
+            Manufacturer = request.Manufacturer ?? _details[index].Manufacturer, CertifyingBody = request.CertifyingBody ?? _details[index].CertifyingBody,
+            AccreditationNumber = request.AccreditationNumber ?? _details[index].AccreditationNumber,
             Version = Guid.NewGuid(), UpdatedAt = new DateTimeOffset(2026, 10, 6, 21, 53, 0, TimeSpan.Zero),
             AvailableQuantity = NextAvailableQuantity ?? _details[index].AvailableQuantity };
         NextAvailableQuantity = null;

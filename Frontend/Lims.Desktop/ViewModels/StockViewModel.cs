@@ -164,6 +164,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
 
     public void BeginNew()
     {
+        Created = null;
         SelectedSource = null;
         foreach (var row in SolventRows.ToArray()) RemoveSolvent(row);
         Compound = string.Empty;
@@ -171,7 +172,6 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
         PreparationDate = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6));
         ExpirationDate = null;
         StorageTemperature = string.Empty;
-        Created = null;
         SourceSearchSummary = string.Empty;
         _requestId = Guid.NewGuid();
         _pendingRequest = null;
@@ -193,7 +193,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
 
     public async Task SearchSourcesAsync(string? search, int page, CancellationToken cancellationToken)
     {
-        if (!CanCreate) return;
+        if (!CanCreate || Created is not null) return;
         var revision = ++_sourceRevision;
         try
         {
@@ -245,7 +245,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
 
     public async Task PreviewAsync(CancellationToken cancellationToken)
     {
-        if (!CanCreate || IsBusy) return;
+        if (!CanCreate || IsBusy || Created is not null) return;
         var revision = ++_inputRevision;
         Calculation = null;
         if (!TryRequest(out var request)) { Message = "Ingrese concentración y volumen positivos con hasta seis decimales."; return; }
@@ -339,6 +339,7 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> values) { target.Clear(); foreach (var value in values) target.Add(value); }
     private void Invalidate()
     {
+        if (Created is not null) return;
         _inputRevision++;
         Calculation = null;
         IsCalculating = false;
@@ -361,6 +362,9 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
     private void NotifyActions() => OnPropertyChanged(nameof(CanSave));
     partial void OnSelectedSourceChanged(StockSource? oldValue, StockSource? newValue)
     {
+        // Refreshing the committed bottle balance reselects its updated row in the UI.
+        // That is not a new preparation and must not clear the recorded mass/volume.
+        if (Created is not null) return;
         if (string.IsNullOrWhiteSpace(Compound) || Compound == oldValue?.Name) Compound = newValue?.Name ?? string.Empty;
         ActualQuantity = string.Empty;
         SourceVolumeTaken = string.Empty;
@@ -375,7 +379,17 @@ public sealed partial class StockViewModel(IStockApiClient api, ISessionService 
             Name = name[..Math.Min(200, name.Length)];
         }
     }
-    partial void OnCreatedChanged(StockDetail? value) => NotifyActions();
+    partial void OnCreatedChanged(StockDetail? value)
+    {
+        if (value is not null)
+        {
+            _inputRevision++;
+            _sourceRevision++;
+            IsCalculating = false;
+            Message = string.Empty;
+        }
+        NotifyActions();
+    }
     partial void OnConcentrationChanged(string value) => Invalidate();
     partial void OnConcentrationUnitChanged(string value) => Invalidate();
     partial void OnFinalVolumeChanged(string value) => Invalidate();

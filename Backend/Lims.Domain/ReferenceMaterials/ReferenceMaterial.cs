@@ -6,6 +6,9 @@ public sealed class ReferenceMaterial
     public const int IdentifierMaximumLength = 80;
     public const int LotMaximumLength = 120;
     public const int BrandMaximumLength = 120;
+    public const int ManufacturerMaximumLength = 200;
+    public const int CertifyingBodyMaximumLength = 200;
+    public const int AccreditationNumberMaximumLength = 120;
     public const int StorageTemperatureMaximumLength = 160;
     public const int ArchiveReasonMaximumLength = 500;
 
@@ -30,7 +33,8 @@ public sealed class ReferenceMaterial
         string storageTemperature,
         ReferenceLocation location,
         int actorUserId,
-        DateTimeOffset now, string presentation = "Solid", bool enforceDateValidation = true)
+        DateTimeOffset now, string presentation = "Solid", bool enforceDateValidation = true,
+        string? manufacturer = null, string? certifyingBody = null, string? accreditationNumber = null)
     {
         Presentation = presentation;
         ValidateId(id);
@@ -52,7 +56,7 @@ public sealed class ReferenceMaterial
             unit,
             packageCount,
             storageTemperature,
-            location, enforceDateValidation);
+            location, enforceDateValidation, manufacturer, certifyingBody, accreditationNumber);
         AvailableQuantity = TotalQuantity;
         Status = ReferenceMaterialStatus.Active;
         CreatedByUserId = actorUserId;
@@ -114,6 +118,9 @@ public sealed class ReferenceMaterial
     public decimal? PurityPercent { get; private set; }
     public string Lot { get; private set; } = string.Empty;
     public string Brand { get; private set; } = string.Empty;
+    public string? Manufacturer { get; private set; }
+    public string? CertifyingBody { get; private set; }
+    public string? AccreditationNumber { get; private set; }
     public DateOnly ReceivedDate { get; private set; }
     public DateOnly ExpirationDate { get; private set; }
     public decimal PresentationQuantity { get; private set; }
@@ -153,7 +160,8 @@ public sealed class ReferenceMaterial
         string storageTemperature,
         ReferenceLocation location,
         int actorUserId,
-        DateTimeOffset now, bool enforceDateValidation = true)
+        DateTimeOffset now, bool enforceDateValidation = true,
+        string? manufacturer = null, string? certifyingBody = null, string? accreditationNumber = null)
     {
         EnsureEditable();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actorUserId);
@@ -184,7 +192,7 @@ public sealed class ReferenceMaterial
             unit,
             packageCount,
             storageTemperature,
-            location, enforceDateValidation);
+            location, enforceDateValidation, manufacturer ?? Manufacturer, certifyingBody ?? CertifyingBody, accreditationNumber ?? AccreditationNumber);
         AvailableQuantity = TotalQuantity - consumedQuantity;
         UpdatedByUserId = actorUserId;
         UpdatedAt = now;
@@ -268,7 +276,8 @@ public sealed class ReferenceMaterial
         ReferenceUnit unit,
         int packageCount,
         string storageTemperature,
-        ReferenceLocation location, bool enforceDateValidation)
+        ReferenceLocation location, bool enforceDateValidation,
+        string? manufacturer, string? certifyingBody, string? accreditationNumber)
     {
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(unit);
@@ -307,6 +316,9 @@ public sealed class ReferenceMaterial
         PurityPercent = purityPercent;
         Lot = RequireText(lot, nameof(lot), LotMaximumLength);
         Brand = RequireText(brand, nameof(brand), BrandMaximumLength);
+        Manufacturer = NormalizeOptional(manufacturer, nameof(manufacturer), ManufacturerMaximumLength);
+        CertifyingBody = NormalizeOptional(certifyingBody, nameof(certifyingBody), CertifyingBodyMaximumLength);
+        AccreditationNumber = NormalizeOptional(accreditationNumber, nameof(accreditationNumber), AccreditationNumberMaximumLength);
         ReceivedDate = receivedDate;
         ExpirationDate = expirationDate;
         PresentationQuantity = presentationQuantity;

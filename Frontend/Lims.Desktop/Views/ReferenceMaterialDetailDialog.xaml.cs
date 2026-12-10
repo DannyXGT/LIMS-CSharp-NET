@@ -37,6 +37,9 @@ public sealed partial class ReferenceMaterialDetailDialog : UserControl
 
     public ReferenceMaterialDetail Detail { get; private set; }
     public string CatalogValue => ReferenceMaterialPresentation.Optional(Detail.CatalogNumber);
+    public string ManufacturerValue => ReferenceMaterialPresentation.Optional(Detail.Manufacturer);
+    public string CertifyingBodyValue => ReferenceMaterialPresentation.Optional(Detail.CertifyingBody);
+    public string AccreditationNumberValue => ReferenceMaterialPresentation.Optional(Detail.AccreditationNumber);
     public string CasValue => ReferenceMaterialPresentation.Optional(Detail.CasNumber);
     public string PresentationValue => ReferenceMaterialPresentation.Quantity(Detail.PresentationQuantity, Detail.Unit);
 

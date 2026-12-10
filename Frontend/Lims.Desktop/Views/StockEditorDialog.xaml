@@ -20,6 +20,7 @@
    <design:StatusBadge Text="Stock creado" Tone="Success" HorizontalAlignment="Left" />
    <TextBlock x:Name="SuccessCode" FontSize="24" FontWeight="SemiBold" />
    <TextBlock x:Name="SuccessResult" />
+   <TextBlock x:Name="SuccessWeighedMass" />
    <TextBlock x:Name="SuccessConsumption" />
   </StackPanel>
   <ScrollViewer Grid.Row="3" MaxHeight="150" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

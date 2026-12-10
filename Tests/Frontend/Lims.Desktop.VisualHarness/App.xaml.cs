@@ -666,6 +666,8 @@ public partial class App : Microsoft.UI.Xaml.Application
                     try { _ = _editor.ShowAsync(); }
                     catch { _editor = null; throw; }
                     break;
+                case "certificationRoundTrip": await ReopenCertificationEditorAsync(); break;
+                case "certificationReport": ReportCertificationEditor(data.GetProperty("name").GetString()!); break;
                 case "combo": if (_editor is not null) ((LimsSelect)_editor.FindName("MethodBox")).IsDropDownOpen = data.GetProperty("open").GetBoolean(); break;
                 case "calendar": if (_editor is not null) ((LimsDatePicker)_editor.FindName("ExpirationDatePicker")).IsCalendarOpen = data.GetProperty("open").GetBoolean(); break;
                 case "popup":

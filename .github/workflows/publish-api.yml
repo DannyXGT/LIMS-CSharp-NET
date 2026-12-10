@@ -46,6 +46,7 @@ jobs:
       - name: Create ZIP
         shell: pwsh
         run: |
+          Copy-Item "artifacts/sql/reference_material_certification.sql" "artifacts/publish/Lims.Api/reference_material_certification.sql"
           Compress-Archive `
             -Path "artifacts/publish/Lims.Api/*" `
             -DestinationPath "artifacts/Lims.Api.zip" `

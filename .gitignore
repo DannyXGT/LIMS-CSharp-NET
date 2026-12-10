@@ -7,6 +7,7 @@ artifacts/sql/*
 !artifacts/sql/authentication.sql
 !artifacts/sql/chemical_supplies.sql
 !artifacts/sql/reference_material_catalogs.sql
+!artifacts/sql/reference_material_certification.sql
 !artifacts/sql/migrate_reference_material_catalogs.sql
 !artifacts/sql/stock_solvent_composition.sql
 !artifacts/sql/certified_commercial_materials.sql

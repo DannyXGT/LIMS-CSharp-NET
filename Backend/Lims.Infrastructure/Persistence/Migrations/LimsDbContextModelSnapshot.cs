@@ -1022,6 +1022,11 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AccreditationNumber")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("accreditation_number");
+
                     b.Property<string>("ArchiveReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -1056,6 +1061,11 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("catalog_number");
 
+                    b.Property<string>("CertifyingBody")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("certifying_body");
+
                     b.Property<string>("CommercialJson")
                         .HasColumnType("jsonb")
                         .HasColumnName("commercial_json");
@@ -1085,6 +1095,11 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("lot");
+
+                    b.Property<string>("Manufacturer")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("manufacturer");
 
                     b.Property<int>("MethodId")
                         .HasColumnType("integer")

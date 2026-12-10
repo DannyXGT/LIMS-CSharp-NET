@@ -331,6 +331,9 @@ public sealed class LimsDbContext(DbContextOptions<LimsDbContext> options) : DbC
                 .HasColumnName("brand")
                 .HasMaxLength(ReferenceMaterial.BrandMaximumLength)
                 .IsRequired();
+            builder.Property(material => material.Manufacturer).HasColumnName("manufacturer").HasMaxLength(ReferenceMaterial.ManufacturerMaximumLength);
+            builder.Property(material => material.CertifyingBody).HasColumnName("certifying_body").HasMaxLength(ReferenceMaterial.CertifyingBodyMaximumLength);
+            builder.Property(material => material.AccreditationNumber).HasColumnName("accreditation_number").HasMaxLength(ReferenceMaterial.AccreditationNumberMaximumLength);
             builder.Property(material => material.ReceivedDate)
                 .HasColumnName("received_date")
                 .HasColumnType("date")

@@ -126,7 +126,8 @@ public sealed class ReferenceMaterialService(
                 request.StorageTemperature,
                 catalogs.Location,
                 actorUserId,
-                timeProvider.GetUtcNow(), request.Presentation, EnforceMaterialDates(request.Presentation));
+                timeProvider.GetUtcNow(), request.Presentation, EnforceMaterialDates(request.Presentation),
+                request.Manufacturer, request.CertifyingBody, request.AccreditationNumber);
             CommercialMaterials.Apply(material, request.Commercial, actorUserId, timeProvider.GetUtcNow());
 
             repository.Add(material);
@@ -194,7 +195,8 @@ public sealed class ReferenceMaterialService(
                 request.StorageTemperature,
                 catalogs.Location,
                 actorUserId,
-                timeProvider.GetUtcNow(), EnforceMaterialDates(request.Presentation));
+                timeProvider.GetUtcNow(), EnforceMaterialDates(request.Presentation),
+                request.Manufacturer, request.CertifyingBody, request.AccreditationNumber);
             CommercialMaterials.Apply(material, request.Commercial, actorUserId, timeProvider.GetUtcNow());
         }
         catch (InvalidOperationException exception)
@@ -303,7 +305,8 @@ public sealed class ReferenceMaterialService(
                 replacementRequest.StorageTemperature,
                 catalogs.Location,
                 actorUserId,
-                now, replacementRequest.Presentation, EnforceMaterialDates(replacementRequest.Presentation));
+                now, replacementRequest.Presentation, EnforceMaterialDates(replacementRequest.Presentation),
+                replacementRequest.Manufacturer, replacementRequest.CertifyingBody, replacementRequest.AccreditationNumber);
             CommercialMaterials.Apply(replacement, replacementRequest.Commercial, actorUserId, now);
 
             source.ReplaceWith(replacement.Id, request.Reason, actorUserId, now);
@@ -429,7 +432,8 @@ public sealed class ReferenceMaterialService(
             display.UpdatedByName,
             display.ArchivedByName,
             display.ReplacedByMaterialName, material.Presentation, CommercialMaterials.Certificate(material),
-            material.EffectiveExpirationDate, material.OpeningHistory.OrderBy(a => a.ChangedAt).Select(a => new MaterialOpeningAudit(a.Id, a.PreviousDate, a.OpenedDate, a.ActorUserId, a.ChangedAt)).ToArray(), display.Movements);
+            material.EffectiveExpirationDate, material.OpeningHistory.OrderBy(a => a.ChangedAt).Select(a => new MaterialOpeningAudit(a.Id, a.PreviousDate, a.OpenedDate, a.ActorUserId, a.ChangedAt)).ToArray(), display.Movements,
+            material.Manufacturer, material.CertifyingBody, material.AccreditationNumber);
     }
 
     private static bool EnforceMaterialDates(string presentation) =>

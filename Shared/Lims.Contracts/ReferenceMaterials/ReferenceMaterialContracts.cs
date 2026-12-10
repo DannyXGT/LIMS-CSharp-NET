@@ -86,7 +86,8 @@ public sealed record ReferenceMaterialDetail(
     string? ReplacedByMaterialName = null,
     string Presentation = MaterialPresentations.Solid, CommercialCertificate? Commercial = null,
     DateOnly? EffectiveExpirationDate = null, IReadOnlyList<MaterialOpeningAudit>? OpeningHistory = null,
-    IReadOnlyList<MaterialConsumption>? Movements = null)
+    IReadOnlyList<MaterialConsumption>? Movements = null,
+    string? Manufacturer = null, string? CertifyingBody = null, string? AccreditationNumber = null)
 {
     public string StatusLabel => ReferenceMaterialPresentation.StatusLabel(Status);
     public string PresentationLabel => MaterialPresentations.Label(Presentation);
@@ -144,7 +145,8 @@ public sealed record CreateReferenceMaterialRequest(
     int UnitId,
     int PackageCount,
     string StorageTemperature,
-    int LocationId, string Presentation = MaterialPresentations.Solid, CommercialCertificate? Commercial = null);
+    int LocationId, string Presentation = MaterialPresentations.Solid, CommercialCertificate? Commercial = null,
+    string? Manufacturer = null, string? CertifyingBody = null, string? AccreditationNumber = null);
 
 public sealed record UpdateReferenceMaterialRequest(
     string Name,
@@ -161,7 +163,8 @@ public sealed record UpdateReferenceMaterialRequest(
     int PackageCount,
     string StorageTemperature,
     int LocationId,
-    Guid Version, string Presentation = MaterialPresentations.Solid, CommercialCertificate? Commercial = null);
+    Guid Version, string Presentation = MaterialPresentations.Solid, CommercialCertificate? Commercial = null,
+    string? Manufacturer = null, string? CertifyingBody = null, string? AccreditationNumber = null);
 
 public sealed record ArchiveReferenceMaterialRequest(string Reason, Guid Version);
 

@@ -8,6 +8,23 @@ namespace Lims.Application.Tests.ReferenceMaterials;
 
 public sealed class ReferenceMaterialServiceTests
 {
+    [Theory]
+    [InlineData("manufacturer", 201)]
+    [InlineData("certifyingBody", 201)]
+    [InlineData("accreditationNumber", 121)]
+    public async Task CertificationLimitsReturnTheSpecificInvalidField(string field, int length)
+    {
+        var request = CreateRequest();
+        var value = new string('x', length);
+        request = field switch { "manufacturer" => request with { Manufacturer = value },
+            "certifyingBody" => request with { CertifyingBody = value }, _ => request with { AccreditationNumber = value } };
+        var repository = new FakeRepository();
+        var result = await new ReferenceMaterialService(repository, new FixedTimeProvider(Now)).CreateAsync(request, 42, default);
+        Assert.False(result.IsSuccess);
+        Assert.Contains(field, result.Error!.ValidationErrors!.Keys);
+        Assert.Empty(repository.Items);
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 6, 0, 0, TimeSpan.Zero);
 
     [Fact]

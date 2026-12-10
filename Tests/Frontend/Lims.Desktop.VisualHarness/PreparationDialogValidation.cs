@@ -92,6 +92,8 @@ public partial class App
                     sourceStatus = Bounds((FrameworkElement)dialog.FindName("SourceSearchStatus")),
                     sourceVolume = Bounds((FrameworkElement)dialog.FindName("SourceVolumePanel")),
                     _stockPage.ViewModel.RequiresSourceVolume, _stockPage.ViewModel.SourceVolumeTaken,
+                    success = Bounds((FrameworkElement)dialog.FindName("SuccessSurface")),
+                    successWeight = ((TextBlock)dialog.FindName("SuccessWeighedMass")).Text,
                     commercialError = ((TextBlock)commercial.FindName("ErrorText")).Text,
                     weight = ((TextBlock)dialog.FindName("CalculatedWeightText")).Text,
                     balance = ((TextBlock)commercial.FindName("BalanceText")).Text,
