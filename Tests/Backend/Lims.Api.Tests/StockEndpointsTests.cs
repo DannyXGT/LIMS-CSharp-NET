@@ -22,6 +22,26 @@ namespace Lims.Api.Tests;
 
 public sealed class StockEndpointsTests : IDisposable
 {
+    [Fact]
+    public async Task UnknownCheckConstraintReachesClientsThatReadOnlyMessage()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = new DbUpdateException("Stock save failed", new PostgresException(
+            "new row violates check constraint ck_site_specific_stock_rule", "ERROR", "ERROR", "23514",
+            tableName: "reference_preparations", constraintName: "ck_site_specific_stock_rule"));
+        _service.CreateException.Data["Lims.Stock.Stage"] = "Guardar el Stock en la base de datos";
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        // Emulate the installed clients that never deserialize ApiError.Detail.
+        var message = body.RootElement.GetProperty("message").GetString();
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("Regla: ck_site_specific_stock_rule", message, StringComparison.Ordinal);
+        Assert.Contains("Tabla: reference_preparations", message, StringComparison.Ordinal);
+        Assert.Contains("SQLSTATE: 23514", message, StringComparison.Ordinal);
+        Assert.Contains("Paso: Guardar el Stock en la base de datos", message, StringComparison.Ordinal);
+        Assert.Contains("PostgresException: new row violates", message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Password=some secret with spaces; missing mapper", "some secret with spaces")]
     [InlineData("{\"client_secret\":\"private-client-value\"}", "private-client-value")]
@@ -35,6 +55,7 @@ public sealed class StockEndpointsTests : IDisposable
         var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
         Assert.Contains("IOException:", error.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain(secret, error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain(secret, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,6 +104,7 @@ public sealed class StockEndpointsTests : IDisposable
         Assert.Equal(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
         var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
         Assert.Null(error.Detail);
+        Assert.DoesNotContain("Internal save implementation", error.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -96,7 +118,7 @@ public sealed class StockEndpointsTests : IDisposable
     [InlineData("multiple", "varios registros")]
     [InlineData("nullable", "valor obligatorio")]
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "CA2201:Do not raise reserved exception types", Justification = "Injects runtime exceptions into the fake service to verify safe API error translation.")]
-    public async Task RecognizedServerFailuresHaveReadableCauseAndActionWithoutRawExceptionDetails(string kind, string explanation)
+    public async Task RecognizedServerFailuresKeepReadableSummaryAndAttachOriginalCause(string kind, string explanation)
     {
         _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
         _service.CreateException = kind switch
@@ -116,8 +138,8 @@ public sealed class StockEndpointsTests : IDisposable
         Assert.False(response.IsSuccessStatusCode);
         Assert.StartsWith("No se pudo guardar el Stock preparado.", error.Message, StringComparison.Ordinal);
         Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("System.", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message.Split('\n')[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("System.", error.Message.Split('\n')[0], StringComparison.Ordinal);
         Assert.DoesNotContain(error.CorrelationId, error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("Referencia de soporte", error.Message, StringComparison.Ordinal);
     }
@@ -131,7 +153,7 @@ public sealed class StockEndpointsTests : IDisposable
         var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Contains("actualización de Stock por volumen", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("source_volume_taken", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("source_volume_taken", error.Message.Split('\n')[0], StringComparison.Ordinal);
     }
     private const string Path = "/api/reference-materials/preparations/stock";
     private readonly AuthenticationApiFactory _baseFactory = new();
@@ -164,7 +186,7 @@ public sealed class StockEndpointsTests : IDisposable
     [InlineData("40P01", 503, ErrorCodes.ServerUnavailable, "simultánea")]
     [InlineData("57014", 503, ErrorCodes.ServerUnavailable, "espera")]
     [InlineData("XX000", 500, ErrorCodes.DatabaseOperationFailed, "rechazó la operación")]
-    public async Task StockSaveExplainsDatabaseFailuresWithoutExposingInternalDetails(string sqlState, int status, string code, string explanation)
+    public async Task StockSaveExplainsDatabaseFailuresWithSeparateSummaryAndOriginalDetail(string sqlState, int status, string code, string explanation)
     {
         _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
         _client.DefaultRequestHeaders.Add("X-Correlation-ID", "stock-readable-error-123");
@@ -178,8 +200,8 @@ public sealed class StockEndpointsTests : IDisposable
         Assert.StartsWith("No se pudo guardar el Stock preparado.", error.Message, StringComparison.Ordinal);
         Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
         Assert.Equal("stock-readable-error-123", error.CorrelationId);
-        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("ck_reference", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message.Split('\n')[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("ck_reference", error.Message.Split('\n')[0], StringComparison.Ordinal);
     }
 
     [Theory]
@@ -202,7 +224,7 @@ public sealed class StockEndpointsTests : IDisposable
         Assert.False(response.IsSuccessStatusCode);
         Assert.Equal(code, error.Code);
         Assert.Contains(explanation, error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("private-", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", error.Message.Split('\n')[0], StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(error.CorrelationId));
     }
     [Fact]

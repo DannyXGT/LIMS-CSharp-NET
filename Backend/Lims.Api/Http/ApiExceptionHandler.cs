@@ -16,13 +16,18 @@ internal static class ApiExceptionHandler
         if (!context.Response.HasStarted)
         {
             var failure = Describe(exception);
+            var detail = StockFailureDetail.For(context, exception);
+            var message = Operation(context) + " " + failure.Message;
+            // Deployed desktop versions read only Message. Do not require a simultaneous
+            // client update to see the actual failed rule and original exception.
+            if (!string.IsNullOrWhiteSpace(detail)) message += "\n" + detail;
             await ApiErrorWriter.WriteAsync(
                 context,
                 failure.Status,
                 failure.Code,
-                Operation(context) + " " + failure.Message,
+                message,
                 context.RequestAborted,
-                StockFailureDetail.For(context, exception)).ConfigureAwait(false);
+                detail).ConfigureAwait(false);
         }
     }
 
