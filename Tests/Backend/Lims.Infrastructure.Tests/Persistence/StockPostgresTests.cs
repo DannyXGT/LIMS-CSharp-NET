@@ -25,7 +25,12 @@ public sealed class StockPostgresFactAttribute : FactAttribute
 public sealed class StockPostgresTests
 {
     [StockPostgresFact]
-    public async Task AnilineIncidentMeasurementsSaveReopenAndRetryWithoutChangingDatesOrVolumeUnits()
+    public Task AnilineIncidentMeasurementsSaveReopenAndRetryWithoutChangingDatesOrVolumeUnits() => AssertAnilineIncidentAsync(0.0248m);
+
+    [StockPostgresFact]
+    public Task LatestAnilineScreenshotMeasurementsSaveReopenAndRetry() => AssertAnilineIncidentAsync(0.248m);
+
+    private static async Task AssertAnilineIncidentAsync(decimal measured)
     {
         await using var fixture = await Fixture.CreateAsync(250);
         await using var db = fixture.Context();
@@ -42,7 +47,7 @@ public sealed class StockPostgresTests
         {
             Name = "Stock de Aniline", Compound = "Aniline", PreparationDate = new(2026, 11, 20),
             ExpirationDate = new(2027, 11, 20), StorageTemperature = "-18", Solvents = [new(3, 100)],
-            Calculation = new(source.Id, source.Version, 1000, "mg/L", 25, "mL", 0.0248m, "g", 0.0248m),
+            Calculation = new(source.Id, source.Version, 1000, "mg/L", 25, "mL", measured, "g", measured),
         };
         var service = Service(db);
         var result = await service.CreateAsync(request, 42, default);
@@ -50,12 +55,12 @@ public sealed class StockPostgresTests
         Assert.True((await service.CreateAsync(request, 42, default)).IsSuccess);
         await using var reopened = fixture.Context();
         var detail = (await Service(reopened).GetAsync(request.RequestId, default)).Value!;
-        Assert.Equal(990.6112m, detail.Calculation.ActualConcentration);
+        Assert.Equal(measured * 1000m * 0.9986m / 0.025m, detail.Calculation.ActualConcentration);
         Assert.Equal(25 / 0.9986m, detail.Calculation.CalculatedWeight);
-        Assert.Equal(24.8m, detail.Calculation.ActualWeight);
-        Assert.Equal(0.0248m, detail.Consumption.Quantity);
+        Assert.Equal(measured * 1000m, detail.Calculation.ActualWeight);
+        Assert.Equal(measured, detail.Consumption.Quantity);
         Assert.Equal("mL", detail.Consumption.Unit);
-        Assert.Equal(0.9752m, detail.Consumption.BalanceAfter);
+        Assert.Equal(1m - measured, detail.Consumption.BalanceAfter);
         Assert.Equal(new DateOnly(2026, 11, 20), detail.Preparation.PreparationDate);
         Assert.Equal(new DateOnly(2027, 11, 20), detail.Preparation.ExpirationDate);
         Assert.Equal("-18", detail.StorageTemperature);
@@ -401,7 +406,8 @@ public sealed class StockPostgresTests
     {
         await using var fixture = await Fixture.CreateAsync(100);
         await using var context = fixture.Context(new FailAfterSave());
-        await Assert.ThrowsAsync<IOException>(() => Service(context).CreateAsync(fixture.Request(50), 42, CancellationToken.None));
+        var failure = await Assert.ThrowsAsync<IOException>(() => Service(context).CreateAsync(fixture.Request(50), 42, CancellationToken.None));
+        Assert.Equal("Guardar el Stock, los solventes, el movimiento y el saldo en la base de datos", failure.Data["Lims.Stock.Stage"]);
         await using var verify = fixture.Context();
         Assert.Empty(await verify.ReferencePreparations.ToArrayAsync());
         Assert.Empty(await verify.ReferenceMaterialMovements.ToArrayAsync());

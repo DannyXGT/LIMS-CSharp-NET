@@ -71,59 +71,81 @@ public sealed class StockRepository(LimsDbContext dbContext) : IStockRepository
         {
             // Retries must reload original values, not reuse a balance changed during a rolled back attempt.
             dbContext.ChangeTracker.Clear();
-            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var stage = "Abrir la transacción de Stock";
             try
             {
-                var existing = await dbContext.ReferencePreparations.AsNoTracking()
-                    .SingleOrDefaultAsync(item => item.Id == requestId, cancellationToken).ConfigureAwait(false);
-                if (existing is not null)
-                    return existing.RequestFingerprint == fingerprint
+                await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    stage = "Comprobar si esta solicitud de Stock ya se guardó";
+                    var existing = await dbContext.ReferencePreparations.AsNoTracking()
+                        .SingleOrDefaultAsync(item => item.Id == requestId, cancellationToken).ConfigureAwait(false);
+                    if (existing is not null)
+                        return existing.RequestFingerprint == fingerprint
+                            ? OperationResult.Success((await GetAsync(requestId, cancellationToken).ConfigureAwait(false))!)
+                            : Failure("Esta solicitud ya se utilizó con otros datos.");
+                    stage = "Leer el estándar de origen, unidad, método y ubicación";
+                    var source = await Sources().SingleOrDefaultAsync(item => item.Id == sourceId, cancellationToken).ConfigureAwait(false);
+                    if (source is null) return OperationResult.Failure<StockDetail>(new OperationError(ErrorCodes.NotFound, "El estándar solicitado no existe."));
+                    stage = "Obtener el consecutivo reference_stock_code_sequence";
+                    var sequence = await dbContext.Database.SqlQuery<long>($"SELECT nextval('reference_stock_code_sequence') AS \"Value\"")
+                        .SingleAsync(cancellationToken).ConfigureAwait(false);
+                    stage = "Validar los datos y calcular la preparación";
+                    var prepared = prepare(source, sequence);
+                    if (!prepared.IsSuccess) return OperationResult.Failure<StockDetail>(prepared.Error!);
+                    var preparation = prepared.Value!;
+                    var solventIds = preparation.Solvents.Select(s => s.SolventId).ToArray();
+                    // Lock catalog rows until commit so deactivation cannot race the validation.
+                    stage = "Comprobar los solventes en reference_solvents";
+                    var solvents = await dbContext.ReferenceSolvents.FromSqlInterpolated($"SELECT * FROM reference_solvents WHERE id = ANY({solventIds}) FOR SHARE")
+                        .AsNoTracking().ToArrayAsync(cancellationToken).ConfigureAwait(false);
+                    if (solvents.Length != solventIds.Length || solvents.Any(s => !s.IsActive))
+                        return OperationResult.Failure<StockDetail>(new OperationError(ErrorCodes.ValidationError, "Seleccione solventes activos del catálogo actual."));
+                    stage = "Registrar el consumo del frasco y su movimiento de inventario";
+                    var movement = new ReferenceMaterialMovement(preparation, source.AvailableQuantity, now);
+                    source.Consume(preparation.SourceConsumptionQuantity, preparation.PreparedByUserId, now, today,
+                        enforceCurrentExpiration: HistoricalEntryPolicy.EnforceCurrentExpiration);
+                    dbContext.ReferencePreparations.Add(preparation);
+                    dbContext.ReferenceMaterialMovements.Add(movement);
+                    stage = "Guardar el Stock, los solventes, el movimiento y el saldo en la base de datos";
+                    await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                    // Materialize response before commit, so a failed display query cannot leave partial success.
+                    stage = "Leer el Stock guardado y sus movimientos para construir la respuesta";
+                    var detail = (await GetAsync(requestId, cancellationToken).ConfigureAwait(false))!;
+                    stage = "Confirmar la transacción de Stock";
+                    await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                    return OperationResult.Success(detail);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    stage = "Revertir el Stock después de un cambio simultáneo del estándar";
+                    await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                    dbContext.ChangeTracker.Clear();
+                    return Failure("El estándar cambió durante la preparación. Actualice su disponibilidad y vuelva a calcular.");
+                }
+                catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+                {
+                    stage = "Resolver una solicitud de Stock duplicada";
+                    await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                    dbContext.ChangeTracker.Clear();
+                    var existing = await dbContext.ReferencePreparations.AsNoTracking()
+                        .SingleOrDefaultAsync(item => item.Id == requestId, cancellationToken).ConfigureAwait(false);
+                    return existing?.RequestFingerprint == fingerprint
                         ? OperationResult.Success((await GetAsync(requestId, cancellationToken).ConfigureAwait(false))!)
-                        : Failure("Esta solicitud ya se utilizó con otros datos.");
-                var source = await Sources().SingleOrDefaultAsync(item => item.Id == sourceId, cancellationToken).ConfigureAwait(false);
-                if (source is null) return OperationResult.Failure<StockDetail>(new OperationError(ErrorCodes.NotFound, "El estándar solicitado no existe."));
-                var sequence = await dbContext.Database.SqlQuery<long>($"SELECT nextval('reference_stock_code_sequence') AS \"Value\"")
-                    .SingleAsync(cancellationToken).ConfigureAwait(false);
-                var prepared = prepare(source, sequence);
-                if (!prepared.IsSuccess) return OperationResult.Failure<StockDetail>(prepared.Error!);
-                var preparation = prepared.Value!;
-                var solventIds = preparation.Solvents.Select(s => s.SolventId).ToArray();
-                // Lock catalog rows until commit so deactivation cannot race the validation.
-                var solvents = await dbContext.ReferenceSolvents.FromSqlInterpolated($"SELECT * FROM reference_solvents WHERE id = ANY({solventIds}) FOR SHARE")
-                    .AsNoTracking().ToArrayAsync(cancellationToken).ConfigureAwait(false);
-                if (solvents.Length != solventIds.Length || solvents.Any(s => !s.IsActive))
-                    return OperationResult.Failure<StockDetail>(new OperationError(ErrorCodes.ValidationError, "Seleccione solventes activos del catálogo actual."));
-                var movement = new ReferenceMaterialMovement(preparation, source.AvailableQuantity, now);
-                source.Consume(preparation.SourceConsumptionQuantity, preparation.PreparedByUserId, now, today,
-                    enforceCurrentExpiration: HistoricalEntryPolicy.EnforceCurrentExpiration);
-                dbContext.ReferencePreparations.Add(preparation);
-                dbContext.ReferenceMaterialMovements.Add(movement);
-                await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                // Materialize response before commit, so a failed display query cannot leave partial success.
-                var detail = (await GetAsync(requestId, cancellationToken).ConfigureAwait(false))!;
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return OperationResult.Success(detail);
+                        : Failure("La preparación coincide con una solicitud existente. Actualice los datos.");
+                }
+                catch (Exception exception)
+                {
+                    // A lost connection can also break rollback. Preserve the original failure.
+                    try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception rollbackException) { exception.Data["Lims.Stock.RollbackFailure"] = rollbackException; }
+                    dbContext.ChangeTracker.Clear();
+                    throw;
+                }
             }
-            catch (DbUpdateConcurrencyException)
+            catch (Exception exception)
             {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                dbContext.ChangeTracker.Clear();
-                return Failure("El estándar cambió durante la preparación. Actualice su disponibilidad y vuelva a calcular.");
-            }
-            catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-            {
-                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
-                dbContext.ChangeTracker.Clear();
-                var existing = await dbContext.ReferencePreparations.AsNoTracking()
-                    .SingleOrDefaultAsync(item => item.Id == requestId, cancellationToken).ConfigureAwait(false);
-                return existing?.RequestFingerprint == fingerprint
-                    ? OperationResult.Success((await GetAsync(requestId, cancellationToken).ConfigureAwait(false))!)
-                    : Failure("La preparación coincide con una solicitud existente. Actualice los datos.");
-            }
-            catch
-            {
-                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
-                dbContext.ChangeTracker.Clear();
+                exception.Data["Lims.Stock.Stage"] = stage;
                 throw;
             }
         });

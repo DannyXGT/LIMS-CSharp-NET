@@ -58,6 +58,9 @@ internal sealed class FixtureStockApi : IStockApiClient
     public Task<ApiCallResult<StockDetail>> CreateAsync(CreateStockRequest request, CancellationToken cancellationToken)
     {
         CreateCalls++;
+        if (Scene == "DiagnosticSaveError") return Task.FromResult(new ApiCallResult<StockDetail>(false, null,
+            new(ErrorCodes.UnexpectedError, "No se pudo guardar el Stock preparado. El servidor encontró un fallo interno.", "stock-diagnostic-fixture-123",
+                Detail: "Paso: Leer el Stock guardado y sus movimientos para construir la respuesta\nInvalidOperationException: Sequence contains no elements\nMétodo: Lims.Infrastructure.Persistence.StockRepository.GetAsync"), 500));
         if (Scene == "NumericSaveError") return Task.FromResult(new ApiCallResult<StockDetail>(false, null,
             new(ErrorCodes.NumericValueOutOfRange, "No se pudo guardar el Stock preparado. El servidor no pudo leer o calcular un valor numérico con la precisión requerida. Si las cantidades y unidades son correctas, el administrador debe revisar la configuración de decimales de la API y la base de datos.", "stock-numeric-fixture-123"), 500));
         if (_prepared.Find(item => item.Preparation.Id == request.RequestId) is { } previous) return Task.FromResult(Ok(previous));

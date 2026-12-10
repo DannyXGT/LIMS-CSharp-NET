@@ -8,6 +8,10 @@ internal static class ReferenceMaterialErrors
     private static readonly string[] FriendlyFailurePrefixes = ["No se pudo ", "El servidor ", "La API ", "La base de datos ", "El servicio ", "Los componentes ", "Un dato ", "Falta ", "Ocurrió un fallo "];
     public static string PreparationMessage(ApiError? error)
     {
+        // The server supplies a credential-redacted diagnostic separately from its friendly message.
+        // Do not run it through the legacy whitelist: unfamiliar exceptions are precisely what is needed.
+        if (!string.IsNullOrWhiteSpace(error?.Detail))
+            return "No se pudo guardar el Stock preparado.\n" + error.Detail.Trim();
         var message = error?.Code switch
         {
             ErrorCodes.UnexpectedError when !HasExplanation(error) || IsLegacyUnexpectedMessage(Explanation(error)) =>

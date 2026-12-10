@@ -8,6 +8,17 @@ namespace Lims.Desktop.Tests;
 
 public sealed class StockApiClientTests
 {
+    [Fact]
+    public async Task OriginalFailureDetailSurvivesHttpParsingAndPresentation()
+    {
+        using var handler = new ErrorHandler(HttpStatusCode.InternalServerError,
+            """{"code":"unexpected_error","message":"El servidor encontró un fallo interno.","correlationId":"hidden-reference","detail":"Paso: Guardar Stock\nIOException: Cannot load stock mapper"}""");
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("http://fixture.invalid/") };
+        var error = await OptionsError("stock", new Factory(client));
+        Assert.Equal("Paso: Guardar Stock\nIOException: Cannot load stock mapper", error!.Detail);
+        Assert.Contains(error.Detail!, Lims.Desktop.Presentation.ReferenceMaterialErrors.PreparationMessage(error), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -6,6 +6,17 @@ namespace Lims.Desktop.Tests;
 public sealed class PreparationErrorTests
 {
     [Fact]
+    public void UnknownExceptionDetailIsShownEvenWhenFriendlyMessageIsGeneric()
+    {
+        const string detail = "Paso: Leer el Stock guardado\nIOException: Cannot load stock mapper";
+        var message = ReferenceMaterialErrors.PreparationMessage(new(ErrorCodes.UnexpectedError,
+            "El servidor encontró un fallo interno.", "hidden-reference", Detail: detail));
+        Assert.Contains(detail, message, StringComparison.Ordinal);
+        Assert.DoesNotContain("hidden-reference", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("solicite revisar", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SchemaFailureIsDistinguishedFromUnexpectedFailure()
     {
         var error = new ApiError(ErrorCodes.DatabaseSchemaOutOfDate, "Database details", "schema-check-123");

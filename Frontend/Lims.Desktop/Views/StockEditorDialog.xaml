@@ -22,7 +22,9 @@
    <TextBlock x:Name="SuccessResult" />
    <TextBlock x:Name="SuccessConsumption" />
   </StackPanel>
-  <TextBlock x:Name="MessageText" IsTextSelectionEnabled="True" Grid.Row="3" Text="{x:Bind ViewModel.Message, Mode=OneWay}" Style="{StaticResource LimsInlineErrorStyle}" TextWrapping="Wrap" />
+  <ScrollViewer Grid.Row="3" MaxHeight="150" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <TextBlock x:Name="MessageText" IsTextSelectionEnabled="True" Text="{x:Bind ViewModel.Message, Mode=OneWay}" Style="{StaticResource LimsInlineErrorStyle}" TextWrapping="Wrap" />
+  </ScrollViewer>
   <Grid Grid.Row="4" Padding="0,12,0,0" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,1,0,0" x:Name="ActionBar">
    <Grid.ColumnDefinitions>
     <ColumnDefinition Width="*" />

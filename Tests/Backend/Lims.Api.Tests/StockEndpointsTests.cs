@@ -23,6 +23,69 @@ namespace Lims.Api.Tests;
 public sealed class StockEndpointsTests : IDisposable
 {
     [Theory]
+    [InlineData("Password=some secret with spaces; missing mapper", "some secret with spaces")]
+    [InlineData("{\"client_secret\":\"private-client-value\"}", "private-client-value")]
+    [InlineData("postgresql://account:private-uri-value@localhost/db", "private-uri-value")]
+    [InlineData("JWT eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature", "eyJhbGciOiJIUzI1NiJ9")]
+    public async Task TechnicalDetailsRedactSecretsInCommonExceptionFormats(string message, string secret)
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = new IOException(message);
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Contains("IOException:", error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain(secret, error.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task UnclassifiedStockFailureReturnsOriginalCauseAndStageWithCredentialsRedacted()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Usuario", "reference_materials.create");
+        var cause = new IOException("Cannot load stock mapper; Password=\"do not expose me\"; token=secret-token; Bearer secret-bearer");
+        _service.CreateException = new InvalidOperationException("Building Stock response failed", cause);
+        _service.CreateException.Data["Lims.Stock.Stage"] = "Leer el Stock guardado";
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Contains("Paso: Leer el Stock guardado", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("InvalidOperationException: Building Stock response failed", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("IOException: Cannot load stock mapper", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("[oculto]", error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("do not expose me", error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-token", error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-bearer", error.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DatabaseFailureIdentifiesActualMissingColumnAndTableWithoutDumpingRejectedRow()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _service.CreateException = new DbUpdateException("Write failed", new PostgresException(
+            "column source_volume_taken does not exist", "ERROR", "ERROR", "42703",
+            detail: "Failing row contains confidential-row-values", tableName: "reference_preparations", columnName: "source_volume_taken"));
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Contains("column source_volume_taken does not exist", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("SQLSTATE: 42703", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("Tabla: reference_preparations", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("Columna: source_volume_taken", error.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("confidential-row-values", error.Detail, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveDetailsAreUnavailableToAnonymousAndUnauthorizedCallers(bool authenticated)
+    {
+        if (authenticated) _client.DefaultRequestHeaders.Authorization = Bearer("Usuario", "reference_materials.view");
+        _service.CreateException = new IOException("Internal save implementation");
+        using var response = await _client.PostAsJsonAsync(Path, new CreateStockRequest(Guid.NewGuid(), "Stock", Calculation, new DateOnly(2026, 10, 6), null));
+        Assert.Equal(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Null(error.Detail);
+    }
+
+    [Theory]
     [InlineData("missing-method", "componentes instalados")]
     [InlineData("missing-field", "componentes instalados")]
     [InlineData("type-load", "componentes instalados")]

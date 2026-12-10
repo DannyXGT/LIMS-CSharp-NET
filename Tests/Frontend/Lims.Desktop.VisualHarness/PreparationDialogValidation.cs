@@ -68,7 +68,7 @@ public partial class App
                 }, ReportOptions));
                 break;
             case "formSaveFailure":
-                _stockApi.Scene = "NumericSaveError";
+                _stockApi.Scene = "DiagnosticSaveError";
                 break;
             case "formScroll":
                 ((ScrollViewer)(isCommercial ? commercial.FindName("FieldsScroll") : dialog.FindName("StepScroll"))).ChangeView(null, data.GetProperty("offset").GetDouble(), null, true);

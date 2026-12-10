@@ -32,7 +32,7 @@ internal static class ApiErrorResponse
         return new ApiError(string.IsNullOrWhiteSpace(error?.Code) ? fallback.Item1 : error.Code,
             string.IsNullOrWhiteSpace(error?.Message) ? fallback.Item2 : error.Message,
             string.IsNullOrWhiteSpace(error?.CorrelationId) ? CorrelationId(response) : error.CorrelationId,
-            error?.ValidationErrors);
+            error?.ValidationErrors, error?.Detail);
     }
 
     public static ApiError InvalidResponse(HttpResponseMessage response) => new(ErrorCodes.UnexpectedError,

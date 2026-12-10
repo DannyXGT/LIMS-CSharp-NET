@@ -289,14 +289,17 @@ public sealed class StockViewModelTests
     }
 
     [Fact]
-    public async Task ServerFailureShowsSupportReferenceAndRetryPreservesTheRequest()
+    public async Task ServerFailureShowsDiagnosticAndRetryPreservesTheRequest()
     {
         var api = new FakeStockApi { CreateError = new(ErrorCodes.UnexpectedError,
-            "Ocurrió un error inesperado. Use el identificador de soporte para solicitar ayuda.", "stock-save-123") };
+            "Ocurrió un error inesperado. Use el identificador de soporte para solicitar ayuda.", "stock-save-123",
+            Detail: "Paso: Leer el Stock guardado\nIOException: Cannot load stock mapper") };
         var vm = Model(api);
         await ReadyAsync(vm);
         Assert.False(await vm.SaveAsync(CancellationToken.None));
         Assert.DoesNotContain("stock-save-123", vm.Message, StringComparison.Ordinal);
+        Assert.Contains("IOException: Cannot load stock mapper", vm.Message, StringComparison.Ordinal);
+        Assert.Contains("Paso: Leer el Stock guardado", vm.Message, StringComparison.Ordinal);
         Assert.Null(vm.Created);
         Assert.Equal(100, vm.SelectedSource!.AvailableQuantity);
         api.CreateError = null;

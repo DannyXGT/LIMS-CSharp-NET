@@ -36,8 +36,8 @@ foreach ($width in @(1366,1920)) {
     Send-StockErrorCommand @{action='formReport';name=$name}
     $report = Get-Content (Join-Path $evidence ($name+'.json')) -Raw -Encoding utf8 | ConvertFrom-Json
     if ($report.Message -notlike 'No se pudo guardar el Stock preparado.*') { throw 'The save failure lost its explanation.' }
-    if ($report.Message -notmatch 'decimales') { throw 'The cause and next step are missing.' }
-    if ($report.Message -match 'Referencia de soporte|stock-numeric-fixture-123') { throw 'A support code is still displayed to the user.' }
+    if ($report.Message -notmatch 'InvalidOperationException: Sequence contains no elements' -or $report.Message -notmatch 'Paso: Leer el Stock guardado') { throw 'The original exception or failed save stage is missing.' }
+    if ($report.Message -match 'Referencia de soporte|stock-diagnostic-fixture-123') { throw 'A support code is still displayed to the user.' }
     if (-not $report.error.visible -or ($report.error.y + $report.error.height) -gt $report.footer.y + 1) { throw 'The full error is not visible above the footer.' }
     if (($report.footer.y + $report.footer.height) -gt $report.Size.Height + 1) { throw 'The footer extends beyond the visible dialog.' }
     if (-not $report.saveEnabled -or $report.Calculation.ActualWeight -ne 10.1) { throw 'The failed save lost form data or retry availability.' }

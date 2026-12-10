@@ -35,7 +35,10 @@ internal static class StockEndpoints
     {
         if (!ReferenceMaterialEndpoints.TryGetActorUserId(context, out var actorUserId) || actorUserId <= 0)
             return ReferenceMaterialEndpoints.InvalidSession(context);
+        // Only an authenticated caller authorized to create Stock receives technical failure details.
+        context.Items[Lims.Api.Http.StockFailureDetail.AuthorizedSave] = true;
         var result = await service.CreateAsync(request, actorUserId, cancellationToken).ConfigureAwait(false);
+        context.Items[Lims.Api.Http.StockFailureDetail.StageKey] = "Enviar la respuesta del guardado de Stock al cliente";
         return result.IsSuccess
             ? Results.Created($"/api/reference-materials/preparations/stock/{result.Value!.Preparation.Id:D}", result.Value)
             : ReferenceMaterialEndpoints.ToError(context, result.Error!);

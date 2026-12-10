@@ -21,7 +21,8 @@ internal static class ApiExceptionHandler
                 failure.Status,
                 failure.Code,
                 Operation(context) + " " + failure.Message,
-                context.RequestAborted).ConfigureAwait(false);
+                context.RequestAborted,
+                StockFailureDetail.For(context, exception)).ConfigureAwait(false);
         }
     }
 

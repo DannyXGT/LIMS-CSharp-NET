@@ -9,11 +9,12 @@ internal static class ApiErrorWriter
         int statusCode,
         string code,
         string message,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? detail = null)
     {
         context.Response.StatusCode = statusCode;
         return context.Response.WriteAsJsonAsync(
-            new ApiError(code, message, context.TraceIdentifier),
+            new ApiError(code, message, context.TraceIdentifier, Detail: detail),
             cancellationToken);
     }
 }
