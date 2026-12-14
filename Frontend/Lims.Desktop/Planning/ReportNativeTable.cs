@@ -36,4 +36,5 @@ internal sealed class ReportNativeTable<T> : Grid where T:class
         Background=PlanningUi.Brush("LimsSurfaceBrush");BorderBrush=PlanningUi.Brush("LimsBorderBrush");BorderThickness=new(1);CornerRadius=new(6);
     }
     public void SetItems(object? items)=>_list.ItemsSource=items;
+    public void SetInteractionEnabled(bool enabled)=>_list.IsEnabled=enabled;
 }

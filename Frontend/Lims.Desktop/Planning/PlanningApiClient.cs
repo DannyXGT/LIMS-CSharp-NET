@@ -7,10 +7,18 @@ using Lims.Desktop.Http;
 
 namespace Lims.Desktop.Planning;
 
-public sealed record PlanningCall<T>(bool IsSuccess,T? Value,string? Error,int StatusCode);
+public sealed record PlanningCall<T>(bool IsSuccess,T? Value,string? Error,int StatusCode)
+{
+    public string? ErrorCode {get;init;}
+    public string? CorrelationId {get;init;}
+}
 public sealed partial class PlanningApiClient(IHttpClientFactory clients)
 {
     private static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web);
+    public Task<PlanningCall<PlanningWorkflowPreview>> PreviewWorkflow(PlanningWorkflowSelection request,CancellationToken ct)=>Send<PlanningWorkflowPreview>(HttpMethod.Post,"/api/planning/workflows/preview",request,ct);
+    public Task<PlanningCall<PlanningWorkflowSaved>> CreateWorkflow(PlanningWorkflowCreate request,CancellationToken ct)=>Send<PlanningWorkflowSaved>(HttpMethod.Post,"/api/planning/workflows",request,ct);
+    public Task<PlanningCall<PlanningWorkflowPage>> Workflows(PlanningWorkflowQuery query,CancellationToken ct)=>Send<PlanningWorkflowPage>(HttpMethod.Get,"/api/planning/workflows?Kind="+Uri.EscapeDataString(query.Kind??"")+"&State="+Uri.EscapeDataString(query.State)+"&Search="+Uri.EscapeDataString(query.Search??"")+"&Page="+query.Page.ToString(CultureInfo.InvariantCulture),null,ct);
+    public Task<PlanningCall<PlanningWorkflowCase>> DecideWorkflow(Guid id,PlanningWorkflowDecision request,CancellationToken ct)=>Send<PlanningWorkflowCase>(HttpMethod.Put,$"/api/planning/workflows/{id:D}",request,ct);
     public async Task<PlanningCall<WorkspaceAccess>> Workspaces(CancellationToken ct)
     {
         var result=await Send<WorkspaceAccess>(HttpMethod.Get,"/api/workspaces",null,ct).ConfigureAwait(false);
@@ -136,7 +144,11 @@ public sealed partial class PlanningApiClient(IHttpClientFactory clients)
             var importing=path.StartsWith("/api/planning/imports/",StringComparison.Ordinal)&&
                 (path.EndsWith("/preview",StringComparison.Ordinal)||path.EndsWith("/inspection",StringComparison.Ordinal)||path.EndsWith("/confirm",StringComparison.Ordinal));
             using var response=await clients.CreateClient(importing||(path.StartsWith("/api/physical/forms/",StringComparison.Ordinal)&&path.EndsWith("/issue",StringComparison.Ordinal))?ApiClientNames.PlanningImport:ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
-            if(!response.IsSuccessStatusCode)return new(false,default,await Error(response,ct).ConfigureAwait(false),(int)response.StatusCode);
+            if(!response.IsSuccessStatusCode)
+            {
+                var failure=await Failure(response,ct).ConfigureAwait(false);
+                return new(false,default,failure.Message,(int)response.StatusCode){ErrorCode=failure.Code,CorrelationId=failure.CorrelationId};
+            }
             if(response.StatusCode==System.Net.HttpStatusCode.NoContent)return new(true,default,null,204);
             return new(true,await response.Content.ReadFromJsonAsync<T>(Json,ct).ConfigureAwait(false),null,(int)response.StatusCode);
         }
@@ -144,7 +156,11 @@ public sealed partial class PlanningApiClient(IHttpClientFactory clients)
         catch(JsonException){return new(false,default,"La respuesta de la API no corresponde a esta versión de Planificación.",0);}
         catch(OperationCanceledException) when(!ct.IsCancellationRequested)
         {
-            var message=path.EndsWith("/confirm",StringComparison.Ordinal)
+            var message=path=="/api/planning/workflows/preview"
+                ?"El servidor no preparó la selección de pruebas a tiempo. Reintente la selección desde Consulta."
+                :path.StartsWith("/api/planning/workflows",StringComparison.Ordinal)&&method!=HttpMethod.Get
+                ?"No se confirmó la gestión a tiempo. Conserve esta ventana y reintente la misma solicitud; el servidor comprobará si ya se guardó."
+                :path.EndsWith("/confirm",StringComparison.Ordinal)
                 ?"El servidor no respondió a la confirmación a tiempo. Consulta el historial para comprobar si se guardó antes de reintentar."
                 :path.EndsWith("/preview",StringComparison.Ordinal)
                     ?"El servidor no terminó la revisión a tiempo. No se confirmó la importación. Tus archivos siguen seleccionados; puedes volver a importar."
@@ -152,16 +168,26 @@ public sealed partial class PlanningApiClient(IHttpClientFactory clients)
             return new(false,default,message,0);
         }
     }
-    private static async Task<string> Error(HttpResponseMessage response,CancellationToken ct)
+    private static async Task<string> Error(HttpResponseMessage response,CancellationToken ct)=>(await Failure(response,ct).ConfigureAwait(false)).Message;
+    private static async Task<(string Message,string? Code,string? CorrelationId)> Failure(HttpResponseMessage response,CancellationToken ct)
     {
+        var fallback=response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized?"No tiene autorización vigente para esta operación.":"La API no pudo completar la operación.";
         try
         {
             using var document=JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
-            foreach(var key in new[]{"detail","message","title"})if(document.RootElement.TryGetProperty(key,out var value)&&value.ValueKind==JsonValueKind.String)return value.GetString()!;
-            if(document.RootElement.TryGetProperty("error",out var error)&&error.TryGetProperty("message",out var message))return message.GetString()!;
+            var root=document.RootElement;
+            if(root.ValueKind==JsonValueKind.Object)
+            {
+                static string? Read(JsonElement element,string key)=>element.TryGetProperty(key,out var value)&&value.ValueKind==JsonValueKind.String?value.GetString():null;
+                var payload=root.TryGetProperty("error",out var nested)&&nested.ValueKind==JsonValueKind.Object?nested:root;
+                var code=Read(payload,"code");var correlation=Read(payload,"correlationId")??Read(root,"traceId");
+                // ApiError.Detail can contain technical context; retain the explanatory message first.
+                var message=Read(payload,"message")??Read(root,"detail")??Read(root,"title");
+                return(string.IsNullOrWhiteSpace(message)?fallback:message,code,correlation);
+            }
         }
         catch(JsonException){/* The status is sufficient for a non-JSON response. */}
-        return response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized?"No tiene autorización vigente para esta operación.":"La API no pudo completar la operación.";
+        return(fallback,null,null);
     }
     private static string Query(PlanningQuery query)=>string.Join('&',new Dictionary<string,string?>
     {

@@ -35,7 +35,7 @@ public sealed class PlanningSheetModel
         new("Progress","Avance",155),new("Priority","Prioridad",105),new("RealizedOn","Fecha de realizado",130),new("InCurrentPlanning","En Programación",130),
         new("Service","Servicio",112),new("Buyer","Buyer",150),new("Vendor","Vendor",170),new("Usd","USD",100),new("Responsible","Responsable",150,true),new("Observation","Observación",220,true),
         new("OriginalTest","Nombre técnico original",260,false,false),new("Equivalence","Equivalencia",190,false,false),new("OnHold","On Hold",100,false,false),new("JobLabel","Etiqueta",120,false,false),new("NoProgram","Programación",125,false,false),
-        new("Origin","Origen",110,false,false),new("ExecutionType","Tipo ejecución",135,false,false),
+        new("WorkflowLabel","Gestión de pruebas",260,false,false),new("Origin","Origen",110,false,false),new("ExecutionType","Tipo ejecución",135,false,false),
         new("ScheduleReviewState","Chequeo de horario",165,false,false),new("ScheduleReviewedBy","Chequeado por",150,false,false),new("ScheduleReviewedAt","Fecha de chequeo",170,false,false),new("ExecutionId","Ejecución",285,false,false)];
     public PlanningRowCollection Rows{get;}=[];
     public Func<int,string,string>? DisplayValue {get;set;}
@@ -55,7 +55,7 @@ public sealed class PlanningSheetModel
     public string Value(int row,int column)=>DisplayValue?.Invoke(row,Columns[column].Key)??Value(Rows[row],Columns[column].Key);
     public static string Value(PlanningRow row,string key)=>key switch
     {
-        "JobState"=>row.JobState,"Job"=>row.Job,"InDate"=>row.InDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"","DueDate"=>row.DueDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"",
+        "JobState"=>row.JobState,"Job"=>row.DisplayJob,"WorkflowLabel"=>row.WorkflowLabel??"","InDate"=>row.InDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"","DueDate"=>row.DueDate?.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture)??"",
         "PlanningTest"=>row.PlanningTest,"OriginalTest"=>row.OriginalTest??"","Equivalence"=>row.Equivalence??"","Laboratory"=>row.Laboratory??"","Service"=>row.Service??"",
         "DigitizationState"=>row.DigitizationState=="Digitado"?"Digitada":row.DigitizationState=="NoProgramar"?"NO PROGRAMAR":row.DigitizationState,
         "DigitizedAt"=>row.SourceTime??row.DigitizedAt?.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",CultureInfo.InvariantCulture)??"",

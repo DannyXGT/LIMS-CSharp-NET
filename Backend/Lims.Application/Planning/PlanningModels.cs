@@ -24,6 +24,10 @@ public sealed class PlanningValidationException(string message) : Exception(mess
 
 public interface IPlanningStore
 {
+    Task<PlanningWorkflowPreview> PreviewWorkflowAsync(PlanningWorkflowSelection selection,CancellationToken ct)=>throw new NotSupportedException();
+    Task<PlanningWorkflowSaved> CreateWorkflowAsync(PlanningWorkflowCreate request,int actor,CancellationToken ct)=>throw new NotSupportedException();
+    Task<PlanningWorkflowPage> WorkflowsAsync(PlanningWorkflowQuery query,CancellationToken ct)=>throw new NotSupportedException();
+    Task<PlanningWorkflowCase> DecideWorkflowAsync(Guid id,PlanningWorkflowDecision request,int actor,CancellationToken ct)=>throw new NotSupportedException();
     Task<ReportListPage> ReportListAsync(ReportListQuery query,CancellationToken ct);
     Task<ReportListResult> DigitizeReportAsync(ReportDigitization request,int actor,bool administrator,CancellationToken ct);
     Task<ReportSchedulePage> ReportSchedulesAsync(ReportScheduleQuery query,CancellationToken ct);

@@ -49,6 +49,10 @@ internal static class PlanningEndpoints
             catch(PlanningValidationException e){return Results.Problem(statusCode:400,title:"Validación de Planificación",detail:e.Message);}
         });
         group.MapGet("/jobs",async([AsParameters]PlanningQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.QueryAsync(query,ct).ConfigureAwait(false)));
+        group.MapPost("/workflows/preview",async(PlanningWorkflowSelection request,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.PreviewWorkflowAsync(request,ct).ConfigureAwait(false))).RequireAuthorization(PlanningPermissions.EditWip);
+        group.MapPost("/workflows",async(PlanningWorkflowCreate request,IPlanningStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.CreateWorkflowAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PlanningPermissions.EditWip);
+        group.MapGet("/workflows",async([AsParameters]PlanningWorkflowQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.WorkflowsAsync(query,ct).ConfigureAwait(false)));
+        group.MapPut("/workflows/{id:guid}",async(Guid id,PlanningWorkflowDecision request,IPlanningStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.DecideWorkflowAsync(id,request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PlanningPermissions.EditWip);
         group.MapGet("/consultation/job",async(string job,IPlanningStore store,CancellationToken ct)=>await store.ConsultationDossierAsync(job,ct).ConfigureAwait(false) is{} dossier?Results.Ok(dossier):Results.NotFound());
         group.MapGet("/report-list",async([AsParameters]ReportListQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.ReportListAsync(query,ct).ConfigureAwait(false)));
         group.MapPost("/report-list/digitize",async(ReportDigitization request,IPlanningStore store,HttpContext context,CancellationToken ct)=>

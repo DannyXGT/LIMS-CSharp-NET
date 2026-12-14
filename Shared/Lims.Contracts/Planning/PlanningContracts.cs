@@ -31,10 +31,13 @@ public sealed record PlanningRow(Guid EpisodeId, Guid? ExecutionId, string Job, 
     string? SourceTime=null,IReadOnlyList<PlanningConsultationSource>? ConsultationSources=null,bool ConsultationConflict=false)
 {
     public string PlanningTest => ExecutionId is null&&(ConsultationSources is null||OriginalTest is null&&Equivalence is null) ? "WIP sin pruebas" : NoProgram ? "NO PROGRAMAR" : string.IsNullOrWhiteSpace(Equivalence) ? "Sin equivalencia" : Equivalence;
+    public string? WorkflowKind {get;init;}
+    public string? WorkflowLabel {get;init;}
+    public string DisplayJob=>ExecutionType=="Reanalysis:v1"?"RE"+Job:Job;
     public bool CanEditNotes=>ExecutionId is not null;
     public string JobState => SampleStatus ?? OfficialJobStatus ?? "No informado";
     public bool Complete => ConsultationSources is not null?DigitizationState=="Digitado":ExecutionId is not null && DigitizedAt is not null && TestedOn is not null;
-    public bool OperationalPending => !OnHold&&(Progress is not null?Progress is "PENDIENTE" or "MUESTREO" or "PREPARACION" or "EQUIPOS":ExecutionId is not null&&!Complete);
+    public bool OperationalPending => !OnHold&&InCurrentPlanning!=false&&(Progress is not null?Progress is "PENDIENTE" or "MUESTREO" or "PREPARACION" or "EQUIPOS":ExecutionId is not null&&!Complete);
     [System.Text.Json.Serialization.JsonIgnore] public string OriginLabel => Origin switch{"ReportList"=>"Report List","Manual"=>"Manual","ReactActive"=>"React · activo","ReactArchived"=>"React · archivado","Tracking"=>"Seguimiento","Combined"=>"Fuentes combinadas",_=>"Summary"};
     public override string ToString() => $"{Job} · {PlanningTest} · {DigitizationState}";
 }

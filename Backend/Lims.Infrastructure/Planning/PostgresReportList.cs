@@ -30,8 +30,8 @@ public sealed partial class PostgresPlanningStore
             FROM planning.episodes e JOIN planning.executions x ON x.episode_id=e.id
             LEFT JOIN planning.job_controls jc ON jc.job=upper(trim(e.job))
             LEFT JOIN planning.report_checks rc ON rc.execution_id=x.id
-            WHERE (@execution::uuid IS NULL OR x.id=@execution::uuid) AND (@search='' OR CASE WHEN @multiple THEN upper(e.job)=ANY(@jobs)
-              ELSE strpos(lower(concat_ws(' ',e.job,x.equivalence,x.original_test,e.buyer,x.digitized_by)),lower(@search))>0 END)
+            WHERE (@execution::uuid IS NULL OR x.id=@execution::uuid) AND (@search='' OR CASE WHEN @multiple THEN upper(e.job)=ANY(@jobs) OR (x.execution_type='Reanalysis:v1' AND upper('RE'||e.job)=ANY(@jobs))
+              ELSE strpos(lower(concat_ws(' ',e.job,CASE WHEN x.execution_type='Reanalysis:v1' THEN 'RE'||e.job END,x.equivalence,x.original_test,e.buyer,x.digitized_by)),lower(@search))>0 END)
             AND (@test='' OR strpos(lower(concat_ws(' ',x.equivalence,x.original_test)),lower(@test))>0)
             AND (@lab='' OR strpos(lower(coalesce(x.laboratory,'')),lower(@lab))>0)
             AND (@service='' OR strpos(lower(coalesce(e.service,'')),lower(@service))>0)
@@ -54,6 +54,7 @@ public sealed partial class PostgresPlanningStore
         if(catalogue.Sql.Length>0)filteredWhere=filteredWhere.Replace("planning.executions x","report_executions x",StringComparison.Ordinal);
         args=args.Concat(catalogue.Args).ToArray();
         if(query.View is not ("All" or "Archived")&&await HasReactLinks(c,tx,ct).ConfigureAwait(false))filteredWhere+=" AND "+ReactOperationalPredicate;
+        if(query.View is "Pending" or "Active"&&await HasWorkflowSchema(c,tx,ct).ConfigureAwait(false))filteredWhere+=" AND "+WorkflowEligibleSql;
         var dataRevision=await Revision(c,tx,false,ct).ConfigureAwait(false);var revision=catalogue.Revision(dataRevision);
         if(query.Revision is {} expected&&expected!=revision)throw new PlanningConflictException("Los datos cambiaron durante el desplazamiento. Actualice Report List para continuar.");
         int count;
@@ -71,7 +72,7 @@ public sealed partial class PostgresPlanningStore
             await using var cmd=Command(c,tx,"SELECT EXISTS(SELECT 1 FROM planning.report_scan_links)");
             if((bool)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!)scannerSource="planning.report_scan_links";
         }
-        var executions=items.Select(x=>x.Execution).ToList();await EnrichScheduleReviews(c,tx,executions,ct).ConfigureAwait(false);
+        var executions=items.Select(x=>x.Execution).ToList();await EnrichScheduleReviews(c,tx,executions,ct).ConfigureAwait(false);await EnrichWorkflows(c,tx,executions,ct).ConfigureAwait(false);
         for(int i=0;i<items.Count;i++)items[i]=items[i] with{Execution=executions[i]};
         await tx.CommitAsync(ct).ConfigureAwait(false);return new(items,count,page,size,revision,new(scannerSource is not null,scannerSource),dataRevision,catalogue.Revision(0));
     }
@@ -112,6 +113,7 @@ public sealed partial class PostgresPlanningStore
                 key=r.GetString(10);origin=r.GetString(11);type=NullableString(r,12);
             }
             if(version!=selected.Version)throw new PlanningConflictException("La ejecución cambió. Actualice Report List antes de marcar.");
+            if(request.Checked)await EnsureWorkflowEligible(c,tx,selected.ExecutionId,ct).ConfigureAwait(false);
             if(request.Checked&&complete||!request.Checked&&at is null&&tested is null)continue;
             var beforeClassification=new{Equivalence=eq,Laboratory=lab,NoProgram=no};
             PlanningEquivalence? source=null;
@@ -248,7 +250,7 @@ public sealed partial class PostgresPlanningStore
                 var catalogue=await ReadReportCatalogue(c,tx,ct).ConfigureAwait(false);
                 var source=catalogue.Sql.Length>0?"report_executions":"planning.executions";
                 var candidates=new HashSet<Guid>();var token=ReportListRules.Token(test);
-                await using(var cmd=Command(c,tx,catalogue.Sql+$"SELECT x.id,x.equivalence,x.original_test FROM {source} x JOIN planning.episodes e ON e.id=x.episode_id WHERE upper(trim(e.job))=upper(trim(@job))",new[]{("job",(object?)job)}.Concat(catalogue.Args).ToArray()))
+                await using(var cmd=Command(c,tx,catalogue.Sql+$"SELECT x.id,x.equivalence,x.original_test FROM {source} x JOIN planning.episodes e ON e.id=x.episode_id WHERE upper(trim(e.job))=upper(trim(@job)) OR (x.execution_type='Reanalysis:v1' AND upper('RE'||trim(e.job))=upper(trim(@job)))",new[]{("job",(object?)job)}.Concat(catalogue.Args).ToArray()))
                 await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
                     while(await r.ReadAsync(ct).ConfigureAwait(false))
                         if(ReportListRules.Token(NullableString(r,1)??"")==token||ReportListRules.Token(r.GetString(2))==token)candidates.Add(r.GetGuid(0));

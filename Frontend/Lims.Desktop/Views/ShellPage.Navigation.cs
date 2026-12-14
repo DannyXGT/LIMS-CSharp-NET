@@ -98,6 +98,7 @@ public sealed partial class ShellPage
             "Consulta de Jobs" => LimsIconKind.Jobs,
             "Report List / Digitación" => LimsIconKind.Digitization,
             "Cierres" => LimsIconKind.Closures,
+            "Gestiones de pruebas" => LimsIconKind.Traceability,
             "Importaciones" => LimsIconKind.Import,
             "Bandejas de revisión" => LimsIconKind.ReviewQueue,
             "Equivalencias" => LimsIconKind.Equivalences,

@@ -66,7 +66,8 @@ if ($Action -eq 'Command') {
             Start-Sleep -Milliseconds 20
         }
     } while ($true)
-    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    # Recovery scenarios include window resizing, rendering and an idempotent retry.
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do {
         $ackPath = Join-Path $evidence 'ack.json'
         try {

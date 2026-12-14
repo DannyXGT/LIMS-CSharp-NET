@@ -28,10 +28,28 @@ public partial class App
         var root=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));root.Margin=new(12);root.Background=PlanningUi.Brush("LimsBackgroundBrush");root.RequestedTheme=ElementTheme.Dark;
         PlanningUi.Place(root,PlanningUi.Text("VALIDACIÓN LOCAL · datos ficticios · sin servidor ni base de datos",11,true),0);PlanningUi.Place(root,view,1);
         _window!.Content=root;if(_window.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)presenter.Restore();await Task.Delay(200);_window.AppWindow.MoveAndResize(new RectInt32(40,40,1366,768));PlanningUi.Track(_window);
-        await Task.Delay(200);await view.Load();await Task.Delay(150);
+        await Task.Delay(200);
         static void Invoke(Button button)=>((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
         Button Find(string text)=>VisualDescendants<Button>(view).Single(b=>b.Content as string==text||AutomationProperties.GetName(b)==text);
         async Task Wait(Func<bool> done){for(var i=0;i<120&&!done();i++)await Task.Delay(30);if(!done())throw new InvalidOperationException("Closure validation timed out.");await Task.Delay(120);}
+        http.FailLoad=true;await view.Load();await Task.Delay(150);
+        if(!VisualDescendants<TextBlock>(view).Any(t=>t.Text=="Cierres necesita una actualización del servidor")||
+            VisualDescendants<TextBlock>(view).Any(t=>t.Text=="0 cierres")||Find("Exportar").IsEnabled)
+            throw new InvalidOperationException("A failed closure query was presented as an empty or exportable queue.");
+        var support=VisualDescendants<Expander>(view).Single(e=>e.Header as string=="Detalles para soporte");support.IsExpanded=true;await Task.Delay(400);
+        if(!VisualDescendants<TextBlock>(support).Any(t=>t.Text.Contains("closure-fixture-reference",StringComparison.Ordinal)))throw new InvalidOperationException("Closure support reference was lost.");
+        await SaveClosureImage(root,"cierres-error-detalle.png");support.IsExpanded=false;
+        await SaveClosureImage(root,"cierres-error.png");
+        http.FailLoad=false;Invoke(Find("Reintentar"));await Wait(()=>Find("Exportar").IsEnabled);
+        http.FailLoad=true;await view.Load();
+        if(!VisualDescendants<TextBlock>(view).Any(t=>t.Text.Contains("Se conserva la última consulta",StringComparison.Ordinal))||
+            !VisualDescendants<ListView>(view).Single(l=>AutomationProperties.GetName(l)=="Bandeja de cierres").Items.OfType<ClosureGridRow>().Any(r=>r.Closure is not null))
+            throw new InvalidOperationException("A refresh failure lost the last successful queue or its stale-data warning.");
+        http.FailLoad=false;await view.Load();
+        http.EmptyLoad=true;await view.Load();
+        if(!VisualDescendants<TextBlock>(view).Any(t=>t.Text=="No hay cierres para mostrar")||Find("Exportar").IsEnabled)throw new InvalidOperationException("An empty closure queue did not expose its own state.");
+        await SaveClosureImage(root,"cierres-sin-resultados.png");
+        http.EmptyLoad=false;Invoke(Find("Limpiar filtros"));await Wait(()=>Find("Exportar").IsEnabled);
         var selectionGrid=VisualDescendants<ReportClosureGrid>(view).Single();var table=VisualDescendants<ListView>(view).Single(l=>AutomationProperties.GetName(l)=="Bandeja de cierres");selectionGrid.Select(0,0);selectionGrid.OpenSelection();
         await Wait(()=>VisualDescendants<TextBlock>(view).Any(t=>t.Text.Contains("Última prueba:",StringComparison.Ordinal)));
         var tests=VisualDescendants<ListView>(view).Single(l=>AutomationProperties.GetName(l)=="Pruebas actuales del JOB en cierre");
@@ -100,6 +118,15 @@ public partial class App
             foreach(var control in VisualDescendants<Button>(standalone).Where(b=>AutomationProperties.GetName(b) is "Actualizar" or "Exportar"))
             {var point=control.TransformToVisual(root).TransformPoint(new());if(point.X<0||point.Y<0||point.X+control.ActualWidth>root.ActualWidth+1||point.Y+control.ActualHeight>root.ActualHeight+1)throw new InvalidOperationException("A closure heading action falls outside the window.");}
         }
+        standalone.Clear();http.FailLoad=true;await standalone.Load();await Task.Delay(150);
+        foreach(var size in new[]{new SizeInt32(1366,768),new SizeInt32(1280,800)})
+        {
+            _window.AppWindow.MoveAndResize(new RectInt32(40,40,size.Width,size.Height));await Task.Delay(150);
+            foreach(var control in VisualDescendants<Button>(standalone).Where(b=>AutomationProperties.GetName(b) is "Reintentar" or "Actualizar" or "Exportar"))
+            {var point=control.TransformToVisual(root).TransformPoint(new());if(point.X<0||point.Y<0||point.X+control.ActualWidth>root.ActualWidth+1||point.Y+control.ActualHeight>root.ActualHeight+1)throw new InvalidOperationException("A closure recovery action falls outside the window.");}
+            await SaveClosureImage(root,$"cierres-error-modulo-{size.Width}.png");
+        }
+        http.FailLoad=false;await standalone.Load();
         _window.AppWindow.MoveAndResize(new RectInt32(0,0,1920,1080));await Task.Delay(200);
         await SaveClosureImage(root,"cierres-modulo-independiente.png");
         var dateFilter=VisualDescendants<Button>(standalone).Single(b=>AutomationProperties.GetName(b)=="Fechas de cierre");Invoke(dateFilter);await Task.Delay(180);
@@ -111,7 +138,7 @@ public partial class App
         ((IToggleProvider)new CheckBoxAutomationPeer(parent).GetPattern(PatternInterface.Toggle)).Toggle();await Task.Delay(60);
         if(parent.IsChecked!=true||day.IsChecked!=true)throw new InvalidOperationException("The date filter did not synchronize year and day selection.");
         var calendarWidth=((FrameworkElement)calendar).ActualWidth;if(calendarWidth>260)throw new InvalidOperationException("The compact date filter is too wide.");
-        File.WriteAllText(Path.Combine(_directory,"closures.json"),JsonSerializer.Serialize(new{Passed=true,Boundary="WinUI closure component and sidebar-only module with real API client and in-memory HTTP fixture. No authenticated server, database, production or LAN acceptance.",RepeatedExecutionsPreserved=true,DossierOpened=dossierOpened,DraftPreservedOnFailure=true,IdempotentRetry=true,ReadOnlyActionHidden=true,SidebarOnly=true,ConsultationEntryRemoved=true,ReportListEntryRemoved=true,ModuleHeading=true,StandaloneModule=true,NoSecondTestColumn=true,ReadOnlyCellSelection=true,RectangularCopy=true,GroupBandsExcluded=true,TsvEscaping=true,RichHtmlTable=true,HtmlTextEscaped=true,SelectionClearedOnReload=true,CompactDateFilter=true,CalendarWidth=calendarWidth,Viewports=ClosureViewports,http.Saves},ReportOptions));
+        File.WriteAllText(Path.Combine(_directory,"closures.json"),JsonSerializer.Serialize(new{Passed=true,Boundary="WinUI closure component and sidebar-only module with real API client and in-memory HTTP fixture. No authenticated server, database, production or LAN acceptance.",LoadFailureDistinctFromEmpty=true,SupportReferencePreserved=true,RetryRecovers=true,StaleRowsPreserved=true,EmptyFiltersReset=true,RasterizationScale=root.XamlRoot.RasterizationScale,RepeatedExecutionsPreserved=true,DossierOpened=dossierOpened,DraftPreservedOnFailure=true,IdempotentRetry=true,ReadOnlyActionHidden=true,SidebarOnly=true,ConsultationEntryRemoved=true,ReportListEntryRemoved=true,ModuleHeading=true,StandaloneModule=true,NoSecondTestColumn=true,ReadOnlyCellSelection=true,RectangularCopy=true,GroupBandsExcluded=true,TsvEscaping=true,RichHtmlTable=true,HtmlTextEscaped=true,SelectionClearedOnReload=true,CompactDateFilter=true,CalendarWidth=calendarWidth,Viewports=ClosureViewports,http.Saves},ReportOptions));
     }
     private async Task SaveClosureImage(FrameworkElement root,string name)
     {
@@ -128,6 +155,7 @@ public partial class App
         private readonly ReportClosure[] _examples;
         private readonly PlanningRow[] _tests;
         public int Saves;
+        public bool FailLoad,EmptyLoad;
         public List<ReportClosureFollowUp> Requests {get;}=[];
         public ClosureHttp()
         {
@@ -140,6 +168,8 @@ public partial class App
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct)
         {
             var path=request.RequestUri!.AbsolutePath;
+            if(path=="/api/planning/closures"&&FailLoad)return Reply(new{code="database.schema_out_of_date",message="No se pudo consultar Cierres. La base de datos no tiene todas las actualizaciones necesarias.",correlationId="closure-fixture-reference"},HttpStatusCode.ServiceUnavailable);
+            if(path=="/api/planning/closures"&&EmptyLoad)return Reply(new ReportClosurePage([],0,1,100,Saves,"Fixture"));
             if(path=="/api/planning/closures")return Reply(new ReportClosurePage([_row,.._examples],13,1,100,Saves,"Fixture"){Facets=[new(new(2026,11,24),"10:35",1),new(new(2026,11,24),"10:05",4),new(new(2026,11,24),"09:35",4),new(new(2026,11,24),"09:05",4)]});
             if(path=="/api/planning/closures/detail")return Reply(new ReportClosureDetail(_row,_tests,[]));
             if(path=="/api/planning/closures/follow-up")

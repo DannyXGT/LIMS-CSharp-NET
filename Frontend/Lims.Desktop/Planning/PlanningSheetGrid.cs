@@ -57,6 +57,7 @@ public sealed class PlanningSheetGrid : Grid
     public event Func<int,int,Task>? EditRequested;
     public event Func<string,Task>? SortRequested;
     public event Action<string,FrameworkElement>? FilterRequested;
+    public MenuFlyout CellMenu {get;}=new();
     private int FrozenColumns=>Model.Columns.FindIndex(c=>c.Key=="Job")+1;
     private double FrozenWidth=>Model.Columns.Take(FrozenColumns).Sum(c=>c.Width);
     private string _sortKey="Job";
@@ -105,7 +106,7 @@ public sealed class PlanningSheetGrid : Grid
             else if(Model.Columns[Model.Active.Column].Editable&&EditRequested is{} edit)await edit(Model.Active.Row,Model.Active.Column);
             e.Handled=true;
         }),true);
-        var menu=new MenuFlyout();
+        var menu=CellMenu;
         void Item(string title,Func<Task> action){var item=new MenuFlyoutItem{Text=title};item.Click+=async(_,_)=>await action();menu.Items.Add(item);}
         Item("Copiar selección",async()=>{if(CopyRequested is {} action)await action();});
         if(!readOnly)Item("Pegar en celdas editables",async()=>{if(PasteRequested is {} action)await action();});
@@ -211,7 +212,7 @@ public sealed class PlanningSheetGrid : Grid
             text.Text=Model.Value(row,col);cell.Tag=new SheetCell(row,col);
             if(cell.Child is StackPanel job)
             {
-                var detail=(TextBlock)job.Children[1];detail.Text=string.Join(" · ",new[]{Model.Rows[row].OnHold?"ON HOLD":null,Model.Rows[row].JobLabel}.Where(s=>!string.IsNullOrWhiteSpace(s)));
+                var detail=(TextBlock)job.Children[1];detail.Text=string.Join(" · ",new[]{Model.Rows[row].WorkflowLabel,Model.Rows[row].OnHold?"ON HOLD":null,Model.Rows[row].JobLabel}.Where(s=>!string.IsNullOrWhiteSpace(s)));
                 detail.Visibility=detail.Text.Length>0?Visibility.Visible:Visibility.Collapsed;
             }
             // Text automation names identify actual cell coordinates for assistive technology and runtime acceptance.
@@ -311,6 +312,8 @@ public sealed class PlanningSheetGrid : Grid
             text.Foreground=PlanningUi.Brush(Model.Columns[col].Key=="Job"?(Model.Rows[row].OnHold?"LimsWarningBrush":"LimsInformationBrush"):Model.Columns[col].Key=="DigitizationState"?(Model.Rows[row].Complete?"LimsSuccessBrush":Model.Rows[row].DigitizationState=="Información incompleta"?"LimsWarningBrush":"LimsTextSecondaryBrush"):"LimsTextPrimaryBrush");
             if(Model.Columns[col].Key=="State")text.Foreground=PlanningUi.Brush(Model.Value(row,col) switch{"Retenido"=>"LimsWarningBrush","Resuelto"=>"LimsSuccessBrush",_=>"LimsTextSecondaryBrush"});
             if(Model.Columns[col].Key=="JobState")text.Foreground=PlanningUi.Brush(Model.Rows[row].JobState=="No informado"?"LimsTextSecondaryBrush":"LimsInformationBrush");
+            if(Model.Columns[col].Key is "Job" or "WorkflowLabel"&&Model.Rows[row].WorkflowKind is{} workflow)
+                text.Foreground=Color(workflow switch{"Reanalysis"=>"#62B8FF","Revalidation"=>"#B49BFF","Reprocess"=>"#F0BF70","Subcontract"=>"#5ACDBA",_=>"#F1A182"});
             if(Model.Columns[col].Key=="Progress")text.Foreground=PlanningUi.Brush(Model.Rows[row].Progress=="REPORTADO"?"LimsSuccessBrush":Model.Rows[row].ProgressPercent is null?"LimsTextSecondaryBrush":"LimsInformationBrush");
             if(Model.Columns[col].Key=="Priority")text.Foreground=PlanningUi.Brush(Model.Rows[row].Priority=="VENCIDO"?"LimsWarningBrush":"LimsInformationBrush");
             if(RowTone?.Invoke(row) is {} rowTone)text.Foreground=Color(rowTone.Foreground);

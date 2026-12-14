@@ -7,7 +7,11 @@ public sealed partial class PostgresPlanningStore
 {
     private static readonly string[] ConsultationReactTables=["public.planificacion_activa","public.planificacion_archivada","public.tabla_programacion_quimica","planning.report_session_members","planning.report_schedule_status"];
     private static string ConsultationJson(params (string Key,string Sql)[] fields)=>"jsonb_build_object("+string.Join(',',fields.Select(f=>"'"+f.Key+"',"+f.Sql))+")";
-    private static string ConsultationJobPredicate(string job)=>$"(@search='' OR CASE WHEN @multiple THEN upper(trim({job}))=ANY(@jobs) WHEN @mode='Exact' THEN upper(trim({job}))=upper(@search) WHEN @mode='Prefix' THEN starts_with(upper(trim({job})),upper(@search)) ELSE strpos(upper({job}),upper(@search))>0 END)";
+    private static string ConsultationJobPredicate(string job,bool includeRepeatAlias=false)
+    {
+        static string Match(string value)=>$"(@search='' OR CASE WHEN @multiple THEN upper(trim({value}))=ANY(@jobs) WHEN @mode='Exact' THEN upper(trim({value}))=upper(@search) WHEN @mode='Prefix' THEN starts_with(upper(trim({value})),upper(@search)) ELSE strpos(upper({value}),upper(@search))>0 END)";
+        return includeRepeatAlias?"("+Match(job)+" OR (x.execution_type='Reanalysis:v1' AND "+Match("'RE'||("+job+")")+"))":Match(job);
+    }
     private async Task<(string Sql,(string,object?)[] Args,string Notice)> ConsultationSources(NpgsqlConnection c,NpgsqlTransaction tx,bool includeReviews,CancellationToken ct)
     {
         var names=ConsultationReactTables.Concat(database.ReportTrackingTables).Distinct(StringComparer.Ordinal).ToArray();
@@ -22,7 +26,7 @@ public sealed partial class PostgresPlanningStore
         var catalogue=await ReadReportCatalogue(c,tx,ct).ConfigureAwait(false);
         var hasLinks=await HasReactLinks(c,tx,ct).ConfigureAwait(false);
         var reviews=includeReviews&&schemas.ContainsKey("planning.report_session_members")&&schemas.ContainsKey("planning.report_schedule_status");
-        var nativeCurrent="x.id IS NOT NULL AND NOT x.no_program AND nullif(trim(x.equivalence),'') IS NOT NULL AND coalesce(e.official_fields->>'sampleStatus','') NOT IN ('Report Closed','Invoice Generated') AND nullif(e.official_fields->>'closeDate','') IS NULL"+(hasLinks?" AND "+ReactOperationalPredicate:"");
+        var nativeCurrent="x.id IS NOT NULL AND NOT x.no_program AND nullif(trim(x.equivalence),'') IS NOT NULL AND ((coalesce(e.official_fields->>'sampleStatus','') NOT IN ('Report Closed','Invoice Generated') AND nullif(e.official_fields->>'closeDate','') IS NULL) OR x.execution_type IN ('Reanalysis:v1','Revalidation:v1'))"+(hasLinks?" AND "+ReactOperationalPredicate:"");
         var nativePayload=ConsultationJson(
             ("episodeId","e.id"),("executionId","x.id"),("job","e.job"),("inDate","e.in_date"),("dueDate","e.due_date"),
             ("originalTest","x.original_test"),("equivalence","x.equivalence"),("laboratory","x.laboratory"),("service","e.service"),
@@ -37,10 +41,10 @@ public sealed partial class PostgresPlanningStore
             ("sampleStatus","e.official_fields->>'sampleStatus'"),("officialJobStatus","e.official_fields->>'jobStatus'"));
         static string WindowPredicate(string job)=>"(@dueWindow::date IS NULL OR upper(regexp_replace(trim("+job+"),'\\s+',' ','g')) IN (SELECT job_key FROM consultation_window_jobs))";
         var windowJobs=new List<string>{"SELECT upper(regexp_replace(trim(e.job),'\\s+',' ','g')) AS job_key FROM planning.episodes e WHERE e.due_date>=@dueWindow::date"};
-        var sources=new List<string>{"SELECT e.job,coalesce(nullif(trim(x.equivalence),''),'? '||coalesce(x.original_test,'')) AS test_key,'Native'::text AS kind,"+
+        var sources=new List<string>{"SELECT e.job,coalesce(nullif(trim(x.equivalence),''),'? '||coalesce(x.original_test,''))||CASE WHEN x.execution_type IN ('Reanalysis:v1','Revalidation:v1') THEN ' #execution# '||x.id::text ELSE '' END AS test_key,'Native'::text AS kind,"+
             "coalesce(x.id,e.id)::text AS source_id,"+nativePayload+" AS payload,"+nativeCurrent+" AS is_current,false AS archived,"+
             "EXISTS(SELECT 1 FROM planning.source_rows bs WHERE bs.batch_id=@batch::uuid AND bs.episode_id=e.id AND (x.id IS NULL OR bs.execution_id=x.id OR (x.origin='Manual' AND bs.file='Summary'))) AS batch_match,"+
-            "coalesce(e.in_date,'0001-01-01'::date)::timestamp AS activity FROM planning.episodes e LEFT JOIN "+(catalogue.Sql.Length>0?"report_executions":"planning.executions")+" x ON x.episode_id=e.id WHERE "+ConsultationJobPredicate("e.job")+" AND "+WindowPredicate("e.job")};
+            "coalesce(e.in_date,'0001-01-01'::date)::timestamp AS activity FROM planning.episodes e LEFT JOIN "+(catalogue.Sql.Length>0?"report_executions":"planning.executions")+" x ON x.episode_id=e.id WHERE "+ConsultationJobPredicate("e.job",true)+" AND "+WindowPredicate("e.job")};
         var tracking=database.ReportTrackingTables.FirstOrDefault(t=>schemas.TryGetValue(t,out var cols)&&cols.ContainsKey("job")&&cols.ContainsKey("prueba"));
         var selected=new[]{"public.planificacion_activa","public.planificacion_archivada",tracking,"public.tabla_programacion_quimica"}.OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
         foreach(var table in selected)
@@ -81,6 +85,26 @@ public sealed partial class PostgresPlanningStore
         }
         var prefix=catalogue.Sql.Length>0?catalogue.Sql.TrimEnd()+",":"WITH ";
         var sql=prefix+" consultation_window_jobs AS ("+string.Join(" UNION ",windowJobs)+"), consultation_sources AS ("+string.Join(" UNION ALL ",sources)+"), normalized_sources AS (SELECT *,upper(regexp_replace(trim(job),'\\s+',' ','g')) AS job_key,upper(regexp_replace(trim(test_key),'\\s+',' ','g')) AS classified_key FROM consultation_sources), "+ConsultationGroupingSql;
+        if(await HasWorkflowSchema(c,tx,ct).ConfigureAwait(false))
+        {
+            sql=sql.Replace("consultation AS (","consultation_workflow_base AS (",StringComparison.Ordinal)+"""
+                , consultation AS (
+                  SELECT b.job_key,b.classified_key,b.batch_match,b.payload||jsonb_build_object(
+                    'inCurrentPlanning',coalesce((b.payload->>'inCurrentPlanning')::boolean,false) AND coalesce(w.eligible,true),
+                    '_workflowManaged',coalesce(w.managed,false),'workflowLabel',w.label) AS payload
+                  FROM consultation_workflow_base b LEFT JOIN LATERAL (
+                    SELECT bool_or(
+                """+WorkflowEligibleSql+"""
+                    ) AS eligible,bool_or(EXISTS(SELECT 1 FROM planning.execution_workflows cw WHERE cw.execution_id=x.id OR cw.generated_execution_id=x.id)) AS managed,
+                    string_agg((SELECT string_agg(DISTINCT
+                      CASE cw.kind WHEN 'Reanalysis' THEN 'Reanálisis' WHEN 'Revalidation' THEN 'Revalidación' WHEN 'Reprocess' THEN 'Reproceso' WHEN 'Subcontract' THEN 'Subcontrato' ELSE 'Pendiente de muestra' END||' · '||
+                      CASE cw.state WHEN 'Open' THEN 'Abierta' WHEN 'Resolved' THEN 'Finalizada' ELSE 'Cancelada' END,' / ')
+                      FROM planning.execution_workflows cw WHERE (cw.execution_id=x.id OR cw.generated_execution_id=x.id) AND (cw.state<>'Cancelled' OR cw.generated_execution_id=x.id)),' / ') AS label
+                    FROM planning.executions x WHERE x.id IN (
+                      SELECT (s->>'executionId')::uuid FROM jsonb_array_elements(b.payload->'consultationSources') s WHERE s->>'executionId' IS NOT NULL)
+                  ) w ON true)
+                """;
+        }
         var notice="Consulta por JOB + prueba clasificada. Incluye los registros nativos y las fuentes React disponibles; conserva las identidades de origen.";
         if(tracking is null)notice+=" Seguimiento analítico no disponible: no se presume avance a partir de la digitación.";
         if(!schemas.ContainsKey("public.planificacion_archivada"))notice+=" La fuente de archivados no está disponible.";

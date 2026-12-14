@@ -65,6 +65,7 @@ public sealed partial class PostgresPlanningStore
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx=await c.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct).ConfigureAwait(false);
         if(query.Scope=="Operational"&&await HasReactLinks(c,tx,ct).ConfigureAwait(false))where+=" AND "+ReactOperationalPredicate;
+        if(query.Scope=="Operational"&&await HasWorkflowSchema(c,tx,ct).ConfigureAwait(false))where+=" AND "+WorkflowEligibleSql;
         int total;PlanningCounts counts;PlanningScopeInfo scope;
         await using(var count=Command(c,tx,"""
             SELECT count(*)::int,count(DISTINCT upper(trim(e.job)))::int,count(x.id)::int,
@@ -88,6 +89,7 @@ public sealed partial class PostgresPlanningStore
         var rows=new List<PlanningRow>();
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false)) while(await r.ReadAsync(ct).ConfigureAwait(false)) rows.Add(Row(r));
         await EnrichScheduleReviews(c,tx,rows,ct).ConfigureAwait(false);
+        await EnrichWorkflows(c,tx,rows,ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);return new(rows,total,page,size,counts,scope);
     }
     public async Task<byte[]> ExportAsync(PlanningQuery query,CancellationToken ct)
@@ -131,6 +133,7 @@ public sealed partial class PostgresPlanningStore
         await using(var cmd=Command(c,tx,"SELECT s.batch_id,s.file,s.sheet,s.row_number,CASE WHEN s.file='Summary' THEN b.summary_sha256 ELSE b.report_sha256 END,b.applied_at,s.fields::text FROM planning.source_rows s JOIN planning.batches b ON b.id=s.batch_id WHERE s.episode_id=@id ORDER BY b.applied_at DESC,s.file,s.row_number LIMIT 2000",("id",episodeId)))
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))while(await r.ReadAsync(ct).ConfigureAwait(false))sources.Add(new(r.GetGuid(0),r.GetString(1),r.GetString(2),r.GetInt32(3),r.GetString(4),r.GetFieldValue<DateTimeOffset>(5),r.GetString(6)));
         await EnrichScheduleReviews(c,tx,rows,ct).ConfigureAwait(false);
+        await EnrichWorkflows(c,tx,rows,ct).ConfigureAwait(false);
         var control=await Control(c,tx,job,ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);return new(episodeId,job,wip,version,rows,incidents,history,sources,control,official);
     }

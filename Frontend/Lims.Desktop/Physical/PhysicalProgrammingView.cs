@@ -83,14 +83,14 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         }
         _sheet.Paint();Empty("","",_rows.Count==0);UpdateCommands();
     }
-    private bool MatchesSearch(PhysicalRow row)=>string.Join(' ',row.Job,row.Test,row.Buyer,row.Vendor,row.Customer,row.Priority,row.Schedule).Contains(_search.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&row.Test.Contains(_test.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&(row.Customer??"").Contains(_customerFilter.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&(row.Priority??"").Contains(_priorityFilter.Text.Trim(),StringComparison.OrdinalIgnoreCase);
+    private bool MatchesSearch(PhysicalRow row)=>string.Join(' ',row.DisplayJob,row.Test,row.Buyer,row.Vendor,row.Customer,row.Priority,row.Schedule).Contains(_search.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&row.Test.Contains(_test.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&(row.Customer??"").Contains(_customerFilter.Text.Trim(),StringComparison.OrdinalIgnoreCase)&&(row.Priority??"").Contains(_priorityFilter.Text.Trim(),StringComparison.OrdinalIgnoreCase);
     private void Notice(string title,string message,InfoBarSeverity severity){_notice.Title=title;_notice.Message=message;_notice.Severity=severity;_notice.IsOpen=true;}
     private void Empty(string title,string message,bool visible){((TextBlock)_empty.Children[0]).Text=title;((TextBlock)_empty.Children[1]).Text=message;_empty.Visibility=visible?Visibility.Visible:Visibility.Collapsed;}
     private string Value(PhysicalRow row,string key)
     {
         var stamp=row.Stamps?.GetValueOrDefault(_activeTab);
         return key switch{
-            "Job"=>row.Job,"Test"=>row.Test,"DueDate"=>row.DueDate?.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture)??"—","Schedule"=>row.Schedule??"—","Priority"=>row.Priority??"—","Customer"=>row.Customer??"—","Buyer"=>row.Buyer??"—","Service"=>row.Service??"—",
+            "Job"=>row.DisplayJob,"Test"=>row.Test,"DueDate"=>row.DueDate?.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture)??"—","Schedule"=>row.Schedule??"—","Priority"=>row.Priority??"—","Customer"=>row.Customer??"—","Buyer"=>row.Buyer??"—","Service"=>row.Service??"—",
             "Admin"=>row.OnHold?"ON HOLD":row.AdministrativeState??"—","Progress"=>PhysicalWipPresentation.ProgressLabel(row),"StationState"=>PhysicalStations.State(row.States.GetValueOrDefault(_activeTab)??"Unavailable"),
             "Actor"=>stamp?.ActorName??"—","Date"=>stamp?.At.ToOffset(TimeSpan.FromHours(-6)).ToString("dd/MM/yyyy",CultureInfo.InvariantCulture)??"—","Time"=>stamp?.At.ToOffset(TimeSpan.FromHours(-6)).ToString("HH:mm:ss",CultureInfo.InvariantCulture)??"—","Shift"=>stamp?.Shift??"—",
             _=>row.States.TryGetValue(key,out var state)?PhysicalStations.State(state):"—"};

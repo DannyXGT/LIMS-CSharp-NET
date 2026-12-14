@@ -27,7 +27,11 @@ public sealed record PhysicalQuery(string? Search=null,string? Test=null,string?
 public sealed record PhysicalStageStamp(int ActorId,string ActorName,DateTimeOffset At,string? Shift=null);
 public sealed record PhysicalRow(Guid ExecutionId,Guid EpisodeId,string Job,string Test,string? Buyer,string? Vendor,string? Service,
     DateOnly? InDate,DateOnly? DueDate,string? AdministrativeState,bool Active,bool OnHold,string? Schedule,string? Priority,
-    Guid? RunId,int RunNumber,long Version,IReadOnlyDictionary<string,string> States,string? Customer=null,IReadOnlyList<string>? Route=null,IReadOnlyDictionary<string,PhysicalStageStamp>? Stamps=null);
+    Guid? RunId,int RunNumber,long Version,IReadOnlyDictionary<string,string> States,string? Customer=null,IReadOnlyList<string>? Route=null,IReadOnlyDictionary<string,PhysicalStageStamp>? Stamps=null)
+{
+    public string? ExecutionType {get;init;}
+    public string DisplayJob=>ExecutionType=="Reanalysis:v1"?"RE"+Job:Job;
+}
 public sealed record PhysicalAvailability(bool TrackingReady,bool DocumentStorageConfigured,IReadOnlyList<string> MissingRelations,string? Message=null,bool SpecimenTrackingReady=false);
 public sealed record PhysicalPage(IReadOnlyList<PhysicalRow> Items,int Total,int Page,int PageSize,PhysicalAvailability? Availability=null,IReadOnlyDictionary<string,int>? Counts=null);
 public sealed record PhysicalRunSummary(Guid Id,int Number,long Version,IReadOnlyDictionary<string,string> States,DateTimeOffset CreatedAt);

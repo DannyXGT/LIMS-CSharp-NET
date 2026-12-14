@@ -8,6 +8,35 @@ namespace Lims.Desktop.Tests;
 
 public sealed class PlanningCompatibilityTests
 {
+    [Fact]
+    public async Task WorkflowTimeoutDistinguishesReadOnlyPreviewFromAnUncertainSave()
+    {
+        using var factory=new ClientFactory(_=>throw new TaskCanceledException("Simulated server timeout"));var api=new PlanningApiClient(factory);
+        var preview=await api.PreviewWorkflow(new([Guid.NewGuid()],[]),default);Assert.Contains("selección",preview.Error);Assert.DoesNotContain("importación",preview.Error);Assert.DoesNotContain("guardó",preview.Error);
+        var save=await api.CreateWorkflow(new(Guid.NewGuid(),"Reanalysis",[],1,"Motivo"),default);Assert.Contains("misma solicitud",save.Error);Assert.Contains("ya se guardó",save.Error);
+    }
+    [Fact]
+    public async Task ClosureFailurePreservesFriendlyMessageCodeAndSupportReference()
+    {
+        using var factory=new ClientFactory(_=>new(HttpStatusCode.ServiceUnavailable){Content=JsonContent.Create(new{
+            code="database.schema_out_of_date",message="El servidor necesita una actualización.",detail="Technical detail",correlationId="closure-test-42"})});
+        var result=await new PlanningApiClient(factory).Closures(new(),default);
+        Assert.False(result.IsSuccess);Assert.Null(result.Value);Assert.Equal(503,result.StatusCode);
+        Assert.Equal("El servidor necesita una actualización.",result.Error);
+        Assert.Equal("database.schema_out_of_date",result.ErrorCode);Assert.Equal("closure-test-42",result.CorrelationId);
+    }
+    [Theory]
+    [InlineData("{\"detail\":\"Servidor ocupado\",\"traceId\":\"trace-1\"}","Servidor ocupado","trace-1")]
+    [InlineData("{\"error\":{\"code\":\"server.unavailable\",\"message\":\"No disponible\",\"correlationId\":\"trace-2\"}}","No disponible","trace-2")]
+    [InlineData("[]","La API no pudo completar la operación.",null)]
+    [InlineData("{\"code\":\"server.unavailable\",\"correlationId\":\"trace-3\"}","La API no pudo completar la operación.","trace-3")]
+    [InlineData("<html>Service unavailable</html>","La API no pudo completar la operación.",null)]
+    public async Task ClosureFailureSupportsLegacyAndNonJsonResponses(string body,string expected,string? reference)
+    {
+        using var factory=new ClientFactory(_=>new(HttpStatusCode.ServiceUnavailable){Content=new StringContent(body)});
+        var result=await new PlanningApiClient(factory).Closures(new(),default);
+        Assert.False(result.IsSuccess);Assert.Equal(expected,result.Error);Assert.Equal(reference,result.CorrelationId);
+    }
     private static readonly string[] ImportClientSequence=["Lims.PlanningImport","Lims.PlanningImport","Lims.PlanningImport","Lims.PlanningImport","Lims.Authorized"];
     [Fact]
     public async Task WorkbookPreviewInspectionAndConfirmationUseTheImportClientWhileQueriesKeepTheirClient()

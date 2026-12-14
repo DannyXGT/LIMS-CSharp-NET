@@ -122,6 +122,7 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
         _sheet.SortRequested+=async key=>{_descending=_sort==SortKey(key)&&!_descending;_sort=SortKey(key);_page=1;await Load();};
         _sheet.FilterRequested+=ShowColumnFilter;
         _sheet.SetSort("Job",false);
+        ConfigureWorkflowMenu();
         _search.AddHandler(KeyDownEvent,new KeyEventHandler(async(_,e)=>{if(e.Key==VirtualKey.Enter){e.Handled=true;await Search();}}),true);
     }
     private static Button FooterButton(string name,UIElement icon,Func<Task> action)

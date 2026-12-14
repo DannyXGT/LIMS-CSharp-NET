@@ -49,12 +49,13 @@ public sealed partial class PostgresPlanningStore
     private static async Task<string> ClosureCandidatesSql(NpgsqlConnection c,NpgsqlTransaction tx,CancellationToken ct)
     {
         var integrated=await HasReactLinks(c,tx,ct).ConfigureAwait(false);
-        return ClosureCandidates.Replace("/*ADMISSION*/","WHERE "+VisiblePlanningJobSql+(integrated?" AND "+ReactOperationalPredicate:""),StringComparison.Ordinal)
+        var workflows=await HasWorkflowSchema(c,tx,ct).ConfigureAwait(false);
+        return ClosureCandidates.Replace("/*ADMISSION*/","WHERE "+VisiblePlanningJobSql+(integrated?" AND "+ReactOperationalPredicate:"")+(workflows?" AND "+WorkflowEligibleSql:""),StringComparison.Ordinal)
             .Replace("/*ADMISSION_BLOCK*/",integrated?"""
                 AND NOT EXISTS(SELECT 1 FROM planning.react_execution_links admission JOIN planning.executions x ON x.id=admission.execution_id
                   JOIN planning.episodes e ON e.id=x.episode_id WHERE e.job=c.job
                     AND admission.disposition IN ('MissingEquivalence','InvalidLaboratory','IncompleteData','ReactIdentity','Revision','ReportWithoutSummary'))
-                """:"",StringComparison.Ordinal);
+                """:"",StringComparison.Ordinal)+(workflows?" AND NOT EXISTS(SELECT 1 FROM planning.execution_workflows w JOIN planning.executions wx ON wx.id=w.execution_id JOIN planning.episodes we ON we.id=wx.episode_id WHERE we.job=c.job AND w.state='Open')":"");
     }
     private static void ValidateClosureQuery(ReportClosureQuery q)
     {

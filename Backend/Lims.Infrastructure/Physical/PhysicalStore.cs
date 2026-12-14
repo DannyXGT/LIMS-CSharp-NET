@@ -73,7 +73,7 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
             LEFT JOIN LATERAL(SELECT route FROM planning.physical_routes pr WHERE pr.test=upper(trim(coalesce(x.equivalence,x.original_test))) AND pr.method='' ORDER BY revision DESC LIMIT 1) rt ON true
             WHERE upper(trim(x.laboratory))='PHYSICAL'
             AND (@id::uuid IS NULL OR x.id=@id::uuid) AND (@job::text IS NULL OR upper(trim(e.job))=@job::text)
-            AND (@search='' OR strpos(lower(e.job||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')||' '||coalesce([CUSTOMER],'')||' '||coalesce([PRIORITY],'')||' '||coalesce([SCHEDULE],'')),lower(@search))>0)
+            AND (@search='' OR strpos(lower(CASE WHEN x.execution_type='Reanalysis:v1' THEN 'RE'||e.job ELSE e.job END||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')||' '||coalesce([CUSTOMER],'')||' '||coalesce([PRIORITY],'')||' '||coalesce([SCHEDULE],'')),lower(@search))>0)
             AND (@test='' OR strpos(lower(coalesce(x.equivalence,x.original_test)),lower(@test))>0)
             AND (@customer='' OR strpos(lower(coalesce([CUSTOMER],'')),lower(@customer))>0)
             AND (@priority='' OR strpos(lower(coalesce([PRIORITY],'')),lower(@priority))>0)
@@ -106,7 +106,7 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
         var sql=source.Prefix+"""
             SELECT x.id,e.id,e.job,coalesce(x.equivalence,x.original_test),e.buyer,e.vendor,e.service,e.in_date,e.due_date,
             coalesce(e.official_fields->>'sampleStatus',e.official_fields->>'jobStatus'),(ACTIVE),coalesce(jc.on_hold,false),
-            SCHEDULE,r.id,coalesce(r.number,0),coalesce(r.version,0),r.states::text,rt.route::text,PRIORITY,CUSTOMER,coalesce(r.route,rt.route)::text
+            SCHEDULE,r.id,coalesce(r.number,0),coalesce(r.version,0),r.states::text,rt.route::text,PRIORITY,CUSTOMER,coalesce(r.route,rt.route)::text,x.execution_type
             """.Replace("ACTIVE",source.Active,StringComparison.Ordinal).Replace("SCHEDULE",source.Schedule,StringComparison.Ordinal).Replace("PRIORITY",source.Priority,StringComparison.Ordinal).Replace("CUSTOMER",source.Customer,StringComparison.Ordinal)+" "+from+" ORDER BY e.due_date NULLS LAST,e.job,x.id LIMIT @limit OFFSET @offset";
         var items=new List<PhysicalRow>();
         await using(var cmd=Cmd(c,tx,sql,args))
@@ -115,7 +115,7 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
         while(await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             var states=availability is {TrackingReady:false}?PhysicalStations.All.ToDictionary(s=>s,_=>"Unavailable"):Text(reader,16) is {} saved?Decode<Dictionary<string,string>>(saved):Text(reader,17) is {} route?PhysicalRules.Initial(Decode<PhysicalRoute>(route)):PhysicalStations.All.ToDictionary(s=>s,_=>"Unconfigured");
-            items.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),reader.GetString(3),Text(reader,4),Text(reader,5),Text(reader,6),Date(reader,7),Date(reader,8),Text(reader,9),reader.GetBoolean(10),reader.GetBoolean(11),Text(reader,12),Text(reader,18),reader.IsDBNull(13)?null:reader.GetGuid(13),reader.GetInt32(14),reader.GetInt64(15),states,Text(reader,19),Text(reader,20) is {} definition?Decode<PhysicalRoute>(definition).Order:[]));
+            items.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),reader.GetString(3),Text(reader,4),Text(reader,5),Text(reader,6),Date(reader,7),Date(reader,8),Text(reader,9),reader.GetBoolean(10),reader.GetBoolean(11),Text(reader,12),Text(reader,18),reader.IsDBNull(13)?null:reader.GetGuid(13),reader.GetInt32(14),reader.GetInt64(15),states,Text(reader,19),Text(reader,20) is {} definition?Decode<PhysicalRoute>(definition).Order:[]){ExecutionType=Text(reader,21)});
         }
         }
         if(availability is not {TrackingReady:false})await ReadStamps(c,tx,items,ct).ConfigureAwait(false);

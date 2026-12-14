@@ -10,7 +10,7 @@ public sealed partial class PostgresPlanningStore
 {
     private static readonly IReadOnlyDictionary<string,string> ConsultationColumns=new Dictionary<string,string>(StringComparer.Ordinal)
     {
-        ["Job"]="job",["PlanningTest"]="equivalence",["OriginalTest"]="originalTest",["Equivalence"]="equivalence",["Laboratory"]="laboratory",
+        ["Job"]="job",["WorkflowLabel"]="workflowLabel",["PlanningTest"]="equivalence",["OriginalTest"]="originalTest",["Equivalence"]="equivalence",["Laboratory"]="laboratory",
         ["InDate"]="inDate",["DueDate"]="dueDate",["Service"]="service",["Buyer"]="buyer",["Vendor"]="vendor",["Usd"]="usd",
         ["DigitizedAt"]="sourceTime",["TestedOn"]="testedOn",["DigitizationState"]="digitizationState",["DigitizedBy"]="digitizedBy",["Responsible"]="responsible",
         ["Observation"]="observation",["OnHold"]="onHold",["JobLabel"]="jobLabel",["NoProgram"]="noProgram",["Origin"]="origin",["ExecutionType"]="executionType",
@@ -30,6 +30,7 @@ public sealed partial class PostgresPlanningStore
         // Keep all tests of each candidate JOB: stage and CIERRE depend on its complete set.
         var args=new List<(string,object?)>{("search",search),("multiple",jobs.Length>1),("jobs",jobs.Select(j=>j.ToUpperInvariant()).ToArray()),("mode",query.SearchMode),("today",today),("batch",query.BatchId),("dueWindow",dueFrom)};
         var where=new StringBuilder(" WHERE strpos(job_key,'-')=0 AND strpos(lower(job_key),'rev')=0 AND (@batch::uuid IS NULL OR batch_match)");
+        where.Append(" AND ("+ConsultationJobPredicate("job_key",false)+" OR (payload->>'executionType'='Reanalysis:v1' AND "+ConsultationJobPredicate("'RE'||job_key",false)+"))");
         string Value(string name)=>name=="sampleStatus"?"coalesce(payload->>'sampleStatus',payload->>'officialJobStatus')":"payload->>'"+name+"'";
         void Contains(string name,string? value)
         {
@@ -50,14 +51,14 @@ public sealed partial class PostgresPlanningStore
         }
         if(query.Scope=="Operational"&&query.State!="NoProgramar"&&query.Incident!="MissingEquivalence")
         {
-            if(search.Length==0)where.Append(" AND coalesce((payload->>'inCurrentPlanning')::boolean,false)");
+            if(search.Length==0)where.Append(" AND (coalesce((payload->>'inCurrentPlanning')::boolean,false) OR coalesce((payload->>'_workflowManaged')::boolean,false))");
             where.Append(" AND NOT coalesce((payload->>'noProgram')::boolean,false) AND nullif(trim(payload->>'equivalence'),'') IS NOT NULL AND upper(trim(payload->>'equivalence'))<>'SIN EQUIVALENCIA'");
         }
         Contains("equivalence",query.Test);Contains("equivalence",query.Equivalence);Contains("laboratory",query.Laboratory);Contains("service",query.Service);Contains("buyer",query.Buyer);Contains("vendor",query.Vendor);Contains("jobLabel",query.Label);
         DateBound("dueDate",dueFrom,">=");DateBound("dueDate",query.From,">=");DateBound("dueDate",query.Until,"<=");DateBound("inDate",query.InFrom,">=");DateBound("inDate",query.InUntil,"<=");Flag("onHold",query.OnHold);
         if(query.Tagged is{} tagged)where.Append(tagged?" AND nullif(trim(payload->>'jobLabel'),'') IS NOT NULL":" AND nullif(trim(payload->>'jobLabel'),'') IS NULL");
         var complete="(payload->>'digitizationState'='Digitado')";
-        var pending="(payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false))";
+        var pending="(payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false) AND coalesce((payload->>'inCurrentPlanning')::boolean,true))";
         if(query.Overdue)where.Append(" AND "+pending+" AND (payload->>'dueDate')::date<=@today");
         where.Append(query.State switch{"Digitado"=>" AND "+complete,"Pending"=>" AND "+pending,"Unknown"=>" AND payload->>'digitizationState'='Sin información'","Partial"=>" AND payload->>'digitizationState'='Información incompleta'","NoProgramar"=>" AND (payload->>'noProgram')::boolean","Exceptions"=>" AND (payload->>'hasIncidents')::boolean",null or ""=>"",_=>throw new PlanningValidationException("Estado de consulta inválido.")});
         where.Append(query.Incident switch{"MissingTests"=>" AND payload->>'originalTest' IS NULL","MissingVendor"=>" AND nullif(trim(payload->>'vendor'),'') IS NULL","MissingEquivalence"=>" AND nullif(trim(payload->>'equivalence'),'') IS NULL",null or ""=>"",_=>throw new PlanningValidationException("Incidencia de consulta inválida.")});
@@ -95,9 +96,9 @@ public sealed partial class PostgresPlanningStore
         var sql=source.Sql+", filtered AS (SELECT * FROM consultation"+where+"), page AS (SELECT payload FROM filtered ORDER BY "+sort+(query.Descending?" DESC":" ASC")+" NULLS LAST,job_key,classified_key LIMIT @size OFFSET @offset) "+"""
             SELECT count(*)::int,count(DISTINCT job_key)::int,count(*) FILTER(WHERE payload->>'originalTest' IS NOT NULL)::int,
               count(*) FILTER(WHERE payload->>'digitizationState'='Digitado')::int,
-              count(*) FILTER(WHERE payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false))::int,
+              count(*) FILTER(WHERE payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false) AND coalesce((payload->>'inCurrentPlanning')::boolean,true))::int,
               count(*) FILTER(WHERE payload->>'digitizationState'='Sin información')::int,
-              count(*) FILTER(WHERE payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false) AND (payload->>'dueDate')::date<=@today)::int,
+              count(*) FILTER(WHERE payload->>'progress' IN ('PENDIENTE','MUESTREO','PREPARACION','EQUIPOS') AND NOT coalesce((payload->>'onHold')::boolean,false) AND coalesce((payload->>'inCurrentPlanning')::boolean,true) AND (payload->>'dueDate')::date<=@today)::int,
               count(*) FILTER(WHERE (payload->>'onHold')::boolean)::int,count(DISTINCT job_key) FILTER(WHERE (payload->>'onHold')::boolean)::int,
               count(DISTINCT job_key) FILTER(WHERE nullif(trim(payload->>'jobLabel'),'') IS NOT NULL)::int,
               count(*) FILTER(WHERE payload->>'originalTest' IS NULL)::int,count(*) FILTER(WHERE payload->>'dueDate' IS NULL)::int,
@@ -112,7 +113,7 @@ public sealed partial class PostgresPlanningStore
             rows=Read<PlanningRow[]>(r.GetString(12));
         }
         // Review metadata belongs only to unambiguous native executions; it never supplies tracking progress.
-        var enriched=rows.ToList();await EnrichScheduleReviews(c,tx,enriched,ct).ConfigureAwait(false);
+        var enriched=rows.ToList();await EnrichScheduleReviews(c,tx,enriched,ct).ConfigureAwait(false);await EnrichWorkflows(c,tx,enriched,ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);return new(enriched,total,page,size,counts,scope,"Jobs");
     }
 }
