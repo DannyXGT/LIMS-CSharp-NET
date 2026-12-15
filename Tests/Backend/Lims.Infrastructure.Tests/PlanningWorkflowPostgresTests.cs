@@ -8,7 +8,7 @@ public sealed partial class PlanningPostgresTests
 {
     private static async Task<ReportListItem[]> WorkflowFixture(TestDatabase db,bool digitized=false)
     {
-        await db.Sql(PlanningWorkflowSchema.Sql);
+        await db.Sql(PlanningWorkflowSchema.Sql + ReprocessExecutionSchema.Sql);
         await db.Store.SaveEquivalenceAsync(new("Technical A","PH","CHEMICAL",false,null,"Fixture"),1,default);
         await db.Store.SaveEquivalenceAsync(new("Technical B","PH","CHEMICAL",false,null,"Fixture"),1,default);
         var preview=await db.Store.PreviewAsync(Input(Summary(),Report(test:"Technical A"),Report(3,"Technical B")),1,default);await db.Store.ConfirmAsync(preview.Id,1,default);
@@ -48,7 +48,7 @@ public sealed partial class PlanningPostgresTests
     public async Task WorkflowNonRepeatCategoriesSuspendOnlySelectedTestsAndResumeWithoutDeletingTheirHistory()
     {
         await using var db=await TestDatabase.Create();var rows=await WorkflowFixture(db);var selected=rows[0].Execution.ExecutionId!.Value;
-        foreach(var kind in new[]{"Reprocess","Subcontract","AwaitingSample"})
+        foreach(var kind in new[]{"Subcontract","AwaitingSample"})
         {
             var request=await WorkflowRequest(db,kind,selected);await db.Store.CreateWorkflowAsync(request,1,default);
             var queue=Assert.Single((await db.Store.WorkflowsAsync(new(Kind:kind),default)).Items);Assert.Null(queue.GeneratedExecutionId);
@@ -102,7 +102,10 @@ public sealed partial class PlanningPostgresTests
         var page=await db.Store.QueryAsync(new(PageSize:1),default);Assert.Single(page.Items);Assert.Equal(2,page.Total);
         var preview=await db.Store.PreviewWorkflowAsync(new([], [page.Items[0].Job]),default);Assert.Equal(2,preview.Items.Count);
         await db.Store.CreateWorkflowAsync(new(Guid.NewGuid(),"Reprocess",[preview.Items[1]],preview.Revision,"Una prueba de un JOB"),1,default);
-        var row=Assert.Single((await db.Store.WorkflowsAsync(new(),default)).Items);Assert.Equal(preview.Items[1].ExecutionId,row.ExecutionId);Assert.Single((await db.Store.ReportListAsync(new(),default)).Items);
+        var row=Assert.Single((await db.Store.WorkflowsAsync(new(),default)).Items);Assert.Equal(preview.Items[1].ExecutionId,row.ExecutionId);
+        var pending=(await db.Store.ReportListAsync(new(),default)).Items;
+        Assert.Equal(2,pending.Count);Assert.Contains(pending,r=>r.Execution.ExecutionId==row.GeneratedExecutionId);
+        Assert.DoesNotContain(pending,r=>r.Execution.ExecutionId==row.ExecutionId);
     }
     [PlanningDatabaseFact]
     public async Task WorkflowReimportKeepsRepeatIdentityAndDoesNotLinkItAsAnOriginalManualTest()

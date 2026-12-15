@@ -26,7 +26,7 @@ public sealed partial class PostgresPlanningStore
         var catalogue=await ReadReportCatalogue(c,tx,ct).ConfigureAwait(false);
         var hasLinks=await HasReactLinks(c,tx,ct).ConfigureAwait(false);
         var reviews=includeReviews&&schemas.ContainsKey("planning.report_session_members")&&schemas.ContainsKey("planning.report_schedule_status");
-        var nativeCurrent="x.id IS NOT NULL AND NOT x.no_program AND nullif(trim(x.equivalence),'') IS NOT NULL AND ((coalesce(e.official_fields->>'sampleStatus','') NOT IN ('Report Closed','Invoice Generated') AND nullif(e.official_fields->>'closeDate','') IS NULL) OR x.execution_type IN ('Reanalysis:v1','Revalidation:v1'))"+(hasLinks?" AND "+ReactOperationalPredicate:"");
+        var nativeCurrent="x.id IS NOT NULL AND NOT x.no_program AND nullif(trim(x.equivalence),'') IS NOT NULL AND ((coalesce(e.official_fields->>'sampleStatus','') NOT IN ('Report Closed','Invoice Generated') AND nullif(e.official_fields->>'closeDate','') IS NULL) OR x.execution_type IN ('Reanalysis:v1','Revalidation:v1','Reprocess:v1'))"+(hasLinks?" AND "+ReactOperationalPredicate:"");
         var nativePayload=ConsultationJson(
             ("episodeId","e.id"),("executionId","x.id"),("job","e.job"),("inDate","e.in_date"),("dueDate","e.due_date"),
             ("originalTest","x.original_test"),("equivalence","x.equivalence"),("laboratory","x.laboratory"),("service","e.service"),
@@ -41,7 +41,7 @@ public sealed partial class PostgresPlanningStore
             ("sampleStatus","e.official_fields->>'sampleStatus'"),("officialJobStatus","e.official_fields->>'jobStatus'"));
         static string WindowPredicate(string job)=>"(@dueWindow::date IS NULL OR upper(regexp_replace(trim("+job+"),'\\s+',' ','g')) IN (SELECT job_key FROM consultation_window_jobs))";
         var windowJobs=new List<string>{"SELECT upper(regexp_replace(trim(e.job),'\\s+',' ','g')) AS job_key FROM planning.episodes e WHERE e.due_date>=@dueWindow::date"};
-        var sources=new List<string>{"SELECT e.job,coalesce(nullif(trim(x.equivalence),''),'? '||coalesce(x.original_test,''))||CASE WHEN x.execution_type IN ('Reanalysis:v1','Revalidation:v1') THEN ' #execution# '||x.id::text ELSE '' END AS test_key,'Native'::text AS kind,"+
+        var sources=new List<string>{"SELECT e.job,coalesce(nullif(trim(x.equivalence),''),'? '||coalesce(x.original_test,''))||CASE WHEN x.execution_type IN ('Reanalysis:v1','Revalidation:v1','Reprocess:v1') THEN ' #execution# '||x.id::text ELSE '' END AS test_key,'Native'::text AS kind,"+
             "coalesce(x.id,e.id)::text AS source_id,"+nativePayload+" AS payload,"+nativeCurrent+" AS is_current,false AS archived,"+
             "EXISTS(SELECT 1 FROM planning.source_rows bs WHERE bs.batch_id=@batch::uuid AND bs.episode_id=e.id AND (x.id IS NULL OR bs.execution_id=x.id OR (x.origin='Manual' AND bs.file='Summary'))) AS batch_match,"+
             "coalesce(e.in_date,'0001-01-01'::date)::timestamp AS activity FROM planning.episodes e LEFT JOIN "+(catalogue.Sql.Length>0?"report_executions":"planning.executions")+" x ON x.episode_id=e.id WHERE "+ConsultationJobPredicate("e.job",true)+" AND "+WindowPredicate("e.job")};

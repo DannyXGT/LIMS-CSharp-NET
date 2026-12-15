@@ -30,4 +30,7 @@
     <Content Include="Templates/Physical/*.xlsx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Update="Templates/Physical/*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="../../Frontend/Lims.Programming.Web/**" Exclude="../../Frontend/Lims.Programming.Web/node_modules/**;../../Frontend/Lims.Programming.Web/tests/**;../../Frontend/Lims.Programming.Web/README.md;../../Frontend/Lims.Programming.Web/package.json" Link="ProgrammingWeb/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

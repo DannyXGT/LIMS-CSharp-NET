@@ -96,6 +96,14 @@ try
     builder.Services.AddScoped<SolutionGroupService>();
     builder.Services.AddLimsAlerts(builder.Configuration);
     builder.Services.AddPhysical(builder.Configuration);
+    builder.Services.AddScoped<Lims.Infrastructure.DailyProgramming.DailyProgrammingStore>();
+    builder.Services.AddCors(options => options.AddPolicy("ProgrammingWeb", policy =>
+    {
+        var programmingOrigins = builder.Configuration.GetSection("ProgrammingWeb:AllowedOrigins").Get<string[]>() ?? [];
+        if (programmingOrigins.Length > 0)
+            policy.WithOrigins(programmingOrigins).WithMethods("GET", "POST", "PUT", "OPTIONS")
+                .WithHeaders("Authorization", "Content-Type", "X-Correlation-ID").WithExposedHeaders("X-Correlation-ID");
+    }));
     var planningConnection = builder.Configuration.GetConnectionString("Planning");
     builder.Services.AddLimsPlanning(
         string.IsNullOrWhiteSpace(planningConnection) ? connectionString : planningConnection,
@@ -194,6 +202,7 @@ try
 
     app.UseHttpsRedirection();
     app.UseRateLimiter();
+    app.UseCors("ProgrammingWeb");
     app.UseAuthentication();
     app.UseAuthorization();
     app.MapGet("/", () => Results.Ok(new { service = "Lims.Api", status = "running" }));
@@ -208,6 +217,25 @@ try
     app.MapSolutionGroupEndpoints();
     app.MapPlanningEndpoints();
     app.MapPhysical();
+    app.MapDailyProgramming();
+    var programmingRoot = Path.Combine(AppContext.BaseDirectory, "ProgrammingWeb");
+    if (Directory.Exists(programmingRoot))
+    {
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(programmingRoot),
+            RequestPath = "/programacion",
+            OnPrepareResponse = context =>
+            {
+                var headers = context.Context.Response.Headers;
+                headers.CacheControl = "no-cache";
+                headers.XContentTypeOptions = "nosniff";
+                headers.XFrameOptions = "DENY";
+                headers.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
+            }
+        });
+        app.MapGet("/programacion", () => Results.Redirect("/programacion/index.html"));
+    }
     app.MapHealthChecks("/health/live", new HealthCheckOptions
     {
         Predicate = static _ => false,

@@ -1,0 +1,67 @@
+/* Generated from Lims.DesignSystem/Themes/LimsTheme.xaml. Run scripts/sync-programming-theme.ps1. */
+:root {
+  --lims-background-color: #f4f7faff;
+  --lims-surface-color: #ffffffff;
+  --lims-surface-elevated-color: #f8fafcff;
+  --lims-surface-secondary-color: #eaf1f7ff;
+  --lims-border-color: #c7d4e0ff;
+  --lims-border-strong-color: #91a8baff;
+  --lims-text-primary-color: #142231ff;
+  --lims-text-secondary-color: #53697aff;
+  --lims-text-tertiary-color: #728597ff;
+  --lims-accent-color: #176fc1ff;
+  --lims-accent-hover-color: #0e5faeff;
+  --lims-accent-pressed-color: #0b4e91ff;
+  --lims-accent-disabled-color: #b4c9ddff;
+  --lims-on-accent-color: #ffffffff;
+  --lims-focus-color: #176fc1ff;
+  --lims-danger-color: #b4232cff;
+  --lims-danger-surface-color: #ffeef0ff;
+  --lims-danger-border-color: #f2bbc1ff;
+  --lims-information-color: #176fc1ff;
+  --lims-success-color: #147a4eff;
+  --lims-warning-color: #a46100ff;
+  --lims-disabled-color: #dce4ebff;
+  --lims-disabled-text-color: #8997a4ff;
+  --lims-input-background-color: #ffffffff;
+  --lims-input-border-color: #a8bbcbff;
+  --lims-input-hover-color: #6f8da5ff;
+  --lims-overlay-color: #0a1017b3;
+  --lims-selection-color: #2a8bf24d;
+  --lims-shadow-color: #0a101726;
+  --lims-accent-soft-color: #176fc11a;
+  --lims-control-radius: 7px;
+  --lims-font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  --lims-background-color: #0a1017ff;
+  --lims-surface-color: #121c26ff;
+  --lims-surface-elevated-color: #203246ff;
+  --lims-surface-secondary-color: #182635ff;
+  --lims-border-color: #30465aff;
+  --lims-border-strong-color: #3a5268ff;
+  --lims-text-primary-color: #f5f7faff;
+  --lims-text-secondary-color: #b1bdcaff;
+  --lims-text-tertiary-color: #8497aaff;
+  --lims-accent-color: #2a8bf2ff;
+  --lims-accent-hover-color: #58a6ffff;
+  --lims-accent-pressed-color: #1e6fc5ff;
+  --lims-accent-disabled-color: #1d5e9eff;
+  --lims-on-accent-color: #ffffffff;
+  --lims-focus-color: #58a6ffff;
+  --lims-danger-color: #ff7a84ff;
+  --lims-danger-surface-color: #33232bff;
+  --lims-danger-border-color: #71404aff;
+  --lims-information-color: #58a6ffff;
+  --lims-success-color: #4cc38aff;
+  --lims-warning-color: #f2b84bff;
+  --lims-disabled-color: #243544ff;
+  --lims-disabled-text-color: #7f91a1ff;
+  --lims-input-background-color: #101923ff;
+  --lims-input-border-color: #3a5268ff;
+  --lims-input-hover-color: #48647dff;
+  --lims-overlay-color: #0a1017b3;
+  --lims-selection-color: #2a8bf266;
+  --lims-shadow-color: #0000008f;
+  --lims-accent-soft-color: #2a8bf226;
+}

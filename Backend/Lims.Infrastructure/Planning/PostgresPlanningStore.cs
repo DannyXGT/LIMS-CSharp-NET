@@ -58,7 +58,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
     private static DateOnly? NullableDate(NpgsqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetFieldValue<DateOnly>(i);
     private static async Task<List<StoredExecution>> Executions(NpgsqlConnection c, NpgsqlTransaction? tx, Guid[] episodes, CancellationToken ct)
     {
-        await using var cmd = Command(c,tx,"SELECT id,episode_id,original_test,equivalence,laboratory,origin,execution_type,no_program FROM planning.executions WHERE episode_id=ANY(@episodes) AND coalesce(execution_type,'') NOT IN ('Reanalysis:v1','Revalidation:v1')",("episodes",episodes));
+        await using var cmd = Command(c,tx,"SELECT id,episode_id,original_test,equivalence,laboratory,origin,execution_type,no_program FROM planning.executions WHERE episode_id=ANY(@episodes) AND coalesce(execution_type,'') NOT IN ('Reanalysis:v1','Revalidation:v1','Reprocess:v1')",("episodes",episodes));
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false); var result=new List<StoredExecution>();
         while(await reader.ReadAsync(ct).ConfigureAwait(false)) result.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),NullableString(reader,3),NullableString(reader,4),reader.GetString(5),NullableString(reader,6),reader.GetBoolean(7)));
         await reader.DisposeAsync().ConfigureAwait(false);

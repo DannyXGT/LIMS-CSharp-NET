@@ -3,7 +3,7 @@ namespace Lims.Contracts.Planning;
 public static class PlanningWorkflowKinds
 {
     public static IReadOnlyList<string> All {get;}=["Reanalysis","Revalidation","Reprocess","Subcontract","AwaitingSample"];
-    public static bool Repeats(string kind)=>kind is "Reanalysis" or "Revalidation";
+    public static bool Repeats(string kind)=>kind is "Reanalysis" or "Revalidation" or "Reprocess";
     public static string Label(string? kind)=>kind switch
     {
         "Reanalysis"=>"Reanálisis","Revalidation"=>"Revalidación","Reprocess"=>"Reproceso",

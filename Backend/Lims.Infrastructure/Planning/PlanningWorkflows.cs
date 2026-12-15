@@ -12,7 +12,7 @@ public sealed partial class PostgresPlanningStore
     // The source of a repeat stays in history; only its new execution is scheduled.
     private const string WorkflowEligibleSql="""
         NOT EXISTS(SELECT 1 FROM planning.execution_workflows wf WHERE
-          (wf.execution_id=x.id AND (wf.state='Open' OR (wf.kind IN ('Reanalysis','Revalidation') AND wf.state='Resolved')))
+          (wf.execution_id=x.id AND (wf.state='Open' OR (wf.generated_execution_id IS NOT NULL AND wf.state='Resolved')))
           OR (wf.generated_execution_id=x.id AND wf.state='Cancelled'))
         """;
     private static async Task<bool> HasWorkflowSchema(NpgsqlConnection c,NpgsqlTransaction tx,CancellationToken ct)
@@ -83,6 +83,12 @@ public sealed partial class PostgresPlanningStore
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
         await RequireWorkflows(c,tx,ct).ConfigureAwait(false);await Revision(c,tx,true,ct).ConfigureAwait(false);
         if(await WorkflowReplay<PlanningWorkflowSaved>(c,tx,request.RequestId,actor,hash,ct).ConfigureAwait(false)is{} replay)return replay;
+        if(request.Kind=="Reprocess")
+        {
+            await using var ready=Command(c,tx,"SELECT EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='planning.execution_workflows'::regclass AND conname='execution_workflows_generated_identity' AND convalidated)");
+            if(await ready.ExecuteScalarAsync(ct).ConfigureAwait(false)is not true)
+                throw new PlanningValidationException("Para enviar un reproceso con su propio check, actualice Planning con scripts/daily-programming/20261215_02_reprocess_execution.sql y la API. La solicitud no se ha guardado.");
+        }
         var catalogue=await ReadReportCatalogue(c,tx,ct).ConfigureAwait(false);
         if(catalogue.Revision(0)!=request.Revision)throw new PlanningConflictException("El catálogo cambió desde la selección. Cierre esta ventana y vuelva a seleccionar las pruebas.");
         var targets=await WorkflowTargets(c,tx,request.Targets.Select(t=>t.ExecutionId).ToArray(),[],catalogue,ct).ConfigureAwait(false);
@@ -165,7 +171,7 @@ public sealed partial class PostgresPlanningStore
             bool hasCapture,complete,hasDescendants;
             await using(var cmd=Command(c,tx,"SELECT (digitized_at IS NOT NULL OR tested_on IS NOT NULL),digitized_at IS NOT NULL AND tested_on IS NOT NULL,EXISTS(SELECT 1 FROM planning.execution_workflows w WHERE w.execution_id=x.id) FROM planning.executions x WHERE id=@id FOR UPDATE",("id",generated)))
             await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false)){await r.ReadAsync(ct).ConfigureAwait(false);hasCapture=r.GetBoolean(0);complete=r.GetBoolean(1);hasDescendants=r.GetBoolean(2);}
-            if(request.State=="Resolved"&&!complete)throw new PlanningValidationException("La nueva ejecución necesita fecha y hora de digitación antes de finalizar el reanálisis o la revalidación.");
+            if(request.State=="Resolved"&&!complete)throw new PlanningValidationException("La nueva ejecución necesita su propio check de Report List antes de finalizar la repetición.");
             if(request.State=="Cancelled"&&(hasCapture||hasDescendants))throw new PlanningValidationException("La nueva ejecución ya tiene digitación o gestiones posteriores. Conserve su historial; no puede cancelar esta solicitud.");
         }
         await Execute(c,tx,"UPDATE planning.execution_workflows SET state=@state,resolution=@reason,resolved_by=@actor,resolved_at=clock_timestamp(),version=version+1 WHERE id=@id",ct,("state",request.State),("reason",reason),("actor",actor),("id",id)).ConfigureAwait(false);

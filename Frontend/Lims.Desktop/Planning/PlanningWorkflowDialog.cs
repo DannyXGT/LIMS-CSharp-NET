@@ -21,7 +21,7 @@ internal static class PlanningWorkflowDialog
         var destination=PlanningUi.Field("Laboratorio / proveedor de subcontrato",max:200);destination.Visibility=kind=="Subcontract"?Visibility.Visible:Visibility.Collapsed;
         var count=PlanningUi.Text("",13);var error=new InfoBar{Severity=InfoBarSeverity.Error,IsOpen=false,IsClosable=false};
         var list=new StackPanel{Spacing=4};var checks=new List<(PlanningWorkflowTarget Target,CheckBox Check)>();
-        var message=repeats?"Se creará una ejecución nueva para cada prueba marcada, sin copiar su digitación. La original conservará resultados e historial. "+(kind=="Reanalysis"?"El nuevo trabajo se mostrará como RE + JOB.":"La nueva ejecución se identificará como Revalidación."):
+        var message=repeats?"Se creará una ejecución nueva para cada prueba marcada, sin copiar su digitación. La original conservará resultados e historial. "+(kind=="Reanalysis"?"El nuevo trabajo se mostrará como RE + JOB.":"La nueva ejecución se identificará como "+label+" y necesitará su propio check de Report List."):
             "Solo las pruebas marcadas saldrán de programación. Se conservarán sus datos e historial y podrán retomarse desde Gestiones de pruebas.";
         var content=PlanningUi.Stack(PlanningUi.Text(message,13,true),count,new ScrollViewer{Content=list,MaxHeight=220,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},destination,reason,error);content.Spacing=10;content.MaxWidth=620;
         var dialog=new ContentDialog{XamlRoot=root,Title=label+" · elegir pruebas",Content=content,PrimaryButtonText="Registrar "+label.ToLowerInvariant(),CloseButtonText="Cancelar",DefaultButton=ContentDialogButton.Primary};
