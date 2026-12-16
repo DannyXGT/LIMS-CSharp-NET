@@ -73,6 +73,9 @@ try {
   await writeFile(new URL('acceso-nativo.png', output), Buffer.from(screenshot.data, 'base64'));
   await signIn();
   assert.equal(logins, 1);
+  assert.equal(await evaluate("document.querySelector('#root').getAnimations().some(a=>a.playState==='running' && a.effect.getTiming().duration===380)"), true);
+  await evaluate("Promise.all(document.querySelector('#root').getAnimations().map(a=>a.finished.catch(()=>{})))");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('#root')).opacity"), '1');
   const tab = await evaluate("sessionStorage.getItem('lims-programming-tab')");
   assert.equal(await evaluate("document.cookie.includes('isolated-cookie')"), false);
   assert.equal(await evaluate("JSON.stringify({...sessionStorage,...localStorage}).includes('isolated-access')"), false);
@@ -88,7 +91,7 @@ try {
   assert.equal(await evaluate("sessionStorage.getItem('lims-programming-tab')"), null);
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'), true);
-  const evidence = { scope: 'Isolated loopback browser and test accounts only; no production authentication', passed: true, checks: ['Native login design and original laboratory artwork', 'Reload restores the server session without a second login', 'Refresh cookie is HttpOnly; storage contains no passwords or tokens', 'Explicit logout survives reload and revokes the session', 'Server revocation returns to login on reload', 'Narrow viewport does not overflow'], logins, refreshes, revocations };
+  const evidence = { scope: 'Isolated loopback browser and test accounts only; no production authentication', passed: true, checks: ['Native login design and original laboratory artwork', 'Login uses a real 380 ms workspace transition that survives the first data render', 'Reload restores the server session without a second login', 'Refresh cookie is HttpOnly; storage contains no passwords or tokens', 'Explicit logout survives reload and revokes the session', 'Server revocation returns to login on reload', 'Narrow viewport does not overflow'], logins, refreshes, revocations };
   await writeFile(new URL('session-verification.json', output), JSON.stringify(evidence, null, 2));
   process.stdout.write(JSON.stringify(evidence, null, 2));
 } finally { await send('Page.close').catch(() => {}); ws.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }

@@ -39,6 +39,11 @@ async function click(selector) {
   await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))');
 }
 async function fill(selector, value) { await evaluate(`{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));}`); }
+async function key(key, code, modifiers = 0) {
+  const windowsVirtualKeyCode = key === 'Enter' ? 13 : key === 'Escape' ? 27 : 75;
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, modifiers, windowsVirtualKeyCode, ...(key === 'Enter' ? { text: '\r' } : {}) });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, modifiers, windowsVirtualKeyCode });
+}
 try {
   await send('Page.enable'); await send('Runtime.enable');
   // Inject test-only HTTP responses into this owned QA browser. The application
@@ -279,6 +284,67 @@ try {
   assert.equal(await evaluate("!!document.querySelector('[data-category],.badge.color,.badge.group') || document.body.innerText.includes('Por grupo') || document.body.innerText.includes('Agregar del LIMS')"), false);
   assert.equal(await evaluate("window.__requests.some(r=>r.url.includes('Category='))"), false);
   checks.push('The workspace has no legacy spreadsheet categories or category query filter');
+  // Exercise actual keyboard events, including a reopen during the closing timeline.
+  for (let cycle = 0; cycle < 4; cycle++) {
+    await key('k', 'KeyK', 2);
+    await until("document.querySelector('#dialog').open && document.activeElement.id==='quick-search'");
+    await key('k', 'KeyK', 2);
+    await until("!document.querySelector('#dialog').open");
+  }
+  await key('k', 'KeyK', 2);
+  await key('k', 'KeyK', 2);
+  await key('k', 'KeyK', 2);
+  await evaluate("Promise.all(document.querySelector('#dialog').getAnimations().map(a=>a.finished.catch(()=>{})))");
+  assert.equal(await evaluate("document.querySelector('#dialog').open"), true);
+  await key('Escape', 'Escape'); await until("!document.querySelector('#dialog').open");
+  await key('k', 'KeyK', 2); await click('.dialog-header [data-dialog-close]');
+  await until("!document.querySelector('#dialog').open");
+  await key('k', 'KeyK', 2);
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 8, y: 8, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 8, y: 8, button: 'left', clickCount: 1 });
+  await until("!document.querySelector('#dialog').open");
+  checks.push('Quick search repeatedly toggles with Ctrl+K, survives rapid reopening and closes with Escape, X and backdrop');
+  await click('[data-view="team"]');
+  await key('k', 'KeyK', 2); await fill('#quick-search', 'CROCKING');
+  await shot('busqueda-rapida');
+  await key('Enter', 'Enter');
+  await until("!document.querySelector('#dialog').open && document.querySelectorAll('tbody tr').length>0 && document.querySelector('#search')?.value==='CROCKING'");
+  assert.equal(await evaluate("[...document.querySelectorAll('tbody tr')].every(row=>row.innerText.includes('CROCKING'))"), true);
+  await key('k', 'KeyK', 2); await fill('#quick-search', 'CANCELLED-SEARCH');
+  await key('Escape', 'Escape'); await until("!document.querySelector('#dialog').open");
+  assert.equal(await evaluate("document.querySelector('#search').value"), 'CROCKING');
+  await click('[data-action="clear-filters"]'); await until("document.querySelectorAll('tbody tr').length===42");
+  checks.push('Quick search works from another tab, submits a real filter with Enter and preserves it when cancelled');
+  await evaluate("window.__readDelay=900;document.querySelector('.refresh-button').click()");
+  assert.equal(await evaluate("document.querySelector('.layout').dataset.manualRefresh"), 'true');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.refresh-button .icon')).animationName"), 'saving-spin');
+  assert.equal(await evaluate("document.querySelector('.refresh-button').disabled"), true);
+  await shot('actualizacion-manual');
+  await until("document.querySelector('.layout').dataset.manualRefresh==='false'");
+  await evaluate('window.__readDelay=0');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.refresh-button .icon')).animationName"), 'none');
+  checks.push('Manual refresh spins while fetching, prevents duplicate clicks and stops when complete');
+  // Reproduce the screenshot: empty assigned queue with a long real-shaped catalog notice.
+  await evaluate(`window.__originalRequest=window.__fixture.request;
+    window.__fixture.request=async function(url,options){const result=await window.__originalRequest(url,options);
+      return String(url).includes('/daily?')?{...result,items:[],total:0,unassigned:80,unassignedTests:Array.from({length:80},(_,i)=>'ISOLATED TEST '+i+' LONG TEST NAME')}:result;};
+    document.querySelector('.refresh-button').click();`);
+  await until("document.querySelector('.unassigned-details') && document.querySelector('.empty-state') && document.querySelector('.layout').dataset.manualRefresh==='false'");
+  for (const width of [1920,1366]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: false });
+    const bounds = await evaluate(`(()=>{const card=document.querySelector('.work-card').getBoundingClientRect(),empty=document.querySelector('.empty-state').getBoundingClientRect(),notice=document.querySelector('.queue-notice').getBoundingClientRect(),toolbar=document.querySelector('.toolbar').getBoundingClientRect();return {card:card.width,empty:empty.width,notice:notice.width,noticeHeight:notice.height,toolbar:toolbar.width,overflow:document.documentElement.scrollWidth>innerWidth};})()`);
+    assert.ok(bounds.empty>bounds.card-4 && bounds.notice>bounds.card-4, JSON.stringify(bounds));
+    assert.ok(bounds.toolbar>bounds.card*.6 && bounds.noticeHeight<100 && !bounds.overflow, JSON.stringify(bounds));
+  }
+  await shot('cola-vacia-aviso-compacto');
+  await click('.unassigned-details summary');
+  assert.ok(await evaluate("document.querySelector('.unassigned-list').getBoundingClientRect().height<=120"));
+  await click('.refresh-button');
+  assert.equal(await evaluate("document.querySelector('.unassigned-details').open"), true);
+  await shot('aviso-pruebas-desplegado');
+  await evaluate('window.__fixture.request=window.__originalRequest'); await click('.refresh-button');
+  await until("document.querySelectorAll('tbody tr').length===42");
+  checks.push('Empty queue and long unassigned-test notice retain full-width layout at 1920 and 1366; disclosure stays bounded and survives refresh');
   // Capture themes after a fresh login to the isolated HTTP fixture, without prior failure notifications.
   await send('Page.navigate', { url: 'http://127.0.0.1:4173/' });
   await until("document.querySelector('#login-form')");

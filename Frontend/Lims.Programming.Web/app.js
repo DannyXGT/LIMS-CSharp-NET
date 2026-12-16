@@ -2,7 +2,7 @@ import { LimsApi, ApiError, createRequestId } from './api.js';
 import { shell, loginView, restoringView, esc, date, number, actionName } from './views.js';
 import { icon } from './icons.js';
 import { canAccessProgramming, isPhysicalDepartment, physicalAssignmentUsers } from './access.js';
-import { animateWorkspace, transitionContent, showDialog, dismissDrawer, dismissDialog } from './motion.js';
+import { animateWorkspace, resetWorkspaceMotion, transitionSession, transitionContent, showDialog, dismissDrawer, dismissDialog } from './motion.js';
 
 const root = document.querySelector('#root');
 const dialog = document.querySelector('#dialog');
@@ -19,7 +19,7 @@ const state = {
   profile: null, view: 'programming', day: today,
   filters: { technicianId: '', state: '', search: '' }, page: 1,
   data: null, dataKey: '', selected: new Set(), detail: null, detailEvents: null, detailOutOfView: false, draft: '',
-  events: null, rules: null, users: null, loading: false, slowLoading: false, busy: false, stale: false,
+  events: null, rules: null, users: null, loading: false, manualRefreshing: false, slowLoading: false, busy: false, stale: false,
   error: '', pending: null, canManage: false, canSupervise: false, canMark: false, isAdministrator: false,
   assignmentUserId: null, assignmentSearch: '', assignmentTestSearch: '', assignmentTab: 'assigned', assignmentTests: []
 };
@@ -52,7 +52,7 @@ try {
   } catch { /* Presentation preferences are optional. */ }
   root.innerHTML = restoringView();
   const profile = await api.restore();
-  if (profile) start(profile); else showLogin();
+  if (profile) void transitionSession(root, () => start(profile)).catch(error => logoutLocally(error.message)); else showLogin();
 } catch (e) {
   root.innerHTML = `<main class="boot" id="main"><div class="brand-mark">L</div><h1>Programación no disponible</h1><p>${esc(e.message)}</p><button class="btn" type="button" data-action="reload">Volver a intentar</button></main>`;
 }
@@ -73,6 +73,7 @@ function start(profile) {
     return;
   }
   state.profile = profile;
+  resetWorkspaceMotion();
   state.isAdministrator = profile.role === 'Administrador';
   state.canManage = has('planning.daily.manage');
   state.canSupervise = state.canManage || has('planning.daily.supervise');
@@ -96,7 +97,7 @@ function logoutLocally(message = '') {
   state.assignmentUserId = null; state.assignmentTests = []; state.assignmentSearch = ''; state.assignmentTestSearch = ''; state.assignmentTab = 'assigned';
   state.view = 'programming'; state.dataKey = ''; state.page = 1; state.teamOptions = null;
   state.filters = { technicianId: '', state: '', search: '' };
-  state.error = ''; state.busy = false; state.loading = false; state.slowLoading = false; state.stale = false; queryInFlight = false;
+  state.error = ''; state.busy = false; state.loading = false; state.manualRefreshing = false; state.slowLoading = false; state.stale = false; queryInFlight = false;
   dialog.close(); showLogin(message);
 }
 function render() {
@@ -112,9 +113,11 @@ function render() {
   const usersScroll = document.querySelector('.user-assignment-list')?.scrollTop;
   const assignmentsScroll = document.querySelector('.assignment-grid-scroll')?.scrollTop;
   const correctionOpen = document.querySelector('.correction-menu')?.open;
+  const unassignedOpen = document.querySelector('.unassigned-details')?.open;
   root.innerHTML = shell({ ...state, data: state.dataKey === key() ? state.data : null });
   document.querySelector('.layout').inert = !!state.detail;
   if (correctionOpen && document.querySelector('.correction-menu')) document.querySelector('.correction-menu').open = true;
+  if (unassignedOpen && document.querySelector('.unassigned-details')) document.querySelector('.unassigned-details').open = true;
   if (id) {
     const next = document.getElementById(id);
     if (next && !next.disabled) {
@@ -139,15 +142,16 @@ function render() {
   if (assignmentsScroll !== undefined && document.querySelector('.assignment-grid-scroll')) document.querySelector('.assignment-grid-scroll').scrollTop = assignmentsScroll;
   animateWorkspace({ ...state, data: state.dataKey === key() ? state.data : null }, key());
 }
-async function load({ silent = false } = {}) {
+async function load({ silent = false, manual = false } = {}) {
   if (!state.profile || state.busy || state.pending || (silent && queryInFlight)) return;
   queryInFlight = true;
   activeQuery?.abort(); activeQuery = new AbortController();
   const seq = ++sequence, currentEpoch = epoch, queryKey = key(), view = state.view;
   const signal = activeQuery.signal;
+  const feedbackUntil = manual ? performance.now() + 500 : 0;
   clearTimeout(slowTimer);
   if (!silent) {
-    state.loading = true; state.slowLoading = false; render();
+    state.loading = true; state.manualRefreshing = manual; state.slowLoading = false; render();
     slowTimer = setTimeout(() => {
       if (seq === sequence && currentEpoch === epoch && state.loading) { state.slowLoading = true; render(); }
     }, 5000);
@@ -188,7 +192,8 @@ async function load({ silent = false } = {}) {
     state.stale = true; state.error = e.message; state.correlationId = e.correlationId;
     if (state.view === 'history') state.historyError = e.message;
   } finally {
-    if (seq === sequence && currentEpoch === epoch) { clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.slowLoading = false; render(); }
+    if (manual && feedbackUntil > performance.now()) await new Promise(resolve => setTimeout(resolve, feedbackUntil - performance.now()));
+    if (seq === sequence && currentEpoch === epoch) { clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.manualRefreshing = false; state.slowLoading = false; render(); }
   }
 }
 function navigate(update) {
@@ -209,6 +214,7 @@ function toast(message, error = false) {
   }, error ? 6500 : 3500);
 }
 function modal(title, content, confirmLabel, onConfirm, danger = false) {
+  delete dialog.dataset.purpose;
   const origin = document.activeElement;
   const attribute = ['data-action', 'data-add-test', 'data-toggle-rule'].find(name => origin?.hasAttribute(name));
   dialogOrigin = { selector: origin?.id ? `#${CSS.escape(origin.id)}` : attribute ? `button[${attribute}="${CSS.escape(origin.getAttribute(attribute))}"]` : '', detailId: state.detail?.id };
@@ -225,11 +231,29 @@ function modal(title, content, confirmLabel, onConfirm, danger = false) {
   dialog.showModal();
   showDialog(dialog);
 }
+function toggleQuickSearch() {
+  if (!state.profile) return;
+  if (dialog.open) {
+    if (dialog.dataset.purpose !== 'quick-search') return;
+    if (dialog.dataset.closing) { showDialog(dialog); dialog.querySelector('#quick-search')?.focus(); }
+    else void dismissDialog(dialog);
+    return;
+  }
+  modal('Buscar en programación', `<label class="field quick-search-field" for="quick-search">JOB, prueba o responsable<div class="search-field">${icon('search')}<input id="quick-search" type="search" placeholder="Escribe un JOB, prueba o responsable…" value="${esc(state.filters.search)}" maxlength="200" autocomplete="off"></div></label><p class="quick-search-help"><kbd>Enter</kbd> Buscar <span>·</span> <kbd>Esc</kbd> Cerrar <span>·</span> <kbd>Ctrl K</kbd> Abrir o cerrar</p>`, 'Buscar', async () => {
+    if (state.detail && state.draft.trim()) throw new Error('Guarda o descarta la nota de la ficha antes de buscar otro trabajo.');
+    const search = dialog.querySelector('#quick-search').value.trim();
+    clearTimeout(searchTimer);
+    await navigate(() => { state.view = 'programming'; state.detail = null; state.selected.clear(); state.page = 1; state.filters = { technicianId: '', state: '', search }; });
+    return true;
+  });
+  dialog.dataset.purpose = 'quick-search';
+  dialog.querySelector('#quick-search').focus(); dialog.querySelector('#quick-search').select();
+}
 async function mutate(operation) {
   if (state.busy) return false;
   const currentEpoch = epoch;
   activeQuery?.abort(); sequence++;
-  clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.slowLoading = false;
+  clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.manualRefreshing = false; state.slowLoading = false;
   state.busy = true; state.pending = operation; state.error = ''; render();
   try {
     await api.request(operation.path, { method: operation.method || 'POST', body: operation.body });
@@ -297,10 +321,12 @@ root.addEventListener('submit', async e => {
   e.preventDefault();
   if (e.target.id === 'login-form') {
     const button = document.querySelector('#login-button');
+    if (button.disabled) return;
     button.disabled = true; button.textContent = 'Verificando acceso…';
     try {
       const profile = await api.login(document.querySelector('#identifier').value.trim(), document.querySelector('#password').value);
-      start(profile);
+      document.querySelector('#password').value = '';
+      await transitionSession(root, () => start(profile));
     } catch (error) {
       const user = document.querySelector('#identifier')?.value;
       showLogin(error.message);
@@ -352,8 +378,10 @@ root.addEventListener('click', async e => {
   }
   switch (target.dataset.action) {
     case 'reload': location.reload(); break;
-    case 'refresh': await load(); break;
-    case 'retry': if (state.pending) await mutate(state.pending); else await load(); break;
+    case 'quick-search': toggleQuickSearch(); break;
+    case 'open-assignments': if (state.isAdministrator) await navigate(() => { state.view = 'assignments'; state.detail = null; state.selected.clear(); }); break;
+    case 'refresh': await load({ manual: true }); break;
+    case 'retry': if (state.pending) await mutate(state.pending); else await load({ manual: true }); break;
     case 'show-available': await transitionContent('.assignment-grid-scroll', () => { state.assignmentTab = 'available'; state.assignmentTestSearch = ''; render(); }); document.querySelector('#assignment-test-search')?.focus(); break;
     case 'clear-filters': state.filters = { technicianId: '', state: '', search: '' }; state.page = 1; state.selected.clear(); await load(); break;
     case 'clear-selection': state.selected.clear(); render(); break;
@@ -374,7 +402,10 @@ root.addEventListener('click', async e => {
   }
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); dismissDialog(dialog); });
+dialog.addEventListener('click', e => { if (e.target === dialog && dialog.dataset.purpose === 'quick-search') void dismissDialog(dialog); });
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  delete dialog.dataset.purpose;
   const preferred = dialogOrigin?.selector ? document.querySelector(dialogOrigin.selector) : null;
   const fallback = state.detail ? document.querySelector('#close-detail')
     : dialogOrigin?.detailId ? document.getElementById(`job-${dialogOrigin.detailId}`)
@@ -383,8 +414,9 @@ dialog.addEventListener('close', () => {
   dialogOrigin = null;
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && dialog.open && dialog.dataset.purpose === 'quick-search') { e.preventDefault(); void dismissDialog(dialog); return; }
   if (e.key === 'Escape' && state.detail && !dialog.open) document.querySelector('.drawer-head [data-action="close-detail"]')?.click();
-  if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); document.querySelector('#search')?.focus(); }
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k' && state.profile) { e.preventDefault(); if (!e.repeat) toggleQuickSearch(); }
   if (e.key === 'Tab' && state.detail && !dialog.open) {
     const focusable = [...document.querySelectorAll('.drawer button:not(:disabled),.drawer textarea:not(:disabled),.drawer summary')].filter(el => el.getClientRects().length);
     const first = focusable[0], last = focusable.at(-1);
