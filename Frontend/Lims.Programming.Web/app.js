@@ -1,6 +1,7 @@
 import { LimsApi, ApiError, createRequestId } from './api.js';
 import { shell, loginView, esc, date, number, actionName } from './views.js';
 import { icon } from './icons.js';
+import { canAccessProgramming, isPhysicalDepartment, physicalAssignmentUsers } from './access.js';
 import { animateWorkspace, transitionContent, showDialog, dismissDrawer, dismissDialog } from './motion.js';
 
 const root = document.querySelector('#root');
@@ -59,12 +60,17 @@ function showLogin(error = '') {
   document.querySelector('#identifier')?.focus();
 }
 function start(profile) {
+  if (!canAccessProgramming(profile)) {
+    logoutLocally(isPhysicalDepartment(profile?.department)
+      ? 'Tu cuenta no tiene permiso de consulta. Solicita acceso al administrador del LIMS.'
+      : 'Programación física está disponible para el departamento Laboratorio Físico y los administradores del LIMS.');
+    return;
+  }
   state.profile = profile;
   state.isAdministrator = profile.role === 'Administrador';
   state.canManage = has('planning.daily.manage');
   state.canSupervise = state.canManage || has('planning.daily.supervise');
   state.canMark = has('planning.daily.mark');
-  if (!has('planning.daily.view')) { showLogin('Tu cuenta no tiene acceso a Programación diaria. Solicita el permiso al administrador del LIMS.'); return; }
   render(); load();
   clearInterval(pollTimer);
   pollTimer = setInterval(() => {
@@ -157,11 +163,13 @@ async function load({ silent = false } = {}) {
       if (!state.isAdministrator) throw new Error('Las asignaciones solo pueden ser administradas por un administrador del LIMS.');
       const [rules, users, tests] = await Promise.all([api.request(`${base}/user-rules`, { signal }), api.request(`${base}/users`, { signal }), api.request(`${base}/assignment-tests`, { signal })]);
       if (seq !== sequence || currentEpoch !== epoch) return;
-      state.rules = rules; state.users = users; state.assignmentTests = tests;
-      if (!users.some(u => u.id === state.assignmentUserId)) state.assignmentUserId = users[0]?.id || null;
+      const physicalUsers = physicalAssignmentUsers(users);
+      state.rules = rules; state.users = physicalUsers; state.assignmentTests = tests;
+      if (!physicalUsers.some(u => u.id === state.assignmentUserId)) state.assignmentUserId = physicalUsers[0]?.id || null;
     }
   } catch (e) {
     if (signal.aborted || seq !== sequence || currentEpoch !== epoch) return;
+    if (e.status === 403) { logoutLocally(e.message); return; }
     state.stale = true; state.error = e.message; state.correlationId = e.correlationId;
     if (state.view === 'history') state.historyError = e.message;
   } finally {

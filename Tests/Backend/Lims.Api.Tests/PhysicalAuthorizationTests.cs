@@ -10,6 +10,7 @@ public sealed partial class PlanningAuthorizationTests
     [Fact]public async Task PhysicalTemplatesExposeFourSuppliedMethodsWithoutServerPaths()
     {
         _factory.SetIdentity("Analista",PhysicalPermissions.View);_client.DefaultRequestHeaders.Authorization=Token();
+        _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
         var templates=await _client.GetFromJsonAsync<List<PhysicalTemplate>>("/api/physical/templates");Assert.NotNull(templates);Assert.Equal(4,templates.Count);
         Assert.Contains(templates,t=>t.Code=="ITS-F100"&&t.Revision=="08"&&t.Method=="AATCC TM08-2016e(2022)e");
         Assert.Contains(templates,t=>t.Code=="ITS-F116"&&t.Revision=="07"&&t.Method=="GB/T 3920-2024");
@@ -25,6 +26,7 @@ public sealed partial class PlanningAuthorizationTests
     {
         Assert.Equal(HttpStatusCode.Unauthorized,(await _client.GetAsync("/api/physical/"+path)).StatusCode);
         _factory.SetIdentity("Analista",PlanningPermissions.View);_client.DefaultRequestHeaders.Authorization=Token();
+        _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
         Assert.Equal(HttpStatusCode.Forbidden,(await _client.GetAsync("/api/physical/"+path)).StatusCode);
     }
     [Theory]
@@ -40,6 +42,7 @@ public sealed partial class PlanningAuthorizationTests
     public async Task PhysicalViewCannotWriteOrCaptureOfficialResultsDespiteOldAdminToken(string path,string method)
     {
         _factory.SetIdentity("Analista",PhysicalPermissions.View);_client.DefaultRequestHeaders.Authorization=Token();
+        _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
         using var request=new HttpRequestMessage(new HttpMethod(method),"/api/physical/"+path){Content=JsonContent.Create(new{})};
         Assert.Equal(HttpStatusCode.Forbidden,(await _client.SendAsync(request)).StatusCode);
     }
@@ -47,6 +50,7 @@ public sealed partial class PlanningAuthorizationTests
     public async Task PhysicalScanChecksEachModePermissionBeforeDatabaseAccess(string mode)
     {
         _factory.SetIdentity("Analista",PhysicalPermissions.View);_client.DefaultRequestHeaders.Authorization=Token();
+        _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
         var response=await _client.PostAsJsonAsync("/api/physical/scan",new PhysicalScan(Guid.NewGuid(),mode,"SYNTHETIC","SYNTHETIC-STATION"));
         Assert.Equal(HttpStatusCode.Forbidden,response.StatusCode);
     }

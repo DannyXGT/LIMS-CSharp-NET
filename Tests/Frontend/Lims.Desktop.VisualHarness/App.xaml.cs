@@ -36,6 +36,7 @@ public partial class App : Microsoft.UI.Xaml.Application
     private SolutionGroupWorkspace? _solutionGroups;
     private FixtureSolutionGroupApi? _solutionApi;
     private PermissionsPage? _permissionsPage;
+    private UsersPage? _usersPage;
     private readonly FixturePermissionsApi _permissionsApi = new();
     private double _fourTabWidth;
     private readonly FixtureIntermediateApi _intermediateApi = new();
@@ -73,13 +74,14 @@ public partial class App : Microsoft.UI.Xaml.Application
         _stockPage = new StockPage(new StockViewModel(_stockApi, session), _commercialApi);
         _intermediatePage = new IntermediatePage(new IntermediateViewModel(_intermediateApi, session), commercialApi: _commercialApi);
         _permissionsPage = new PermissionsPage(new PermissionsViewModel(_permissionsApi, session));
+        _usersPage = new UsersPage(new FixtureUsersApi(), session);
         _dashboardPage = new DashboardPage(new DashboardViewModel(_dashboardApi));
         _solutionApi = new FixtureSolutionGroupApi(_intermediateApi);
         _solutionGroups = new SolutionGroupWorkspace(_solutionApi, session);
         _alertsApi = new FixtureAlertsApi(_api.AlertVisualMaterials);
         _alertsWorkspace = new AlertsWorkspace(_alertsApi, session, _alertWindows, _api, _stockApi, _intermediateApi, _commercialApi, _solutionApi);
         _chemicalPage = new ChemicalSuppliesPage(_chemicalApi, session);
-        _shell = new ShellPage(shellModel, _page, _stockPage, _intermediatePage, _permissionsPage, _dashboardPage, _api, _solutionGroups, _alertsWorkspace, _chemicalPage) { RequestedTheme = ElementTheme.Dark };
+        _shell = new ShellPage(shellModel, _page, _stockPage, _intermediatePage, _permissionsPage, _dashboardPage, _api, _solutionGroups, _alertsWorkspace, _chemicalPage, _usersPage) { RequestedTheme = ElementTheme.Dark };
         var root = new Grid { RequestedTheme = ElementTheme.Dark, Style = (Style)Resources["FixtureRootStyle"] };
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -311,6 +313,19 @@ public partial class App : Microsoft.UI.Xaml.Application
                     }, ReportOptions)); break;
                 case "dashboardScroll": ((ScrollViewer)_dashboardPage!.FindName("DashboardScroll")).ChangeView(null, data.GetProperty("offset").GetDouble(), null, true); break;
                 case "permissions": navigation.SelectedItem = _shell.FindName("PermissionsItem"); break;
+                case "users": _shell.SelectWorkspace("administration"); navigation.SelectedItem = _shell.FindName("UsersItem"); await _usersPage!.LoadAsync(); break;
+                case "usersCapture":
+                    var usersPopup = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_shell.XamlRoot).Select(p => p.Child).OfType<FrameworkElement>().LastOrDefault();
+                    await SaveClosureImage(usersPopup ?? (FrameworkElement)_window.Content, data.GetProperty("name").GetString()!); break;
+                case "usersReport":
+                    var userList = (ListView)_usersPage!.FindName("UsersList");
+                    File.WriteAllText(Path.Combine(_directory, "users-layout.json"), JsonSerializer.Serialize(new {
+                        fixtureOnly = true, workspace = _shell.SelectedWorkspace, rows = userList.Items.Count,
+                        title = ((TextBlock)_shell.FindName("SectionTitle")).Text,
+                        createEnabled = ((Button)_usersPage.FindName("CreateButton")).IsEnabled,
+                        width = _usersPage.ActualWidth, height = _usersPage.ActualHeight,
+                        names = userList.Items.Cast<ManagedUserRow>().Select(r => r.User.Name).ToArray()
+                    }, ReportOptions)); break;
                 case "permissionActivate": _window.AppWindow.Show(true); _window.Activate(); break;
                 case "permissionSelect":
                     var selectedPermissionUser = _permissionsPage!.ViewModel.Users[data.GetProperty("index").GetInt32()];

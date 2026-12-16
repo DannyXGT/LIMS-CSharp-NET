@@ -40,6 +40,7 @@ public sealed class LimsDbContext(DbContextOptions<LimsDbContext> options) : DbC
 
         ConfigureLegacyIdentity(modelBuilder);
         PermissionModel.Configure(modelBuilder);
+        UserAdministrationModel.Configure(modelBuilder);
         ConfigureAuthentication(modelBuilder);
         ConfigureReferenceMaterialCatalogs(modelBuilder);
         ConfigureReferenceMaterials(modelBuilder);

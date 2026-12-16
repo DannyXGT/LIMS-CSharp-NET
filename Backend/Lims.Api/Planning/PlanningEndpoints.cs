@@ -17,7 +17,9 @@ internal static class PlanningEndpoints
         services.AddScoped<IPlanningStore,PostgresPlanningStore>();
         services.Configure<FormOptions>(options=>options.MultipartBodyLengthLimit=12*1024*1024);
         foreach(var permission in PlanningPermissions.All)
-            services.AddAuthorizationBuilder().AddPolicy(permission,p=>p.RequireAuthenticatedUser().RequireAssertion(c=>c.User.IsInRole("Administrador") || c.User.HasClaim("permission",permission)));
+            services.AddAuthorizationBuilder().AddPolicy(permission,p=>p.RequireAuthenticatedUser().RequireAssertion(c=>c.User.IsInRole("Administrador")
+                || c.User.HasClaim("permission",permission) && (!Lims.Contracts.Physical.PhysicalDepartmentAccess.IsScopedPermission(permission)
+                    || Lims.Contracts.Physical.PhysicalDepartmentAccess.IsPhysicalDepartment(c.User.FindFirst("department")?.Value))));
     }
     public static void MapPlanningEndpoints(this IEndpointRouteBuilder endpoints)
     {

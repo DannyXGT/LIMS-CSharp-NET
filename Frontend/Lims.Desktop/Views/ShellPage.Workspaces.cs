@@ -84,9 +84,10 @@ public sealed partial class ShellPage
             if(!ReferenceEquals(args.InvokedItemContainer,item))return;
             _restoringNavigation=true;MainNavigation.SelectedItem=previous??HomeItem;_restoringNavigation=false;
             if(_permissionsPage is not null&&PermissionsHost.Visibility==Microsoft.UI.Xaml.Visibility.Visible&&!await _permissionsPage.ConfirmDiscardAsync())return;
+            if(_usersPage is not null&&UsersHost.Visibility==Visibility.Visible&&!_usersPage.CanLeave())return;
             open();
         };
         MainNavigation.FooterMenuItems.Add(item);
     }
-    public void OpenAdministrationWorkspace(){if(SelectedWorkspace=="administration")MainNavigation.SelectedItem=PermissionsItem;}
+    public void OpenAdministrationWorkspace(){if(SelectedWorkspace=="administration")MainNavigation.SelectedItem=_usersPage is null?PermissionsItem:UsersItem;}
 }

@@ -22,7 +22,8 @@ internal static class PhysicalEndpoints
         services.AddSingleton<IPhysicalDocumentRenderer,PhysicalDocumentRenderer>();services.AddScoped<PhysicalStore>();
         foreach(var code in PhysicalPermissions.All)services.AddAuthorizationBuilder().AddPolicy(code,p=>p.RequireAuthenticatedUser().RequireAssertion(c=>Allowed(c.User,code)));
     }
-    private static bool Allowed(System.Security.Claims.ClaimsPrincipal user,string code)=>user.IsInRole("Administrador")||user.HasClaim("permission",code);
+    private static bool Allowed(System.Security.Claims.ClaimsPrincipal user,string code)=>user.IsInRole("Administrador")
+        || PhysicalDepartmentAccess.IsPhysicalDepartment(user.FindFirst("department")?.Value)&&user.HasClaim("permission",code);
     private static int Actor(HttpContext context)=>ReferenceMaterials.ReferenceMaterialEndpoints.TryGetActorUserId(context,out var id)?id:throw new PlanningValidationException("Sesión inválida.");
     public static void MapPhysical(this IEndpointRouteBuilder endpoints)
     {

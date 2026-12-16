@@ -106,6 +106,7 @@
                     </Grid>
                 </ToggleButton>
             </NavigationViewItemHeader>
+            <NavigationViewItem x:Name="UsersItem" design:LimsIcon.NavigationIcon="Administration" Content="Usuarios" Tag="users" AutomationProperties.Name="Usuarios" ToolTipService.ToolTip="Usuarios" Visibility="Collapsed" />
             <NavigationViewItem x:Name="PermissionsItem" design:LimsIcon.NavigationIcon="Administration" Content="Gestión de permisos" Tag="permissions" AutomationProperties.Name="Gestión de permisos" ToolTipService.ToolTip="Gestión de permisos" Visibility="Collapsed" />
         </NavigationView.MenuItems>
         <NavigationView.PaneFooter>
@@ -161,6 +162,7 @@
             </InfoBar>
             <TextBlock Grid.Row="1" x:Name="DeniedPanel" Text="Acceso denegado. No tiene permiso para consultar esta pantalla." Style="{StaticResource LimsBodyStyle}" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="PermissionsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
+            <ContentControl Grid.Row="1" x:Name="UsersHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="AlertsHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="ChemicalSuppliesHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed" />
             <ContentControl Grid.Row="1" x:Name="HomePanel" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />

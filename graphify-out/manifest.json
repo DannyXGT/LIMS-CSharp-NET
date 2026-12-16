@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Authentication/JwtSessionValidation.cs": {
-    "mtime": 1791871261.7009299,
-    "seen": 1791939451.9499557,
-    "ast_hash": "2ef70c8ea68e06324f0748f5583934eb",
+    "mtime": 1797443595.3250978,
+    "seen": 1797444191.1672435,
+    "ast_hash": "520eaed4639c256d7af0f93aa772846d",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Authentication/LimsPolicies.cs": {
@@ -42,15 +42,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Http/ApiErrorWriter.cs": {
-    "mtime": 1790399249.4952486,
-    "seen": 1791939451.9499557,
-    "ast_hash": "f351a839f5b13217f869b3c8795ac55a",
+    "mtime": 1796921101.2481527,
+    "seen": 1797441846.8349643,
+    "ast_hash": "e03ffaa02ef54add108c080736cb4b9b",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Http/ApiExceptionHandler.cs": {
-    "mtime": 1796764464.4739652,
-    "seen": 1796769769.6281085,
-    "ast_hash": "f3346d4a51204065f94d19cf2e58048b",
+    "mtime": 1796924919.7806976,
+    "seen": 1797441846.8349643,
+    "ast_hash": "936157d0eaf2027fd8d4faf233b22322",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Http/CorrelationIdMiddleware.cs": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Lims.Api.csproj": {
-    "mtime": 1796762359.9266837,
-    "seen": 1796763604.7406964,
-    "ast_hash": "578b6a4c0c18d59b533e8f91dbea86ed",
+    "mtime": 1797361520.5846245,
+    "seen": 1797441846.8349643,
+    "ast_hash": "5d56f0bdd5c1de3f2dcd67c82b6dd4f1",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Permissions/PermissionEndpoints.cs": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Program.cs": {
-    "mtime": 1796756112.126647,
-    "seen": 1796758206.5811849,
-    "ast_hash": "b749d21e47a73a4cb563f1c3a5ef0321",
+    "mtime": 1797440305.1865635,
+    "seen": 1797441846.8369787,
+    "ast_hash": "e89bc341dc80c25891107f6591e2d5e0",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Properties/launchSettings.json": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/ReferenceMaterials/StockEndpoints.cs": {
-    "mtime": 1792253216.206725,
-    "seen": 1792861828.0082996,
-    "ast_hash": "d130b9bac1dfb67b63daca32b73f4775",
+    "mtime": 1796921475.5454934,
+    "seen": 1797441846.8402739,
+    "ast_hash": "7a24e4ad83694aee624c25d9e7caadaa",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/appsettings.Development.json": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Application/ReferenceMaterials/ReferenceMaterialService.cs": {
-    "mtime": 1793163402.325181,
-    "seen": 1796758206.5938892,
-    "ast_hash": "24658881ff045b6014e1fd4302f5729f",
+    "mtime": 1796944291.6581664,
+    "seen": 1797441846.8869774,
+    "ast_hash": "a6f2ac59dab5dec3394de412a551942d",
     "semantic_hash": ""
   },
   "Backend/Lims.Application/ReferencePreparations/IIntermediateService.cs": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Domain/Identity/User.cs": {
-    "mtime": 1790665924.137923,
-    "seen": 1791939451.9499557,
-    "ast_hash": "c6ddeddd49c0994b873750f2c3ec6c8c",
+    "mtime": 1797441941.5914438,
+    "seen": 1797441999.9030828,
+    "ast_hash": "0090e08bb04522b06e74553de101ce11",
     "semantic_hash": ""
   },
   "Backend/Lims.Domain/Identity/UserPermission.cs": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Domain/ReferenceMaterials/ReferenceMaterial.cs": {
-    "mtime": 1793163400.0265975,
-    "seen": 1796758206.59641,
-    "ast_hash": "b2b07457c51ab380bfa8955e4fc91584",
+    "mtime": 1796944290.7191682,
+    "seen": 1797441846.908811,
+    "ast_hash": "674c6d421d0eaa7a22b1c1e538dca548",
     "semantic_hash": ""
   },
   "Backend/Lims.Domain/ReferenceMaterials/ReferenceMaterialStatus.cs": {
@@ -378,9 +378,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/LimsDbContext.cs": {
-    "mtime": 1796160987.0927076,
-    "seen": 1796758206.6020768,
-    "ast_hash": "f8a13af103b4e1d9f486b2b7e2ea01fe",
+    "mtime": 1797440209.467811,
+    "seen": 1797441846.9350722,
+    "ast_hash": "e964d480d4d68988a44e4ae03771e083",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/LimsDbContextFactory.cs": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/Migrations/LimsDbContextModelSnapshot.cs": {
-    "mtime": 1796848734.9999976,
-    "seen": 1796849999.0189056,
-    "ast_hash": "44834eddc7b22155d4a344fcba9dc6ee",
+    "mtime": 1797440816.1188216,
+    "seen": 1797441847.0010574,
+    "ast_hash": "1432fae9546e2392858989035f8c7f34",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/PermissionModel.cs": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/PermissionRepository.cs": {
-    "mtime": 1791947732.0651472,
-    "seen": 1791970553.7624323,
-    "ast_hash": "48f3353e65c83ab978fe1468613a6c30",
+    "mtime": 1797443594.530693,
+    "seen": 1797444191.1672435,
+    "ast_hash": "8a0886f3278388bcd654bc91e9e4aa5d",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/ReferenceMaterialRepository.cs": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/StockRepository.cs": {
-    "mtime": 1796848558.5618753,
-    "seen": 1796849999.0189056,
-    "ast_hash": "bb586905e7529768fefe538c88d78c0a",
+    "mtime": 1796921417.7826154,
+    "seen": 1797441847.0055182,
+    "ast_hash": "2ec6ad88fb9111a5100fb0c352b01d2a",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/UserRepository.cs": {
@@ -666,9 +666,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/App.xaml.cs": {
-    "mtime": 1796224145.4835694,
-    "seen": 1796758206.629834,
-    "ast_hash": "ba78b98444313c6672ed5b948a5c0415",
+    "mtime": 1797440519.756804,
+    "seen": 1797441847.0826955,
+    "ast_hash": "84f1f7713d3b89df9b9bae2b45db81f2",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/DesktopLog.cs": {
@@ -798,9 +798,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Presentation/ReferenceMaterialErrors.cs": {
-    "mtime": 1796764506.2585175,
-    "seen": 1796769769.629109,
-    "ast_hash": "ed7b73ba9f3a1535c49241a5e977993d",
+    "mtime": 1796944355.0684888,
+    "seen": 1797441847.1432362,
+    "ast_hash": "75521da59667cc0ce1be398f81f633d2",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Presentation/ReferenceMaterialVisuals.cs": {
@@ -918,9 +918,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/ViewModels/StockViewModel.cs": {
-    "mtime": 1796848959.5212047,
-    "seen": 1796849999.0189056,
-    "ast_hash": "d11b1a508f4bb5325958d98b77f6889d",
+    "mtime": 1796925605.1711502,
+    "seen": 1797441847.1732183,
+    "ast_hash": "08128fc7e1872eca3aee42053cd5f3d3",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/GraduatedCylinder.xaml": {
@@ -1008,27 +1008,27 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ReferenceMaterialDetailDialog.xaml": {
-    "mtime": 1792219628.6133807,
-    "seen": 1792861828.0281465,
-    "ast_hash": "904499822d9cc5d4c06b668b5373b878",
+    "mtime": 1796944355.9943514,
+    "seen": 1797441847.2030237,
+    "ast_hash": "88bebdba402160df9a31ccff419dff20",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ReferenceMaterialDetailDialog.xaml.cs": {
-    "mtime": 1792218945.205542,
-    "seen": 1792861828.0281465,
-    "ast_hash": "214dccea68cc33f595fa8b5170e7098d",
+    "mtime": 1796944385.7014434,
+    "seen": 1797441847.2030237,
+    "ast_hash": "7478eb401873e9581bca3d246207cc81",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ReferenceMaterialEditorDialog.xaml": {
-    "mtime": 1792452201.2289867,
-    "seen": 1792861828.0281465,
-    "ast_hash": "80f1e2e36cada9819a43042d757ec120",
+    "mtime": 1796944353.8020606,
+    "seen": 1797441847.2030237,
+    "ast_hash": "2667761c47200f9c0e1b724342de83cc",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ReferenceMaterialEditorDialog.xaml.cs": {
-    "mtime": 1792452161.5045269,
-    "seen": 1792861828.0281465,
-    "ast_hash": "ba4391464e1f1850a4baa0933b4c4e5c",
+    "mtime": 1796944354.2054849,
+    "seen": 1797441847.2030237,
+    "ast_hash": "be6b7247bff46385bb3bead8c4f09e82",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ReferenceMaterialsPage.xaml": {
@@ -1044,15 +1044,15 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ShellPage.xaml": {
-    "mtime": 1796164489.8438594,
-    "seen": 1796758206.6628554,
-    "ast_hash": "713923093ab726e944d6f4c01fd768db",
+    "mtime": 1797440557.027848,
+    "seen": 1797441847.2040215,
+    "ast_hash": "cef517c0041ec1e3ae3213f043e423a4",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ShellPage.xaml.cs": {
-    "mtime": 1796161370.389391,
-    "seen": 1796758206.6628554,
-    "ast_hash": "ca74caba13e0b4bffc0b5b229c76d83f",
+    "mtime": 1797440559.6087284,
+    "seen": 1797441847.2040215,
+    "ast_hash": "17ec4e98a5692ff4deb2de98fc92360c",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/StockDetailDialog.xaml": {
@@ -1068,15 +1068,15 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/StockEditorDialog.xaml": {
-    "mtime": 1796848601.337526,
-    "seen": 1796849999.0189056,
-    "ast_hash": "2fc8163098bb9fe06c0a9c831ad14521",
+    "mtime": 1796925561.1315336,
+    "seen": 1797441847.2155075,
+    "ast_hash": "cc65937c128177e4c076ad44a48184f0",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/StockEditorDialog.xaml.cs": {
-    "mtime": 1796848602.2141097,
-    "seen": 1796849999.0189056,
-    "ast_hash": "1bf1f5ee0bee3e1b2da352688603aedf",
+    "mtime": 1796925717.421385,
+    "seen": 1797441847.2155075,
+    "ast_hash": "5266004834c7c929dfd3687c5f0d7ad4",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/StockPage.xaml": {
@@ -1140,9 +1140,9 @@
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Errors/ApiError.cs": {
-    "mtime": 1790397065.044909,
-    "seen": 1791939451.9499557,
-    "ast_hash": "cc46e0b0f7feaab91d9cd77ba8f754c8",
+    "mtime": 1796921100.7955217,
+    "seen": 1797441847.2239292,
+    "ast_hash": "c062169aa5c7b7e187ed4444d3b019fe",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Errors/ErrorCodes.cs": {
@@ -1158,15 +1158,15 @@
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Permissions/PermissionContracts.cs": {
-    "mtime": 1796161078.2811522,
-    "seen": 1796758206.6718576,
-    "ast_hash": "f63f82b0bf6de901de13c3808b05c4c8",
+    "mtime": 1797443594.0989938,
+    "seen": 1797444191.1682436,
+    "ast_hash": "0535d9602871ab0d7874ce9452deec11",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/ReferenceMaterials/ReferenceMaterialContracts.cs": {
-    "mtime": 1792254810.4219563,
-    "seen": 1792861828.030146,
-    "ast_hash": "3bf788e6e27ff5a87aa2a03f19b3eea4",
+    "mtime": 1796944289.7826686,
+    "seen": 1797441847.2269316,
+    "ast_hash": "8c07bba4d839399de280796b3056821b",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/ReferenceMaterials/ReferenceMaterialPermissions.cs": {
@@ -1224,15 +1224,15 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/AuthenticationApiFactory.cs": {
-    "mtime": 1791871642.3698804,
-    "seen": 1791939451.9499557,
-    "ast_hash": "9f37d405b188b286e58361909cb8443a",
+    "mtime": 1796944944.5091183,
+    "seen": 1797441847.2374744,
+    "ast_hash": "56bb36a5c0a8281bcfda942868bd7c90",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/AuthenticationEndpointsTests.cs": {
-    "mtime": 1792219294.061718,
-    "seen": 1792861828.031146,
-    "ast_hash": "cdb74ef490de5199f1f1e9b0721fdd2d",
+    "mtime": 1796944943.065523,
+    "seen": 1797441847.2374744,
+    "ast_hash": "242bbc942b61942102e8cb85e5ee9fb9",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/IntermediateEndpointsTests.cs": {
@@ -1254,9 +1254,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/StockEndpointsTests.cs": {
-    "mtime": 1796764599.1726053,
-    "seen": 1796769769.629109,
-    "ast_hash": "6e42a965504f48657f38ecc4a3c476f1",
+    "mtime": 1796924996.312047,
+    "seen": 1797441847.244477,
+    "ast_hash": "c8b6c83bfe8fbd2b228a47dca4d2c3df",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/TestPermissionRepository.cs": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Application.Tests/ReferenceMaterials/ReferenceMaterialServiceTests.cs": {
-    "mtime": 1791037923.2259247,
-    "seen": 1791939451.9499557,
-    "ast_hash": "6613a7674ef10f3cd4a42e694b884df2",
+    "mtime": 1796944543.4366884,
+    "seen": 1797441847.2519922,
+    "ast_hash": "ce9afc4fae5ed383fea1a46865d84433",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Application.Tests/ReferenceMaterials/StockCalculatorTests.cs": {
@@ -1326,9 +1326,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Lims.Infrastructure.Tests.csproj": {
-    "mtime": 1796762359.931336,
-    "seen": 1796763604.7427084,
-    "ast_hash": "f41bf277dad58c72a7c7eed4d84bb0e6",
+    "mtime": 1797441274.7473345,
+    "seen": 1797441847.2559922,
+    "ast_hash": "383da720e044d31d4d32765d5fd84268",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/AuthenticationSessionStoreTests.cs": {
@@ -1356,9 +1356,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/PermissionRepositoryTests.cs": {
-    "mtime": 1792143304.7595515,
-    "seen": 1792861828.0346527,
-    "ast_hash": "66c3c163a0cf42dfcaeafc277716dcd8",
+    "mtime": 1797443724.0890977,
+    "seen": 1797444191.1682436,
+    "ast_hash": "3cc0997adbff19190cd105c325e708c6",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/ReferenceMaterialDisplayTests.cs": {
@@ -1368,9 +1368,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/StockPostgresTests.cs": {
-    "mtime": 1796848742.6664,
-    "seen": 1796849999.0189056,
-    "ast_hash": "f278a1d0ff29583c8c6962ecd2c5cccc",
+    "mtime": 1796921418.5951748,
+    "seen": 1797441847.2626514,
+    "ast_hash": "998b4d23facb4f5990a325c061d70b1a",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Security/Argon2PasswordHashServiceTests.cs": {
@@ -1428,9 +1428,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/PreparationErrorTests.cs": {
-    "mtime": 1796764599.8314216,
-    "seen": 1796769769.629109,
-    "ast_hash": "42b6cfea78286f31fa38da26521dd013",
+    "mtime": 1796921186.935372,
+    "seen": 1797441847.2853906,
+    "ast_hash": "1573e13e362d9365d77a7f9c1b0665c6",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/ReferenceMaterialErrorsTests.cs": {
@@ -1458,21 +1458,21 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/StockApiClientTests.cs": {
-    "mtime": 1796764991.6324887,
-    "seen": 1796769769.629109,
-    "ast_hash": "1b8ec73f6b3b533d4e3accace40ec8ed",
+    "mtime": 1796921344.5604377,
+    "seen": 1797441847.324334,
+    "ast_hash": "9125f291d84fd7970411c5be188ad294",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/StockViewModelTests.cs": {
-    "mtime": 1796848742.6684132,
-    "seen": 1796849999.0189056,
-    "ast_hash": "cd48452d87d1b393ebdb45930bbc9b17",
+    "mtime": 1796925605.5187511,
+    "seen": 1797441847.3293514,
+    "ast_hash": "6679ac44c23ffdbf1b93147603562757",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/App.xaml.cs": {
-    "mtime": 1796831874.7333791,
-    "seen": 1796832296.7572134,
-    "ast_hash": "9dc9f7392134c219265b79720fe3fcda",
+    "mtime": 1797441715.8605125,
+    "seen": 1797441847.3326008,
+    "ast_hash": "4028be85262454706b4d300f67fa4a8c",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/FixtureIntermediateApi.cs": {
@@ -1488,15 +1488,15 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/FixtureStockApi.cs": {
-    "mtime": 1796848892.0081544,
-    "seen": 1796849999.0189056,
-    "ast_hash": "794ceb1c41f6e8fe5b151ec85d59c421",
+    "mtime": 1796921273.7175193,
+    "seen": 1797441847.3419492,
+    "ast_hash": "0fb1666b6e99788558d9ac2c0f56183b",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/Fixtures.cs": {
-    "mtime": 1792639203.461115,
-    "seen": 1792861828.0366826,
-    "ast_hash": "0da325eca04655e50948424ec6bd7505",
+    "mtime": 1796944543.9017904,
+    "seen": 1797441847.3419492,
+    "ast_hash": "8e85d458489979defd39b9783503d769",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/IconValidation.cs": {
@@ -1506,9 +1506,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/Lims.Desktop.VisualHarness.csproj": {
-    "mtime": 1796839314.1574912,
-    "seen": 1796849999.0189056,
-    "ast_hash": "9329290c400a8f3bd40684b0524de072",
+    "mtime": 1797441402.3797946,
+    "seen": 1797441847.3419492,
+    "ast_hash": "929740387005389f173d6eb00b1b14ec",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/PopupInteractionChecks.cs": {
@@ -1644,9 +1644,9 @@
     "semantic_hash": ""
   },
   "scripts/validate-standards-visual.ps1": {
-    "mtime": 1792644458.1861725,
-    "seen": 1792861828.0412107,
-    "ast_hash": "c10735935a87e0d10446e310f7a207e8",
+    "mtime": 1797266866.274032,
+    "seen": 1797441847.7148147,
+    "ast_hash": "5647c10b91b40728b33082e87b15f4b3",
     "semantic_hash": ""
   },
   "scripts/validate-stock.ps1": {
@@ -1656,9 +1656,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/publish-api.yml": {
-    "mtime": 1790450879.2290046,
-    "seen": 1791939451.9499557,
-    "ast_hash": "705312dc39fa604eafe6132ebbd04158",
+    "mtime": 1796944641.5607843,
+    "seen": 1797441847.7280369,
+    "ast_hash": "f9d684ee4df766fcc35ea60311376db0",
     "semantic_hash": ""
   },
   "README.md": {
@@ -3012,9 +3012,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/PreparationDialogValidation.cs": {
-    "mtime": 1796849271.0320687,
-    "seen": 1796849999.0189056,
-    "ast_hash": "13073e45b9bfc4ba05e9aaa3aa3f4609",
+    "mtime": 1796925605.918041,
+    "seen": 1797441847.3572624,
+    "ast_hash": "cf24e10a0a16af678455dcf40a49db54",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/SolventValidation.cs": {
@@ -3696,9 +3696,9 @@
     "semantic_hash": ""
   },
   "scripts/portable-version.txt": {
-    "mtime": 1796849507.3537722,
-    "seen": 1796849999.0189056,
-    "ast_hash": "af5b0b0a7f86043b77e62d60ed053ddb",
+    "mtime": 1796945968.1316996,
+    "seen": 1797441847.796314,
+    "ast_hash": "fb278d9a75807348e7dfeb17cedc64d5",
     "semantic_hash": ""
   },
   "artifacts/validation/commercial-fix-20261019/intermedia-1366-components.png": {
@@ -4320,15 +4320,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Physical/PhysicalEndpoints.cs": {
-    "mtime": 1796833682.868833,
-    "seen": 1796835426.7952697,
-    "ast_hash": "21b6bf96ec878ab7c541c2e7a4ba4826",
+    "mtime": 1797443598.0209234,
+    "seen": 1797444191.1672435,
+    "ast_hash": "485e948885202e8cd98c6853d3d16739",
     "semantic_hash": ""
   },
   "Backend/Lims.Api/Planning/PlanningEndpoints.cs": {
-    "mtime": 1796248704.77341,
-    "seen": 1796758206.5811849,
-    "ast_hash": "267a43880ce8d37fc95b8995c0e4a5b2",
+    "mtime": 1797443596.1474235,
+    "seen": 1797444191.1672435,
+    "ast_hash": "5f2d2da448b2586a29d367476bd37c27",
     "semantic_hash": ""
   },
   "Backend/Lims.Application/ChemicalSupplies/ChemicalSupplyRules.cs": {
@@ -4362,9 +4362,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Application/Planning/PlanningModels.cs": {
-    "mtime": 1796248703.2028222,
-    "seen": 1796758206.5938892,
-    "ast_hash": "849aa12d9f123d83face3e22d3ff965a",
+    "mtime": 1797275020.1000226,
+    "seen": 1797441846.8693762,
+    "ast_hash": "3459a6a56172c2195034a675ec4d1ea3",
     "semantic_hash": ""
   },
   "Backend/Lims.Application/Planning/PlanningReconciler.cs": {
@@ -4530,15 +4530,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalStore.cs": {
-    "mtime": 1796829304.2883003,
-    "seen": 1796830947.7888443,
-    "ast_hash": "2a950460c310113947dc3e545b0f4027",
+    "mtime": 1797276074.386596,
+    "seen": 1797441847.0243864,
+    "ast_hash": "e8475efef794c6285a1705edc5bccf32",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PhysicalPlanningSource.cs": {
-    "mtime": 1796769107.953305,
-    "seen": 1796769769.6281085,
-    "ast_hash": "f845fc98184cc7d1d1b502bcb416e996",
+    "mtime": 1797375081.4951131,
+    "seen": 1797441847.0243864,
+    "ast_hash": "9ece7ab8f7a03c5e133ed024be0fb351",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningAssignedTests.cs": {
@@ -4560,15 +4560,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningConsultationQuery.cs": {
-    "mtime": 1796250886.4544158,
-    "seen": 1796758206.6207838,
-    "ast_hash": "e00bf8b1d935dc3c85f486309cc2c42d",
+    "mtime": 1797276303.777315,
+    "seen": 1797441847.026386,
+    "ast_hash": "677f1c524a202e641da264c580665127",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningConsultationSources.cs": {
-    "mtime": 1796251292.5293338,
-    "seen": 1796758206.6207838,
-    "ast_hash": "76b9051738e8a06d063f7b8a1b343511",
+    "mtime": 1797376040.8943586,
+    "seen": 1797441847.026386,
+    "ast_hash": "e6ba36a987041f4cd745ca784f9d2e59",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningControlsSchema.cs": {
@@ -4584,9 +4584,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningIdentityDatabase.cs": {
-    "mtime": 1795121368.1878593,
-    "seen": 1796758206.6207838,
-    "ast_hash": "a54ff90cddfec79c8bb705e3fd5da963",
+    "mtime": 1797443600.2396593,
+    "seen": 1797444191.1672435,
+    "ast_hash": "db81aa82b5a678f97258dc31b542374e",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PlanningIdentitySchema.cs": {
@@ -4674,15 +4674,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresPlanningQueries.cs": {
-    "mtime": 1796251296.521031,
-    "seen": 1796758206.6207838,
-    "ast_hash": "0a0e278ce185988981dc532aa904f556",
+    "mtime": 1797275946.7099478,
+    "seen": 1797441847.0361087,
+    "ast_hash": "09bf59176e4fa1d01c730235f2829c2f",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresPlanningStore.cs": {
-    "mtime": 1796239041.6855493,
-    "seen": 1796758206.6207838,
-    "ast_hash": "6a00100da4ec82c3801dfbd188b079dd",
+    "mtime": 1797376040.8943586,
+    "seen": 1797441847.0361087,
+    "ast_hash": "f5e15cba03248138c964f89492f098ae",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresReportClockGroups.cs": {
@@ -4692,15 +4692,15 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresReportClosures.cs": {
-    "mtime": 1795618096.996051,
-    "seen": 1796758206.6207838,
-    "ast_hash": "a10bcd8173dc874637432c98e4d79d0c",
+    "mtime": 1797275259.2390924,
+    "seen": 1797441847.0361087,
+    "ast_hash": "b0e6333f222f31a0d995f3827c017a4d",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresReportList.cs": {
-    "mtime": 1795555979.099894,
-    "seen": 1796758206.6207838,
-    "ast_hash": "b2be6df882da527ff9efb8c8d9b316d3",
+    "mtime": 1797277270.4755085,
+    "seen": 1797441847.0361087,
+    "ast_hash": "6d94e6c52f69bffaba7c3ec31a7acd72",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PostgresReportSchedules.cs": {
@@ -4788,9 +4788,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingView.cs": {
-    "mtime": 1796849704.6581535,
-    "seen": 1796849999.0189056,
-    "ast_hash": "7d814f13b848d91a47fd97cce732c425",
+    "mtime": 1797276074.878256,
+    "seen": 1797441847.1009135,
+    "ast_hash": "9f8cb3f4b250d325fed26d59deaad3a3",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalScannerWindow.cs": {
@@ -4824,9 +4824,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningApiClient.cs": {
-    "mtime": 1796759050.3786962,
-    "seen": 1796759093.4213398,
-    "ast_hash": "0be68a36301bf801989ffc33af78bdc4",
+    "mtime": 1797276767.5366952,
+    "seen": 1797441847.1069107,
+    "ast_hash": "50572ed6efe95775610c1a585d4eb829",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningClosureFilters.cs": {
@@ -4836,15 +4836,15 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningClosuresPage.cs": {
-    "mtime": 1795625435.321779,
-    "seen": 1796758206.6416874,
-    "ast_hash": "92674c7f2178df5da092375342480505",
+    "mtime": 1797266323.0664861,
+    "seen": 1797441847.1069107,
+    "ast_hash": "2eaa01ea760dd71ea5472e27bcada5f3",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningClosuresView.cs": {
-    "mtime": 1795625903.3271623,
-    "seen": 1796758206.6416874,
-    "ast_hash": "ec874d36052ff3077458636337544ad1",
+    "mtime": 1797266680.0437717,
+    "seen": 1797441847.1069107,
+    "ast_hash": "47910018047a08b83820bc0ac7b3852d",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningConsultationFilters.cs": {
@@ -4926,9 +4926,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningJobsView.cs": {
-    "mtime": 1796249749.2351608,
-    "seen": 1796758206.6416874,
-    "ast_hash": "09cef09b0f9c58749c347da310f38382",
+    "mtime": 1797275383.8005974,
+    "seen": 1797441847.133713,
+    "ast_hash": "e5957d74f5142cc6da9dbd26f2e384e7",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningManualTestWindow.cs": {
@@ -4980,21 +4980,21 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningSheetGrid.cs": {
-    "mtime": 1796832508.4514062,
-    "seen": 1796832803.5020761,
-    "ast_hash": "35008c93938539a61fea1ee533e87059",
+    "mtime": 1797276304.6143854,
+    "seen": 1797441847.1363053,
+    "ast_hash": "d88331dacdc7eb4a7d0a694eb32f35ce",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningSheetModel.cs": {
-    "mtime": 1796251258.2855618,
-    "seen": 1796758206.6416874,
-    "ast_hash": "dde0422d40f7b9c8dc2568e707d40540",
+    "mtime": 1797277109.700488,
+    "seen": 1797441847.1363053,
+    "ast_hash": "d374190e3986f5660e82084110e8e519",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningStatusText.cs": {
-    "mtime": 1796251184.9128087,
-    "seen": 1796758206.6416874,
-    "ast_hash": "67748803876cdf6a8683a8c7180f1a31",
+    "mtime": 1797276106.3368473,
+    "seen": 1797441847.1363053,
+    "ast_hash": "e6bfb233523cece727dc19971153fc4c",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningUi.cs": {
@@ -5004,9 +5004,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/PlanningWorkspacePage.cs": {
-    "mtime": 1796828638.884251,
-    "seen": 1796830947.7898462,
-    "ast_hash": "ee48bc3dc97ee78cf4fe73014c973564",
+    "mtime": 1797275556.497106,
+    "seen": 1797441847.1363053,
+    "ast_hash": "60c58e6105ece281482b64bc232c290c",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/ReportClosureGrid.cs": {
@@ -5046,9 +5046,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/ReportNativeTable.cs": {
-    "mtime": 1795466283.684393,
-    "seen": 1796758206.6416874,
-    "ast_hash": "9408a6c4e5fea808706bb4064fec3b7b",
+    "mtime": 1797276505.9291997,
+    "seen": 1797441847.1397552,
+    "ast_hash": "d189f7b52f027ae768948901c7f79ea0",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/ReportOperationalClock.cs": {
@@ -5130,15 +5130,15 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ShellPage.Navigation.cs": {
-    "mtime": 1796161370.8037438,
-    "seen": 1796758206.6628554,
-    "ast_hash": "dfca47bd0a1b9da7b38c8797466555a5",
+    "mtime": 1797440557.5073469,
+    "seen": 1797441847.2040215,
+    "ast_hash": "da64ba91f2794765d06971fb2153db47",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Views/ShellPage.Workspaces.cs": {
-    "mtime": 1795631135.0251803,
-    "seen": 1796758206.6628554,
-    "ast_hash": "4df258d1332c6504b9f1b54cc4f6c402",
+    "mtime": 1797440558.1888807,
+    "seen": 1797441847.2040215,
+    "ast_hash": "209182592c523fcb03ed49ab7ca70d3e",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/ChemicalSupplies/ChemicalSupplyContracts.cs": {
@@ -5148,15 +5148,15 @@
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Physical/PhysicalContracts.cs": {
-    "mtime": 1796833683.1914566,
-    "seen": 1796835426.7962735,
-    "ast_hash": "d18a357adddbea9eab6b82da61db1af4",
+    "mtime": 1797276074.070557,
+    "seen": 1797441847.225926,
+    "ast_hash": "b0c75e1e1416b77f413784e6fd4fe666",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Planning/PlanningContracts.cs": {
-    "mtime": 1796756112.1571586,
-    "seen": 1796758206.6718576,
-    "ast_hash": "31f2f3449de5d8d2e5852c9a239bdeea",
+    "mtime": 1797363053.590106,
+    "seen": 1797441847.225926,
+    "ast_hash": "b09aa409fe618c31e7276e2461d85cfc",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Planning/ReportBarcode.cs": {
@@ -5178,9 +5178,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/PhysicalAuthorizationTests.cs": {
-    "mtime": 1796834602.5851698,
-    "seen": 1796835426.7962735,
-    "ast_hash": "cd7e4cb5c18ede0035a94162c9bfaac9",
+    "mtime": 1797443722.9021676,
+    "seen": 1797444191.1682436,
+    "ast_hash": "19a77760fde27d6b94d13590b71fa90c",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/PlanningAcceptanceTests.cs": {
@@ -5190,9 +5190,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/PlanningAuthorizationTests.cs": {
-    "mtime": 1796756406.446358,
-    "seen": 1796758206.6796393,
-    "ast_hash": "f7e12709289eb654c819b92e3d4c21e8",
+    "mtime": 1797443722.546018,
+    "seen": 1797444191.1682436,
+    "ast_hash": "32ac03bfcebbd76ac6d7379234bdc6a7",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Api.Tests/PlanningConnectionTests.cs": {
@@ -5328,9 +5328,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/PlanningCompatibilityTests.cs": {
-    "mtime": 1796224685.031664,
-    "seen": 1796758206.6951652,
-    "ast_hash": "9f897d98ed1cc09c28c15a90b4a0e768",
+    "mtime": 1797276772.1108146,
+    "seen": 1797441847.2840009,
+    "ast_hash": "3b9dc58d31ac5c40e6d388ea99f09f21",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/PlanningMultipleLookupTests.cs": {
@@ -5376,9 +5376,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/ClosuresValidation.cs": {
-    "mtime": 1795626850.0485578,
-    "seen": 1796758206.6957889,
-    "ast_hash": "d514d71a039739ec30c975b82135c99d",
+    "mtime": 1797266681.5407708,
+    "seen": 1797441847.3326008,
+    "ast_hash": "0e9e37f11fe52496eb5cc53ec632659a",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/ConsultationFluidity.cs": {
@@ -6300,9 +6300,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Http/ApiErrorResponse.cs": {
-    "mtime": 1796764507.0964365,
-    "seen": 1796769769.6281085,
-    "ast_hash": "8a01744de3ec10599ab5a55561870c88",
+    "mtime": 1796921104.9124746,
+    "seen": 1797441847.090696,
+    "ast_hash": "833eee6a1d4e30ddd52e67a2a257dfdc",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalVisuals.cs": {
@@ -6330,9 +6330,9 @@
     "semantic_hash": ""
   },
   "scripts/validate-readable-stock-errors.ps1": {
-    "mtime": 1796764880.9204135,
-    "seen": 1796769769.6301088,
-    "ast_hash": "729efd041c1807266a9de463c2221441",
+    "mtime": 1796921278.0838635,
+    "seen": 1797441847.6858194,
+    "ast_hash": "90a305881a1206ff59da531ec4d9c5a4",
     "semantic_hash": ""
   },
   "scripts/validate-stock-source-search.ps1": {
@@ -6666,9 +6666,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingActions.cs": {
-    "mtime": 1796849704.1980429,
-    "seen": 1796849999.0189056,
-    "ast_hash": "88b71c23474c2547ce7cb7c284ed15d5",
+    "mtime": 1797362280.3060677,
+    "seen": 1797441847.0998967,
+    "ast_hash": "25d2c8e75ddc7816858f44e59b8f08d9",
     "semantic_hash": ""
   },
   "docs/physical-parts-20261209.md": {
@@ -6714,15 +6714,15 @@
     "semantic_hash": ""
   },
   "scripts/test-stock-source-search.ps1": {
-    "mtime": 1796839004.6141372,
-    "seen": 1796849999.0189056,
-    "ast_hash": "9048f8de8e391e42daff3f39a0570804",
+    "mtime": 1796944683.3489945,
+    "seen": 1797441847.5875158,
+    "ast_hash": "6878cdc25b38167aae4f9ff395794704",
     "semantic_hash": ""
   },
   "scripts/validate-stock-volume.ps1": {
-    "mtime": 1796849271.479481,
-    "seen": 1796849999.0189056,
-    "ast_hash": "92a1eb6f1f36908563ba458614a89857",
+    "mtime": 1796925985.8299992,
+    "seen": 1797441847.7188125,
+    "ast_hash": "f0fc1ec8439e7a335d7c46876fdaf55c",
     "semantic_hash": ""
   },
   "docs/stock-inventario-volumen.md": {
@@ -6747,6 +6747,552 @@
     "mtime": 1796853409.6489003,
     "seen": 1796853587.7212584,
     "ast_hash": "00314533da67090465c04a76e95666a6",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Api/Http/StockFailureDetail.cs": {
+    "mtime": 1796921474.660335,
+    "seen": 1797441846.8349643,
+    "ast_hash": "4b8becdac945557283e05e5e9d198400",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Api/Planning/DailyProgrammingEndpoints.cs": {
+    "mtime": 1797443600.653347,
+    "seen": 1797444191.1672435,
+    "ast_hash": "ffdc31d402d5f264eee1d81078b9db76",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Api/Users/UserAdministrationEndpoints.cs": {
+    "mtime": 1797440301.8263404,
+    "seen": 1797441846.8469894,
+    "ast_hash": "b9b48d687cd480d232928f50dfeee0f3",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Application/Users/IUserAdministrationRepository.cs": {
+    "mtime": 1797440205.8106382,
+    "seen": 1797441846.8928196,
+    "ast_hash": "d349e2213fdb8de9e1d761a77b814742",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Domain/Identity/UserAdministrationAudit.cs": {
+    "mtime": 1797440207.9437318,
+    "seen": 1797441846.90333,
+    "ast_hash": "bb1af042dcd138e05b8629e9d0b89471",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingGeneration.cs": {
+    "mtime": 1797377146.528291,
+    "seen": 1797441846.9280741,
+    "ast_hash": "774b6c357ecf697b58de5d75f3c60dea",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingMarks.cs": {
+    "mtime": 1797375578.4392636,
+    "seen": 1797441846.9280741,
+    "ast_hash": "88b36b2c66d80cdada5f1c2df511b679",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingQueries.cs": {
+    "mtime": 1797376100.4562984,
+    "seen": 1797441846.9280741,
+    "ast_hash": "04fc1e01fd92e829ea02e513b78f023a",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingSchema.cs": {
+    "mtime": 1797361193.8188381,
+    "seen": 1797441846.9280741,
+    "ast_hash": "4809d65d1fa60c1f791f8d277adde885",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingStore.cs": {
+    "mtime": 1797373004.990366,
+    "seen": 1797441846.9280741,
+    "ast_hash": "06e602e4fc67ac6e50c58b2e42439c59",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/DailyProgramming/DailyProgrammingSynchronization.cs": {
+    "mtime": 1797375916.686484,
+    "seen": 1797441846.9280741,
+    "ast_hash": "e46bacb96afef155fb44f2de3da780c5",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261210231423_AddReferenceMaterialCertification.Designer.cs": {
+    "mtime": 1796944463.7420979,
+    "seen": 1797441847.0010574,
+    "ast_hash": "04f110575306d1cd0a7bdf7beada8c28",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261210231423_AddReferenceMaterialCertification.cs": {
+    "mtime": 1796944463.736802,
+    "seen": 1797441847.0010574,
+    "ast_hash": "5ce1db7136f7ea27bc77526236bd0b3a",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261214120000_AddExecutionWorkflows.cs": {
+    "mtime": 1797275021.4331548,
+    "seen": 1797441847.0010574,
+    "ast_hash": "865daa758f550d4e819ff63cc8d03d63",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261215170000_AddReprocessExecutionIdentity.cs": {
+    "mtime": 1797375739.3038664,
+    "seen": 1797441847.0010574,
+    "ast_hash": "dcb2c78768c91c6260795d021d90e6b9",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261216170655_AddUserAdministrationAudit.Designer.cs": {
+    "mtime": 1797440816.1158216,
+    "seen": 1797441847.0010574,
+    "ast_hash": "1d92b9e617b25ae28b92ebb09839e18e",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261216170655_AddUserAdministrationAudit.cs": {
+    "mtime": 1797440946.0683103,
+    "seen": 1797441847.0010574,
+    "ast_hash": "09534a328b7616c9db159902eb61e0b9",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/UserAdministrationModel.cs": {
+    "mtime": 1797440208.5064647,
+    "seen": 1797441847.0068276,
+    "ast_hash": "c6b0f5cea424bf1b8418c8362f0489c2",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/UserAdministrationRepository.cs": {
+    "mtime": 1797440606.619271,
+    "seen": 1797441847.0068276,
+    "ast_hash": "e05d6454a6438e8d6e702e799b677a77",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Planning/PlanningWorkflowSchema.cs": {
+    "mtime": 1797275020.5511045,
+    "seen": 1797441847.035109,
+    "ast_hash": "8b3914910e71f0dc9e1bcdfe2e16e03c",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Planning/PlanningWorkflows.cs": {
+    "mtime": 1797375739.8006146,
+    "seen": 1797441847.035109,
+    "ast_hash": "7dc2972503270aed55db4417e168cf86",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Planning/ReportListPendingClosure.cs": {
+    "mtime": 1797377174.9246411,
+    "seen": 1797441847.0446227,
+    "ast_hash": "fac07674277c965b1b1e966e15ae3a85",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Planning/ReprocessExecutionSchema.cs": {
+    "mtime": 1797375738.8052442,
+    "seen": 1797441847.0456245,
+    "ast_hash": "0bc62e2217556855a183958aa1c1550e",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Http/IUserAdministrationApiClient.cs": {
+    "mtime": 1797440396.1905613,
+    "seen": 1797441847.0956948,
+    "ast_hash": "6d413eabce900618cc8c80976fcfce29",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Http/UserAdministrationApiClient.cs": {
+    "mtime": 1797440396.9454489,
+    "seen": 1797441847.0976932,
+    "ast_hash": "68800120c9d1ab13d59e53cc50b141f4",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Physical/DailyProgrammingWindow.cs": {
+    "mtime": 1797375290.2551224,
+    "seen": 1797441847.0986948,
+    "ast_hash": "74b14b4a92e5aea6d954662f41458db6",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Planning/DailyProgrammingApiClient.cs": {
+    "mtime": 1797362279.492201,
+    "seen": 1797441847.1059134,
+    "ast_hash": "c8d3c62b079efd2090f6f794e348408c",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Planning/PlanningClosureLoadState.cs": {
+    "mtime": 1797266680.4090917,
+    "seen": 1797441847.1069107,
+    "ast_hash": "384e08937adc6a4cc04d4d1141b12835",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Planning/PlanningJobWorkflows.cs": {
+    "mtime": 1797275437.8238006,
+    "seen": 1797441847.133713,
+    "ast_hash": "01696eee082154fa8532d0662afb8db3",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Planning/PlanningWorkflowDialog.cs": {
+    "mtime": 1797375629.7952187,
+    "seen": 1797441847.1363053,
+    "ast_hash": "36db8777999450da668a49046b59633b",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Planning/PlanningWorkflowsView.cs": {
+    "mtime": 1797277066.1139293,
+    "seen": 1797441847.1363053,
+    "ast_hash": "490538412857a753aafaf49b8ca21771",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Views/UsersPage.xaml": {
+    "mtime": 1797440398.522024,
+    "seen": 1797441847.2165046,
+    "ast_hash": "399b40f9032e56396b4b28d1812c8d40",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Views/UsersPage.xaml.cs": {
+    "mtime": 1797441714.2359185,
+    "seen": 1797441847.2165046,
+    "ast_hash": "7015d8a83ad49aea3254871f4677829d",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/api.js": {
+    "mtime": 1797437197.3525317,
+    "seen": 1797441847.2165046,
+    "ast_hash": "970ca59e5e9f509fab344e2e96966fba",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/app.js": {
+    "mtime": 1797443643.3971283,
+    "seen": 1797444191.1682436,
+    "ast_hash": "0655dbb2cd23dff16c5fa77e37189920",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/config.js": {
+    "mtime": 1797361779.8075888,
+    "seen": 1797441847.2165046,
+    "ast_hash": "f0ce45d2c07b4a9cba6e9f74afd93873",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/icons.js": {
+    "mtime": 1797361782.531702,
+    "seen": 1797441847.2165046,
+    "ast_hash": "21faee57e8abec5500e1c5b092bf8d9d",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/motion.js": {
+    "mtime": 1797373645.6842625,
+    "seen": 1797441847.2165046,
+    "ast_hash": "3a53f9250a164b35efb897799607f0d5",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/package.json": {
+    "mtime": 1797362150.1787696,
+    "seen": 1797441847.2165046,
+    "ast_hash": "467f1ae5596e99b4e2f26affb4e3afa0",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/sw.js": {
+    "mtime": 1797362578.4069993,
+    "seen": 1797441847.2165046,
+    "ast_hash": "f1164f41ef4a9b772883f91742cfe2fb",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/tests/api.test.js": {
+    "mtime": 1797437197.6968598,
+    "seen": 1797441847.2165046,
+    "ast_hash": "b88d1b7837ea6540f36e7559d0f5c3cf",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/tests/fixtures/daily-api.js": {
+    "mtime": 1797437228.4966817,
+    "seen": 1797441847.2165046,
+    "ast_hash": "fa612d4a2f7636abab9253ad09148182",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/tests/views.test.js": {
+    "mtime": 1797443804.7463093,
+    "seen": 1797444191.1682436,
+    "ast_hash": "3b323192d7957e8340bc73cd2252ccd0",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/views.js": {
+    "mtime": 1797443643.8111868,
+    "seen": 1797444191.1682436,
+    "ast_hash": "2eb25e8b437b861687c3bc841b1c6ebf",
+    "semantic_hash": ""
+  },
+  "Shared/Lims.Contracts/DailyProgramming/DailyProgrammingContracts.cs": {
+    "mtime": 1797375916.145919,
+    "seen": 1797441847.2209313,
+    "ast_hash": "0e81495e33f2103126396ad2c5f5dcbb",
+    "semantic_hash": ""
+  },
+  "Shared/Lims.Contracts/Planning/PlanningWorkflowContracts.cs": {
+    "mtime": 1797375576.8793044,
+    "seen": 1797441847.225926,
+    "ast_hash": "e936ea2bf7e7521e5e61ff853b570919",
+    "semantic_hash": ""
+  },
+  "Shared/Lims.Contracts/Users/UserContracts.cs": {
+    "mtime": 1797441715.013951,
+    "seen": 1797441847.2364576,
+    "ast_hash": "d2d11ecd374a820359d7bb6e7b415b37",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Api.Tests/DailyProgrammingAuthorizationTests.cs": {
+    "mtime": 1797443723.3095982,
+    "seen": 1797444191.1682436,
+    "ast_hash": "45e7d55eb76e6191f7e7a39ac6a6ca52",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Api.Tests/DailyProgrammingRoundTripTests.cs": {
+    "mtime": 1797443804.4128504,
+    "seen": 1797444191.1682436,
+    "ast_hash": "3d6bbb4fd04369fdfa2a5590ba5cd990",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Api.Tests/UserAdministrationEndpointsTests.cs": {
+    "mtime": 1797440891.635714,
+    "seen": 1797441847.244477,
+    "ast_hash": "7e5b22163d3d22702956adc99e13d94f",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/DailyProgrammingPostgresTests.cs": {
+    "mtime": 1797377148.2744536,
+    "seen": 1797441847.2559922,
+    "ast_hash": "3bf2f08750cf8e7deb95bfa412f13007",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/Persistence/ReferenceMaterialCertificationPostgresTests.cs": {
+    "mtime": 1796944640.6833823,
+    "seen": 1797441847.2615337,
+    "ast_hash": "f51b4c1ad6cd949286f5dd9cd39ce991",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/Persistence/UserAdministrationPostgresTests.cs": {
+    "mtime": 1797441289.164664,
+    "seen": 1797441847.2626514,
+    "ast_hash": "c5aaeecc9aeea1183a841e11cb9e2a59",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/Persistence/UserAdministrationRepositoryTests.cs": {
+    "mtime": 1797440890.8678365,
+    "seen": 1797441847.2626514,
+    "ast_hash": "1bd6c3563a1e34fed19b06a4a6e643ec",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/PlanningDeploymentSqlTests.cs": {
+    "mtime": 1797292220.370951,
+    "seen": 1797441847.268085,
+    "ast_hash": "8264cd24b99a9f7029ba588e5bebf6ef",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/PlanningWorkflowPostgresTests.cs": {
+    "mtime": 1797375740.6588483,
+    "seen": 1797441847.2720823,
+    "ast_hash": "244ed78c6459b361642bdb515f033d82",
+    "semantic_hash": ""
+  },
+  "Tests/Frontend/Lims.Desktop.Tests/UserAdministrationApiClientTests.cs": {
+    "mtime": 1797440892.8877878,
+    "seen": 1797441847.3303556,
+    "ast_hash": "1f729f28b4dcee7bddcf985ccab33a03",
+    "semantic_hash": ""
+  },
+  "Tests/Frontend/Lims.Desktop.VisualHarness/FixtureUsersApi.cs": {
+    "mtime": 1797441066.503627,
+    "seen": 1797441847.3419492,
+    "ast_hash": "e8fb6001a2b43b9dd0fa47d73e4a9784",
+    "semantic_hash": ""
+  },
+  "Tests/Frontend/Lims.Desktop.VisualHarness/StandardsCertificationValidation.cs": {
+    "mtime": 1796945277.4125915,
+    "seen": 1797441847.3660254,
+    "ast_hash": "e0cb781564d025957770cfed019a98b1",
+    "semantic_hash": ""
+  },
+  "Tests/Frontend/Lims.Desktop.VisualHarness/WorkflowValidation.cs": {
+    "mtime": 1797277841.0723605,
+    "seen": 1797441847.368532,
+    "ast_hash": "108c00cb1a6c4ce952b08b429791e6ec",
+    "semantic_hash": ""
+  },
+  "artifacts/sql/reference_material_certification.sql": {
+    "mtime": 1796944639.8597863,
+    "seen": 1797441847.3788645,
+    "ast_hash": "99f805c9d68d4adb95c4cf5104c66afe",
+    "semantic_hash": ""
+  },
+  "scripts/daily-programming/20261215_01_daily_programming.sql": {
+    "mtime": 1797363274.247675,
+    "seen": 1797441847.511174,
+    "ast_hash": "189761dc0a11465b4f0af491db3f6eac",
+    "semantic_hash": ""
+  },
+  "scripts/daily-programming/20261215_02_reprocess_execution.sql": {
+    "mtime": 1797375790.2038891,
+    "seen": 1797441847.511174,
+    "ast_hash": "1e20a8092ee7d20fa160c149fa24fe47",
+    "semantic_hash": ""
+  },
+  "scripts/daily-programming/preflight-web.ps1": {
+    "mtime": 1797363736.7457936,
+    "seen": 1797441847.511174,
+    "ast_hash": "3237d081fb757fb6262ee669c0b287b0",
+    "semantic_hash": ""
+  },
+  "scripts/daily-programming/preflight.sql": {
+    "mtime": 1797375790.2038891,
+    "seen": 1797441847.511174,
+    "ast_hash": "196eb6a11620a926597c0b2ae3fca178",
+    "semantic_hash": ""
+  },
+  "scripts/diagnose-stock-save.ps1": {
+    "mtime": 1796913708.5361671,
+    "seen": 1797441847.512176,
+    "ast_hash": "5ace7c79cdb76387111db746dfddee59",
+    "semantic_hash": ""
+  },
+  "scripts/open-programming-preview.ps1": {
+    "mtime": 1797437501.427934,
+    "seen": 1797441847.5165346,
+    "ast_hash": "b71c534d0c86dc50ffe85d17594d7779",
+    "semantic_hash": ""
+  },
+  "scripts/package-programming-web.ps1": {
+    "mtime": 1797437501.427934,
+    "seen": 1797441847.5175347,
+    "ast_hash": "a0d6b1923c92b9ba572a95fb6d540781",
+    "semantic_hash": ""
+  },
+  "scripts/planning/preflight-cierres-gestiones.sql": {
+    "mtime": 1797292067.6980543,
+    "seen": 1797441847.5326867,
+    "ast_hash": "00c0f001900619cd3231c568a8192d77",
+    "semantic_hash": ""
+  },
+  "scripts/planning/upgrade-cierres-gestiones.sql": {
+    "mtime": 1797292067.7022853,
+    "seen": 1797441847.5501387,
+    "ast_hash": "1078ce4429972b9f09119316870efc84",
+    "semantic_hash": ""
+  },
+  "scripts/preview-programming-web.mjs": {
+    "mtime": 1797437162.8135362,
+    "seen": 1797441847.5641682,
+    "ast_hash": "173b9d244c983e14b268d97b92785303",
+    "semantic_hash": ""
+  },
+  "scripts/push.ps1": {
+    "mtime": 1796923368.61833,
+    "seen": 1797441847.5641682,
+    "ast_hash": "fd35d2bbcdaa63930894081ff0a044de",
+    "semantic_hash": ""
+  },
+  "scripts/sync-programming-theme.ps1": {
+    "mtime": 1797373745.524228,
+    "seen": 1797441847.569509,
+    "ast_hash": "52df78e9a8610209d23565978be81992",
+    "semantic_hash": ""
+  },
+  "scripts/test-daily-programming.ps1": {
+    "mtime": 1797363117.0264432,
+    "seen": 1797441847.5747235,
+    "ast_hash": "92c3fb96f3bd557ad0f892b203df3931",
+    "semantic_hash": ""
+  },
+  "scripts/test-users.ps1": {
+    "mtime": 1797441275.5365503,
+    "seen": 1797441847.5895154,
+    "ast_hash": "8ccacd0472aa08b4f84bff2710e6062c",
+    "semantic_hash": ""
+  },
+  "scripts/validate-planning-workflows-desktop.ps1": {
+    "mtime": 1797277549.855031,
+    "seen": 1797441847.6786492,
+    "ast_hash": "1c79b2cd58821d181c48318adc9304e6",
+    "semantic_hash": ""
+  },
+  "scripts/validate-reference-certification.ps1": {
+    "mtime": 1796945507.127081,
+    "seen": 1797441847.6858194,
+    "ast_hash": "7c66274041d309195818bed500c1737b",
+    "semantic_hash": ""
+  },
+  "scripts/verify-programming-real-entry.mjs": {
+    "mtime": 1797437434.2582347,
+    "seen": 1797441847.7270389,
+    "ast_hash": "740db42b2415bccc07c08e8dd9d7a2e9",
+    "semantic_hash": ""
+  },
+  "scripts/verify-programming-web.mjs": {
+    "mtime": 1797437257.3592021,
+    "seen": 1797441847.7270389,
+    "ast_hash": "78572ac8329662001adedf5bfd70205d",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/README.md": {
+    "mtime": 1797444163.9350858,
+    "seen": 1797444191.1682436,
+    "ast_hash": "46a2a48cdfb09cec3648b319ecdb43d0",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/index.html": {
+    "mtime": 1797373745.942044,
+    "seen": 1797441847.7280369,
+    "ast_hash": "adbbb6b9fd39c849b1281889a79881ca",
+    "semantic_hash": ""
+  },
+  "docs/gestiones-de-pruebas.md": {
+    "mtime": 1797292201.3243265,
+    "seen": 1797441847.7625482,
+    "ast_hash": "ad93248598971af5ca9a6e3d8c07ef7a",
+    "semantic_hash": ""
+  },
+  "docs/programacion-diaria-web.md": {
+    "mtime": 1797443805.1457262,
+    "seen": 1797444191.1682436,
+    "ast_hash": "055460143f595b2c77f36b491e0a3fa1",
+    "semantic_hash": ""
+  },
+  "scripts/planning/README-cierres-gestiones.md": {
+    "mtime": 1797292201.6970003,
+    "seen": 1797441847.796314,
+    "ast_hash": "ec764cb616bc69ea6e5f05d418b85f81",
+    "semantic_hash": ""
+  },
+  "scripts/users/README.md": {
+    "mtime": 1797441170.5707846,
+    "seen": 1797441847.796314,
+    "ast_hash": "2730ccd02598758226139a920f661eea",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/favicon.svg": {
+    "mtime": 1797373748.4660292,
+    "seen": 1797441847.815371,
+    "ast_hash": "8654e3e594ca830ff2c12a648f26e4fb",
+    "semantic_hash": ""
+  },
+  "scripts/users/preflight-user-administration.sql": {
+    "mtime": 1797441403.2346737,
+    "seen": 1797441999.9039543,
+    "ast_hash": "f9d9dffb1c62a819ee39b378d6bb2ab1",
+    "semantic_hash": ""
+  },
+  "scripts/users/upgrade-user-administration.sql": {
+    "mtime": 1797441171.8063402,
+    "seen": 1797441999.9039543,
+    "ast_hash": "b97fedc14ae65d5618573b83364b86c7",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/access.js": {
+    "mtime": 1797443643.076535,
+    "seen": 1797444191.1682436,
+    "ast_hash": "083e4f7b57a7eb4f29c6ae2e4630dbaf",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Programming.Web/tests/access.test.js": {
+    "mtime": 1797443644.5233307,
+    "seen": 1797444191.1682436,
+    "ast_hash": "f261992f2e5217d9282825f5e3cd8299",
+    "semantic_hash": ""
+  },
+  "Shared/Lims.Contracts/Physical/PhysicalDepartmentAccess.cs": {
+    "mtime": 1797443593.7379582,
+    "seen": 1797444191.1682436,
+    "ast_hash": "99b7b55f89866d97319226b9ff0bf7c0",
     "semantic_hash": ""
   }
 }

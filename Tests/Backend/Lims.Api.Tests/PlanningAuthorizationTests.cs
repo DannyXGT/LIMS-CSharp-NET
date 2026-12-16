@@ -74,9 +74,10 @@ public sealed partial class PlanningAuthorizationTests : IDisposable
         _factory.SetIdentity("Analista");var revoked=(await _client.GetFromJsonAsync<WorkspaceAccess>("/api/workspaces"))!;Assert.False(revoked.Planning);
         Assert.Equal(HttpStatusCode.Forbidden,(await _client.GetAsync("/api/planning/jobs")).StatusCode);
     }
-    private static AuthenticationHeaderValue Token()
+    private static AuthenticationHeaderValue Token(string? department = null)
     {
-        var claims=new[]{new Claim(JwtRegisteredClaimNames.Sub,AuthenticationApiFactory.UserId.ToString(CultureInfo.InvariantCulture)),new Claim("sid",AuthenticationApiFactory.SessionId.ToString("D")),new Claim(ClaimTypes.Role,"Administrador"),new Claim("permission",PlanningPermissions.Import)};
+        var claims=new[]{new Claim(JwtRegisteredClaimNames.Sub,AuthenticationApiFactory.UserId.ToString(CultureInfo.InvariantCulture)),new Claim("sid",AuthenticationApiFactory.SessionId.ToString("D")),new Claim(ClaimTypes.Role,"Administrador"),new Claim("permission",PlanningPermissions.Import)}.ToList();
+        if(department is not null)claims.Add(new Claim("department",department));
         var token=new JwtSecurityToken("Lims.Api.Tests","Lims.Api.Tests.Client",claims,expires:DateTime.UtcNow.AddMinutes(5),signingCredentials:new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(AuthenticationApiFactory.SigningKey)),SecurityAlgorithms.HmacSha256));
         return new("Bearer",new JwtSecurityTokenHandler().WriteToken(token));
     }

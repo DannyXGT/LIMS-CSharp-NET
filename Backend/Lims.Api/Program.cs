@@ -13,6 +13,8 @@ using Lims.Application.Dashboard;
 using Lims.Api.Health;
 using Lims.Api.Planning;
 using Lims.Api.Permissions;
+using Lims.Api.Users;
+using Lims.Application.Users;
 using Lims.Application.Permissions;
 using Lims.Contracts.Permissions;
 using Lims.Api.Http;
@@ -76,6 +78,7 @@ try
         npgsql => npgsql.EnableRetryOnFailure(3)));
     builder.Services.AddSingleton(builder.Configuration.GetSection("PermissionManagement").Get<PermissionOptions>() ?? new PermissionOptions());
     builder.Services.AddScoped<IPermissionRepository, PermissionRepository>();
+    builder.Services.AddScoped<IUserAdministrationRepository, UserAdministrationRepository>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IAuthenticationSessionStore, AuthenticationSessionStore>();
     builder.Services.AddSingleton<IPasswordHashService, Argon2PasswordHashService>();
@@ -208,6 +211,7 @@ try
     app.MapGet("/", () => Results.Ok(new { service = "Lims.Api", status = "running" }));
     app.MapAuthenticationEndpoints();
     app.MapPermissionEndpoints();
+    app.MapUserAdministrationEndpoints();
     app.MapDashboardEndpoints();
     app.MapAlertEndpoints();
     app.MapReferenceMaterialEndpoints();

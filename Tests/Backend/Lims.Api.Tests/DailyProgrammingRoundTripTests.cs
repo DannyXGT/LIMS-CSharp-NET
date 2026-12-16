@@ -39,7 +39,9 @@ public sealed partial class PlanningAuthorizationTests
                     CREATE TABLE public.departamentos(id integer PRIMARY KEY,nombre text);
                     CREATE TABLE public.usuarios(id integer PRIMARY KEY,nombre text,id_departamento integer,activo boolean);
                     CREATE TABLE public.usuarios_permisos(id_usuario integer,permiso_key text);
-                    INSERT INTO public.usuarios VALUES(42,'Actor API sintético',NULL,true);
+                    INSERT INTO public.departamentos VALUES(1,'Laboratorio Físico'),(2,'Laboratorio Químico');
+                    INSERT INTO public.usuarios VALUES(42,'Actor API sintético',1,true),(43,'Otro departamento',2,true),
+                      (44,'Físico inactivo',1,false),(45,'Sin departamento',NULL,true);
                     """ + PlanningSchema.Sql + PlanningNotesSchema.Sql + PlanningControlsSchema.Sql + PlanningOfficialSchema.Sql + PlanningReviewSchema.Sql + PlanningIdentitySchema.Sql + DailyProgrammingSchema.Sql + """
                     INSERT INTO planning.actors VALUES(42,'Actor API sintético');
                     INSERT INTO planning.episodes(id,job,service,due_date,in_date) VALUES('aaaaaaaa-1111-4444-8888-aaaaaaaaaaaa','SYNTHETICDAILYAPI','Regular','2026-12-14','2026-12-14');
@@ -62,6 +64,16 @@ public sealed partial class PlanningAuthorizationTests
             {
                 _factory.SetIdentity("Administrador", [.. DailyProgrammingPermissions.All]); client.DefaultRequestHeaders.Authorization = Token();
                 const string path = "/api/planning/daily";
+                var candidates = (await client.GetFromJsonAsync<System.Text.Json.JsonElement>(path + "/users")).EnumerateArray().ToArray();
+                Assert.Equal(42, Assert.Single(candidates).GetProperty("id").GetInt32());
+                foreach (var target in new[] { 43, 44, 45 })
+                {
+                    var rejected = await client.PutAsJsonAsync(path + "/user-rules", new DailyUserRuleEdit(Guid.NewGuid(), null, 0, "CROCKING", target, true, "Intento sintético fuera del departamento"));
+                    Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+                    Assert.Contains("Laboratorio Físico", await rejected.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+                }
+                var legacyRejected = await client.PutAsJsonAsync(path + "/rules", new DailyRuleEdit(Guid.NewGuid(), null, 0, "CROCKING", 43, "Group", true, "Intento por endpoint anterior"));
+                Assert.Equal(HttpStatusCode.BadRequest, legacyRejected.StatusCode);
                 var rule = await client.PutAsJsonAsync(path + "/user-rules", new DailyUserRuleEdit(Guid.NewGuid(), null, 0, "CROCKING", 42, true, "Asignación API sintética sin clasificación"));
                 Assert.Equal(HttpStatusCode.OK, rule.StatusCode);
                 Assert.DoesNotContain("category", await rule.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
@@ -83,6 +95,19 @@ public sealed partial class PlanningAuthorizationTests
                 Assert.True(completed.Prepared); Assert.True(completed.Completed); Assert.Equal(row.ExecutionId, completed.ExecutionId);
                 var events = (await client.GetFromJsonAsync<DailyEvent[]>(path + $"/events?day=2026-12-15&itemId={row.Id}"))!;
                 Assert.Single(events, e => e.Action == "Complete");
+                _factory.SetIdentity("Usuario", DailyProgrammingPermissions.View);
+                _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
+                var readOnly = (await client.GetFromJsonAsync<DailyPage>(query))!;
+                Assert.False(Assert.Single(readOnly.Items).CanMark); Assert.False(readOnly.CanManage); Assert.False(readOnly.CanSupervise);
+                Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(path + "/marks", mark)).StatusCode);
+                _factory.SetIdentity("Usuario", DailyProgrammingPermissions.View, DailyProgrammingPermissions.Mark);
+                _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Laboratorio Físico" };
+                Assert.True(Assert.Single((await client.GetFromJsonAsync<DailyPage>(query))!.Items).CanMark);
+                // Administrators keep entry from Administration; assignment targets must still belong to Physical.
+                _factory.SetIdentity("Administrador");
+                _factory.PermissionRepository.Current = _factory.PermissionRepository.Current! with { Department = "Administración" };
+                Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(query)).StatusCode);
+                Assert.Single((await client.GetFromJsonAsync<System.Text.Json.JsonElement>(path + "/users")).EnumerateArray());
                 using var preflight = new HttpRequestMessage(HttpMethod.Options, query);
                 preflight.Headers.Add("Origin", "https://magenta-tarsier-d2b085.netlify.app");
                 preflight.Headers.Add("Access-Control-Request-Method", "GET");

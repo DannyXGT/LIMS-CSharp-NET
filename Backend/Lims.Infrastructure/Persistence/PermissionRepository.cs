@@ -103,12 +103,15 @@ public sealed class PermissionRepository(LimsDbContext db, PermissionOptions opt
         var target = await Users.Include(u => u.Permissions).SingleOrDefaultAsync(u => u.Id == user && u.IsActive, ct).ConfigureAwait(false);
         if (target is null) return null;
         var unrelated = target.Permissions.Select(p => p.Key).Where(code => !PermissionCatalog.All.Any(p => p.Code == code)).ToArray();
-        if (target.Role?.Name == "Administrador") return new("Administrador", PermissionCatalog.All.Select(p => p.Code).Concat(unrelated).Distinct(StringComparer.Ordinal).ToArray(), options.EnforceIndividualPermissions);
+        if (target.Role?.Name == "Administrador") return new("Administrador", PermissionCatalog.All.Select(p => p.Code).Concat(unrelated).Distinct(StringComparer.Ordinal).ToArray(), options.EnforceIndividualPermissions) { Department = target.Department?.Name };
         var configured = await db.Set<UserPermissionSet>().AnyAsync(p => p.UserId == user, ct).ConfigureAwait(false);
         var granted = configured && (target.Department is null || !AnalyticalDepartmentNames.Contains(target.Department.Name)) ? [] : configured
             ? await db.Set<UserPermissionAssignment>().Where(p => p.UserId == user && p.IsGranted).Select(p => p.Code).ToArrayAsync(ct).ConfigureAwait(false)
             : options.EnforceIndividualPermissions ? [] : Legacy(target.Permissions.Select(p => p.Key));
-        return new(target.Role?.Name ?? string.Empty, granted.Concat(unrelated).Distinct(StringComparer.Ordinal).ToArray(), options.EnforceIndividualPermissions || configured);
+        var role = target.Role?.Name ?? string.Empty;
+        return new(role, granted.Concat(unrelated).Distinct(StringComparer.Ordinal)
+            .Where(code => Lims.Contracts.Physical.PhysicalDepartmentAccess.AllowsPermission(code, role, target.Department?.Name)).ToArray(),
+            options.EnforceIndividualPermissions || configured) { Department = target.Department?.Name };
     }
     private static string[] Legacy(IEnumerable<string> permissions)
     {

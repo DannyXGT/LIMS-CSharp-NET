@@ -71,6 +71,8 @@ public partial class App : Application
         builder.Services.AddSingleton<IPermissionsApiClient, PermissionsApiClient>();
         builder.Services.AddSingleton<PermissionsViewModel>();
         builder.Services.AddSingleton<PermissionsPage>();
+        builder.Services.AddSingleton<IUserAdministrationApiClient, UserAdministrationApiClient>();
+        builder.Services.AddSingleton<UsersPage>();
         builder.Services.AddSingleton<IStockApiClient, StockApiClient>();
         builder.Services.AddSingleton<IChemicalSuppliesApiClient, ChemicalSuppliesApiClient>();
         builder.Services.AddSingleton<ChemicalSuppliesPage>();

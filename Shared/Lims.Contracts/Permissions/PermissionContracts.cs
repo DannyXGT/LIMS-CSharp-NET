@@ -50,4 +50,7 @@ public sealed record UserPermissionState(PermissionUser User, IReadOnlyList<stri
 public sealed record SavePermissionsRequest(IReadOnlyList<string> Permissions, Guid Version);
 public sealed record PermissionHistory(string Permission, string User, string Actor, string Action, bool Before, bool After, DateTimeOffset At);
 public sealed record PermissionHistoryPage(IReadOnlyList<PermissionHistory> Items, int Page, int Total);
-public sealed record EffectivePermissions(string Role, IReadOnlyList<string> Permissions, bool IndividualEnforcement);
+public sealed record EffectivePermissions(string Role, IReadOnlyList<string> Permissions, bool IndividualEnforcement)
+{
+    public string? Department { get; init; }
+}

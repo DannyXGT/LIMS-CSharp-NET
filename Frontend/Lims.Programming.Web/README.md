@@ -2,6 +2,8 @@
 
 Cliente web del LIMS existente, orientado a computadoras. HTML, CSS y módulos JavaScript locales; sin CDN, credenciales de base de datos ni autenticación paralela. Se sirve con la API en `/programacion/index.html` o desde Netlify con una API HTTPS configurada.
 
+Los usuarios normales necesitan pertenecer a **Laboratorio Físico** y tener permiso de consulta; sus funciones dependen de los permisos otorgados. El rol **Administrador** mantiene acceso completo desde cualquier departamento. Asignaciones muestra únicamente cuentas activas de Físico. La API comprueba el departamento vigente al acceder y al agregar/restaurar asignaciones; no basta con ocultar usuarios en el navegador. Esta restricción no requiere SQL adicional.
+
 Ejecutar `Abrir-Programacion-Web.cmd` en la raíz abre el portal real de la API configurada en `Desktop:ApiBaseUrl` (o `Desktop__ApiBaseUrl`). No inicia Node ni genera personas o trabajos. Los enlaces antiguos con `?demo=1` se normalizan y requieren el mismo login real del LIMS.
 
 El portal servido por `http://10.226.248.191:8080` admite exclusivamente ese mismo servidor interno, igual que `DesktopOptions`. Otras ubicaciones requieren HTTPS; Netlify requiere una API HTTPS y CORS configurado. HTTP interno conserva la ausencia de cifrado del despliegue actual. Los tokens viven en memoria; recargar requiere iniciar sesión nuevamente. Solo se guardan el tema y la densidad de filas en almacenamiento local.

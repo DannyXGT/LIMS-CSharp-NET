@@ -47,7 +47,7 @@ public sealed partial class ShellPage
     {
         "home" or "standards" or "preparations" or "stock" or "intermediate" or "alerts" or "chemical-supplies" => SelectedWorkspace == "laboratory",
         "planning" or "planning-section" => SelectedWorkspace == "planning",
-        "permissions" => SelectedWorkspace == "administration",
+        "permissions" or "users" => SelectedWorkspace == "administration",
         _ => false
     };
 
@@ -129,6 +129,7 @@ public sealed partial class ShellPage
         PreparationsItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewPreparations ? Visibility.Visible : Visibility.Collapsed;
         AlertsItem.Visibility = supplies && suppliesOpen && ViewModel.CanViewAlerts && _alerts is not null ? Visibility.Visible : Visibility.Collapsed;
         PermissionsItem.Visibility = administration && administrationOpen ? Visibility.Visible : Visibility.Collapsed;
+        UsersItem.Visibility = administration && administrationOpen && _usersPage is not null ? Visibility.Visible : Visibility.Collapsed;
         MaterialsGroup.Visibility = expanded && supplies && suppliesAvailable
             ? Visibility.Visible : Visibility.Collapsed;
         PlanningGroup.Visibility = expanded && planning.Any(CanUsePlanningNavigationItem)

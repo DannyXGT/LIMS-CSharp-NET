@@ -69,6 +69,10 @@ Permisos, administrados por el mecanismo vigente del LIMS:
 
 Para abrir la ventana desde Programación Física se necesitan también los accesos existentes a Planificación y Programación Física. Administrador conserva el acceso de la política del sistema. Las sesiones se validan con los permisos actuales del servidor.
 
+El portal y Programación Física requieren el departamento **Laboratorio Físico** para los usuarios normales, además del permiso de consulta correspondiente. Se admite la escritura del catálogo con o sin tilde (`Laboratorio Físico` / `Laboratorio Fisico`), sin ampliar el alcance a otros departamentos. El rol **Administrador** mantiene acceso completo desde cualquier departamento. Pertenecer al departamento no concede automáticamente permisos de marcado, supervisión ni administración.
+
+Asignaciones lista únicamente cuentas activas de Laboratorio Físico; también comprueba el departamento al agregar o restaurar una relación, incluidos los endpoints anteriores. Se conservan los registros y asignaciones históricas. El administrador puede retirar una relación anterior sin convertirla en una nueva asignación para otro departamento. La API toma el departamento vigente de la identidad del LIMS en cada solicitud y reemplaza el del token; cambiar el departamento revoca el acceso efectivo, aunque el token o los permisos guardados sean anteriores. No se eliminan esos permisos almacenados ni se requiere una migración SQL para esta restricción. Publicar juntos API, portal y cliente actualizados.
+
 ## Netlify y acceso a la API
 
 El destino existente es `https://magenta-tarsier-d2b085.netlify.app/`. Aún no se ha publicado una nueva versión allí.

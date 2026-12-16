@@ -58,10 +58,29 @@ public sealed class User
 
     public IReadOnlyCollection<UserPermissionGrant> Permissions => _permissions;
 
+    public static User Create(string name, string email, string passwordHash, bool isActive, Role role, Department department, DateTime createdAt)
+    {
+        var user = new User { CreatedAt = createdAt };
+        user.UpdateProfile(name, email, role, department, isActive);
+        user.ReplacePasswordHash(passwordHash);
+        return user;
+    }
+
+    public void UpdateProfile(string name, string email, Role role, Department department, bool isActive)
+    {
+        Name = RequireText(name, nameof(name), 100);
+        Email = RequireText(email, nameof(email), 150).ToLowerInvariant();
+        Role = role; RoleId = role.Id;
+        Department = department; DepartmentId = department.Id;
+        IsActive = isActive;
+    }
+
     public void ReplacePasswordHash(string passwordHash)
     {
         PasswordHash = RequireText(passwordHash, nameof(passwordHash), 512);
     }
+
+    public void Archive() => IsActive = false;
 
     private static string RequireText(string value, string parameterName, int maximumLength)
     {

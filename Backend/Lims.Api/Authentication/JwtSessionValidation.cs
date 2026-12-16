@@ -61,10 +61,12 @@ internal static class JwtSessionValidation
         if (current is null) { context.Fail("User is no longer active."); return; }
         if (context.Principal?.Identity is ClaimsIdentity identity)
         {
-            foreach (var claim in identity.FindAll(ClaimTypes.Role).Concat(identity.FindAll(JwtAccessTokenService.PermissionClaim)).ToArray())
+            foreach (var claim in identity.FindAll(ClaimTypes.Role).Concat(identity.FindAll(JwtAccessTokenService.PermissionClaim)).Concat(identity.FindAll("department")).ToArray())
                 identity.RemoveClaim(claim);
             identity.AddClaim(new Claim(ClaimTypes.Role, current.Role));
-            identity.AddClaims(current.Permissions.Select(code => new Claim(JwtAccessTokenService.PermissionClaim, code)));
+            if (current.Department is not null) identity.AddClaim(new Claim("department", current.Department));
+            identity.AddClaims(current.Permissions.Where(code => Lims.Contracts.Physical.PhysicalDepartmentAccess.AllowsPermission(code, current.Role, current.Department))
+                .Select(code => new Claim(JwtAccessTokenService.PermissionClaim, code)));
         }
     }
 }

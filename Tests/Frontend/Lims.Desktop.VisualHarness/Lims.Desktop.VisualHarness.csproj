@@ -69,6 +69,9 @@
   </ItemGroup>
   <ItemGroup>
     <Page Include="../../../Frontend/Lims.Desktop/Views/PermissionsPage.xaml" Link="Views/PermissionsPage.xaml" />
+    <Page Include="../../../Frontend/Lims.Desktop/Views/UsersPage.xaml" Link="Views/UsersPage.xaml" />
+    <Compile Include="../../../Frontend/Lims.Desktop/Views/UsersPage.xaml.cs;../../../Frontend/Lims.Desktop/Http/IUserAdministrationApiClient.cs" Link="Users/%(Filename)%(Extension)" />
+    <Compile Include="../../../Frontend/Lims.Desktop/Planning/DailyProgrammingApiClient.cs" Link="Planning/DailyProgrammingApiClient.cs" />
     <Compile Include="../../../Frontend/Lims.Desktop/Controls/PermissionAction.cs;../../../Frontend/Lims.Desktop/Controls/PermissionActionPanel.cs;../../../Frontend/Lims.Desktop/Controls/PermissionUserItem.cs;../../../Frontend/Lims.Desktop/Presentation/PermissionsMotion.cs" Link="Permissions/%(Filename)%(Extension)" />
     <Compile Include="../../../Frontend/Lims.Desktop/Views/PermissionsPage.xaml.cs;../../../Frontend/Lims.Desktop/ViewModels/PermissionsViewModel.cs;../../../Frontend/Lims.Desktop/Http/IPermissionsApiClient.cs" Link="Permissions/%(Filename)%(Extension)" />
     <Page Include="../../../Frontend/Lims.Desktop/Views/PreparationsPage.xaml;../../../Frontend/Lims.Desktop/Views/IntermediatePage.xaml;../../../Frontend/Lims.Desktop/Views/IntermediateEditorDialog.xaml;../../../Frontend/Lims.Desktop/Views/IntermediateDetailDialog.xaml;../../../Frontend/Lims.Desktop/Views/GraduatedCylinder.xaml" Link="Views/%(Filename)%(Extension)" />

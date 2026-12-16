@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { physicalAssignmentUsers } from './access.js';
 
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const initials = name => String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(n => n[0]).join('').toUpperCase();
@@ -75,10 +76,11 @@ function history(s) {
 function assignments(s) {
   if (!s.isAdministrator) return empty('Acceso reservado a administradores', 'El administrador gestiona las pruebas de cada usuario.', 'shield');
   if (!s.rules || !s.users) return empty('Cargando usuarios y asignaciones', 'Consultando las relaciones confirmadas …', 'team');
-  const selected = s.users.find(u => u.id === s.assignmentUserId);
+  const candidates = physicalAssignmentUsers(s.users);
+  const selected = candidates.find(u => u.id === s.assignmentUserId);
   const search = s.assignmentSearch.toLocaleLowerCase('es');
   const testSearch = s.assignmentTestSearch.toLocaleLowerCase('es');
-  const users = s.users.filter(u => u.name.toLocaleLowerCase('es').includes(search));
+  const users = candidates.filter(u => u.name.toLocaleLowerCase('es').includes(search));
   const own = s.rules.filter(r => r.technicianId === selected?.id && r.active);
   const ownTests = new Set(own.map(r => r.test));
   const shownRules = own.filter(r => r.test.toLocaleLowerCase('es').includes(testSearch));
@@ -87,7 +89,7 @@ function assignments(s) {
   return `
     <div class="assignment-workspace">
       <aside class="assignment-users" aria-label="Usuarios">
-        <div class="assignment-users-heading"><h2>Usuarios</h2><span class="result-count">${number(s.users.length)}</span><span class="admin-only">${icon('shield')}Administración</span></div>
+        <div class="assignment-users-heading"><h2>Usuarios</h2><span class="result-count">${number(candidates.length)}</span><span class="admin-only">${icon('shield')}Administración</span></div>
         <div class="assignment-search search-field">${icon('search')}<input id="assignment-search" type="search" value="${esc(s.assignmentSearch)}" placeholder="Buscar usuario…" aria-label="Buscar usuario" maxlength="200"></div>
         <div class="user-assignment-list">
           ${users.map(u => {

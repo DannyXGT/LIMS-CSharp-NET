@@ -54,6 +54,7 @@ internal static class DailyProgrammingEndpoints
             .RequireAuthorization(DailyProgrammingPermissions.Manage).RequireAuthorization(policy => policy.RequireRole("Administrador"));
         group.MapPut("/user-rules", async (DailyUserRuleEdit request, DailyProgrammingStore store, PlanningIdentityDatabase identities, PlanningDatabase database, HttpContext context, CancellationToken ct) =>
         {
+            if (request.Active) await identities.RequirePhysicalTechnicianAsync(request.TechnicianId, ct).ConfigureAwait(false);
             await identities.RegisterActorAsync(database, request.TechnicianId, ct).ConfigureAwait(false);
             return Results.Ok(await store.SaveUserRuleAsync(request, Actor(context), ct).ConfigureAwait(false));
         }).RequireAuthorization(DailyProgrammingPermissions.Manage).RequireAuthorization(policy => policy.RequireRole("Administrador"));
@@ -62,10 +63,13 @@ internal static class DailyProgrammingEndpoints
         group.MapGet("/legacy-assignments", async (DailyProgrammingStore store, CancellationToken ct) => Results.Ok(await store.LegacyAssignmentsAsync(ct).ConfigureAwait(false)))
             .RequireAuthorization(DailyProgrammingPermissions.Manage).RequireAuthorization(policy => policy.RequireRole("Administrador"));
         group.MapGet("/users", async (IPlanningStore store, CancellationToken ct) =>
-            Results.Ok((await store.AccessUsersAsync(ct).ConfigureAwait(false)).Select(u => new { u.Id, u.Name, u.Department, CanView = u.Permissions.Contains(DailyProgrammingPermissions.View, StringComparer.Ordinal), CanMark = u.Permissions.Contains(DailyProgrammingPermissions.Mark, StringComparer.Ordinal) })))
+            Results.Ok((await store.AccessUsersAsync(ct).ConfigureAwait(false))
+                .Where(u => Lims.Contracts.Physical.PhysicalDepartmentAccess.IsPhysicalDepartment(u.Department))
+                .Select(u => new { u.Id, u.Name, u.Department, CanView = u.Permissions.Contains(DailyProgrammingPermissions.View, StringComparer.Ordinal), CanMark = u.Permissions.Contains(DailyProgrammingPermissions.Mark, StringComparer.Ordinal) })))
             .RequireAuthorization(DailyProgrammingPermissions.Manage).RequireAuthorization(policy => policy.RequireRole("Administrador"));
         group.MapPut("/rules", async (DailyRuleEdit request, DailyProgrammingStore store, PlanningIdentityDatabase identities, PlanningDatabase database, HttpContext context, CancellationToken ct) =>
         {
+            if (request.Active) await identities.RequirePhysicalTechnicianAsync(request.TechnicianId, ct).ConfigureAwait(false);
             await identities.RegisterActorAsync(database, request.TechnicianId, ct).ConfigureAwait(false);
             return Results.Ok(await store.SaveRuleAsync(request, Actor(context), ct).ConfigureAwait(false));
         }).RequireAuthorization(DailyProgrammingPermissions.Manage).RequireAuthorization(policy => policy.RequireRole("Administrador"));

@@ -120,6 +120,27 @@ public sealed class PermissionRepositoryTests
         var result = (await f.Repository.UsersAsync(1, null, default)).Value!;
         Assert.False(result.DepartmentExists); Assert.Empty(result.Items);
     }
+    [Theory]
+    [InlineData("Laboratorio Físico")]
+    [InlineData("Laboratorio Fisico")]
+    public async Task PhysicalAndDailyPermissionsRequireTheCurrentDepartmentWithoutErasingStoredGrants(string department)
+    {
+        await using var f = await Fixture.Create();
+        f.Db.UserPermissionGrants.AddRange(new UserPermissionGrant(3, "physical.view"), new UserPermissionGrant(3, "planning.daily.view"),
+            new UserPermissionGrant(3, "planning.view"), new UserPermissionGrant(1, "physical.view"));
+        await f.Db.SaveChangesAsync(); f.Db.ChangeTracker.Clear();
+        var outside = (await f.Repository.EffectiveAsync(3, default))!;
+        Assert.DoesNotContain("physical.view", outside.Permissions); Assert.DoesNotContain("planning.daily.view", outside.Permissions);
+        Assert.Contains("planning.view", outside.Permissions);
+        Assert.Contains("physical.view", (await f.Repository.EffectiveAsync(1, default))!.Permissions);
+        await f.Db.Departments.Where(d => d.Id == 2).ExecuteUpdateAsync(s => s.SetProperty(d => d.Name, department));
+        var physical = (await f.Repository.EffectiveAsync(3, default))!;
+        Assert.Equal(department, physical.Department); Assert.Contains("physical.view", physical.Permissions); Assert.Contains("planning.daily.view", physical.Permissions);
+        await f.Db.Users.Where(u => u.Id == 3).ExecuteUpdateAsync(s => s.SetProperty(u => u.DepartmentId, (int?)null));
+        Assert.DoesNotContain("physical.view", (await f.Repository.EffectiveAsync(3, default))!.Permissions);
+        Assert.Equal(3, await f.Db.UserPermissionGrants.CountAsync(p => p.UserId == 3));
+    }
+
     private sealed class Fixture(SqliteConnection connection, LimsDbContext db) : IAsyncDisposable
     {
         public LimsDbContext Db { get; } = db;
