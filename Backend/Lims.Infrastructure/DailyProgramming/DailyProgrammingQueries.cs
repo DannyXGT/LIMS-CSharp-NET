@@ -22,7 +22,9 @@ public sealed partial class DailyProgrammingStore
         await using (var cmd = Cmd(c, tx, "SELECT d.published_at,a.nombre,d.revision FROM planning.daily_days d JOIN planning.actors a ON a.id=d.published_by WHERE day=@day", ("day", q.Day)))
         await using (var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
             if (await r.ReadAsync(ct).ConfigureAwait(false)) { published = r.GetFieldValue<DateTimeOffset>(0); publisher = r.GetString(1); revision = r.GetInt64(2); }
-        var source = (await Sources(c, tx, ct, q.Day).ConfigureAwait(false)).Rows.ToDictionary(r => r.Id);
+        // Synchronize already resolved current central eligibility and closure.
+        // Reuse that projection instead of repeating all source/closure queries.
+        var source = projection.Items.Select(item => item.ExecutionId).ToHashSet();
         var technician = canAll ? q.TechnicianId : actor;
         List<DailyRow> rows = [];
         await using (var cmd = Cmd(c, tx, """
@@ -46,7 +48,7 @@ public sealed partial class DailyProgrammingStore
         {
             var assignments = Decode<DailyAssignment[]>(r.GetString(15));
             var complete = r.GetBoolean(8);
-            var retired = r.GetBoolean(9) || !source.ContainsKey(r.GetGuid(1));
+            var retired = r.GetBoolean(9) || !source.Contains(r.GetGuid(1));
             var due = r.IsDBNull(4) ? (DateOnly?)null : r.GetFieldValue<DateOnly>(4);
             rows.Add(new(r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetString(3), due, Text(r, 5), r.GetBoolean(6),
                 due < q.Day, r.GetBoolean(7), complete, retired, r.GetInt64(10), Text(r, 11), Stamp(r, 12), Text(r, 13), Stamp(r, 14), assignments,

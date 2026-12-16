@@ -1,49 +1,98 @@
-<Page x:Class="Lims.Desktop.Views.UsersPage"
+﻿<Page x:Class="Lims.Desktop.Views.UsersPage"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:design="using:Lims.DesignSystem.Controls">
- <Grid RowSpacing="14">
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid ColumnSpacing="12">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Buscar por nombre, correo, rol o departamento" QueryIcon="Find" QuerySubmitted="OnSearch" MaxWidth="560" HorizontalAlignment="Left" MinWidth="260" AutomationProperties.Name="Buscar usuarios"/>
-   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-    <ComboBox x:Name="StatusFilter" SelectedIndex="0" SelectionChanged="OnStatusChanged" AutomationProperties.Name="Estado de usuarios"><ComboBoxItem Content="Activos"/><ComboBoxItem Content="Archivados"/><ComboBoxItem Content="Todos"/></ComboBox>
-    <Button x:Name="RefreshButton" Content="Actualizar" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnRefresh"/>
-    <Button x:Name="CreateButton" Content="Agregar usuario" Style="{StaticResource LimsPrimaryButtonStyle}" Click="OnCreate"/>
-   </StackPanel>
+ <Page.Resources>
+  <Style x:Key="DirectoryHeading" TargetType="TextBlock">
+   <Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="CharacterSpacing" Value="60"/><Setter Property="Foreground" Value="{ThemeResource LimsTextTertiaryBrush}"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+ </Page.Resources>
+ <Grid RowSpacing="16" SizeChanged="OnLayoutChanged">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <InfoBar x:Name="Feedback" IsOpen="False" IsClosable="True"/>
+  <Grid Grid.Row="1" ColumnSpacing="10">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <AutoSuggestBox x:Name="SearchBox" PlaceholderText="Buscar nombre, correo, rol o departamento" QueryIcon="Find" QuerySubmitted="OnSearch" MaxWidth="520" HorizontalAlignment="Stretch" AutomationProperties.Name="Buscar usuarios"/>
+   <ComboBox x:Name="StatusFilter" Grid.Column="1" MinWidth="132" SelectedIndex="0" SelectionChanged="OnStatusChanged" AutomationProperties.Name="Estado de usuarios"><ComboBoxItem Content="Activos"/><ComboBoxItem Content="Archivados"/><ComboBoxItem Content="Todos"/></ComboBox>
+   <Button x:Name="RefreshButton" Grid.Column="2" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnRefresh" Padding="12" AutomationProperties.Name="Actualizar usuarios" ToolTipService.ToolTip="Actualizar usuarios"><design:LimsIcon Icon="Refresh" Size="18"/></Button>
+   <Button x:Name="CreateButton" Grid.Column="3" Style="{StaticResource LimsPrimaryButtonStyle}" Click="OnCreate" AutomationProperties.Name="Agregar usuario"><StackPanel Orientation="Horizontal" Spacing="8"><design:LimsIcon Icon="Add" Size="16"/><TextBlock Text="Agregar usuario"/></StackPanel></Button>
   </Grid>
-  <InfoBar x:Name="Feedback" Grid.Row="1" IsOpen="False" IsClosable="True"/>
-  <Grid Grid.Row="2" ColumnSpacing="12">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <TextBlock x:Name="CountLabel" Style="{StaticResource LimsCaptionStyle}" VerticalAlignment="Center"/>
-   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-    <Button x:Name="EditButton" Content="Editar y permisos" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnEdit" IsEnabled="False"/>
-    <Button x:Name="HistoryButton" Content="Historial" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnHistory" IsEnabled="False"/>
-    <Button x:Name="ArchiveButton" Content="Archivar" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnArchive" IsEnabled="False"/>
-   </StackPanel>
+  <Grid x:Name="DirectoryLayout" Grid.Row="2" ColumnSpacing="16">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="ProfileColumn" Width="312"/></Grid.ColumnDefinitions>
+   <Border Background="{ThemeResource LimsSurfaceBrush}" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="1" CornerRadius="12">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid Padding="20,17" ColumnSpacing="12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Spacing="4"><TextBlock Text="Directorio del equipo" FontSize="16" FontWeight="SemiBold"/><TextBlock x:Name="CountLabel" Style="{StaticResource LimsCaptionStyle}" FontSize="12" AutomationProperties.LiveSetting="Polite"/></StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"><design:LimsIcon Icon="Lock" Size="14" Foreground="{ThemeResource LimsTextTertiaryBrush}"/><TextBlock Text="Solo administradores" FontSize="11" Foreground="{ThemeResource LimsTextSecondaryBrush}"/></StackPanel>
+     </Grid>
+     <Grid Grid.Row="1" Padding="20,12,28,12" ColumnSpacing="14" Background="{ThemeResource LimsSurfaceSecondaryBrush}" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,1,0,1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="136"/><ColumnDefinition Width="*"/><ColumnDefinition Width="94"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+      <TextBlock Text="USUARIO" Style="{StaticResource DirectoryHeading}"/><TextBlock Grid.Column="1" Text="ROL" Style="{StaticResource DirectoryHeading}"/><TextBlock Grid.Column="2" Text="DEPARTAMENTO" Style="{StaticResource DirectoryHeading}"/><TextBlock Grid.Column="3" Text="ESTADO" Style="{StaticResource DirectoryHeading}"/>
+     </Grid>
+     <Grid Grid.Row="2">
+      <ListView x:Name="UsersList" SelectionMode="Single" SelectionChanged="OnSelectionChanged" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Usuarios">
+       <ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}"><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="4,0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="72"/></Style></ListView.ItemContainerStyle>
+       <ListView.ItemTemplate><DataTemplate>
+        <Grid Padding="16,12,20,12" ColumnSpacing="14" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,0,0,1">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="136"/><ColumnDefinition Width="*"/><ColumnDefinition Width="94"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+         <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border Width="38" Height="38" CornerRadius="19" Background="{ThemeResource LimsAccentSoftBrush}" VerticalAlignment="Center"><TextBlock Text="{Binding Initials}" Foreground="{ThemeResource LimsAccentBrush}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center"><TextBlock Text="{Binding User.Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding User.Name}"/><TextBlock Text="{Binding User.Email}" FontSize="11" Foreground="{ThemeResource LimsTextSecondaryBrush}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding User.Email}"/></StackPanel>
+         </Grid>
+         <design:StatusBadge Grid.Column="1" Text="{Binding User.Role}" Tone="{Binding RoleTone}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+         <TextBlock Grid.Column="2" Text="{Binding User.Department}" FontSize="12" Foreground="{ThemeResource LimsTextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding User.Department}"/>
+         <design:StatusBadge Grid.Column="3" Text="{Binding Status}" Tone="{Binding StatusTone}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+         <Button Grid.Column="4" Padding="7" Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Click="OnRowMenu" AutomationProperties.Name="{Binding ActionName}" ToolTipService.ToolTip="Acciones del usuario">
+          <FontIcon Glyph="&#xE712;" FontSize="16"/>
+          <Button.Flyout><MenuFlyout Opening="OnRowMenuOpening"><MenuFlyoutItem Text="Editar y permisos" Tag="edit" Click="OnRowAction"><MenuFlyoutItem.Icon><SymbolIcon Symbol="Edit"/></MenuFlyoutItem.Icon></MenuFlyoutItem><MenuFlyoutItem Text="Ver historial" Tag="history" Click="OnRowAction"><MenuFlyoutItem.Icon><SymbolIcon Symbol="Clock"/></MenuFlyoutItem.Icon></MenuFlyoutItem><MenuFlyoutSeparator/><MenuFlyoutItem Text="Archivar cuenta" Tag="archive" Click="OnRowAction"><MenuFlyoutItem.Icon><SymbolIcon Symbol="Remove"/></MenuFlyoutItem.Icon></MenuFlyoutItem></MenuFlyout></Button.Flyout>
+         </Button>
+        </Grid>
+       </DataTemplate></ListView.ItemTemplate>
+      </ListView>
+      <StackPanel x:Name="EmptyLabel" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" MaxWidth="320">
+       <Border Background="{ThemeResource LimsAccentSoftBrush}" CornerRadius="28" Width="56" Height="56" HorizontalAlignment="Center"><design:LimsIcon Icon="Search" Size="24" Foreground="{ThemeResource LimsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+       <TextBlock Text="No encontramos usuarios" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock Text="Prueba con otro nombre o cambia el filtro de estado." Style="{StaticResource LimsCaptionStyle}" TextWrapping="Wrap" TextAlignment="Center"/>
+      </StackPanel>
+      <ProgressRing x:Name="LoadingRing" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+     </Grid>
+     <Grid Grid.Row="3" Padding="16,12" ColumnSpacing="12" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,1,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock x:Name="RangeLabel" FontSize="11" Foreground="{ThemeResource LimsTextSecondaryBrush}" VerticalAlignment="Center"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"><Button x:Name="PreviousButton" Style="{StaticResource LimsSecondaryButtonStyle}" Padding="10" Click="OnPrevious" IsEnabled="False" AutomationProperties.Name="Página anterior"><design:LimsIcon Icon="ChevronLeft" Size="14"/></Button><TextBlock x:Name="PageLabel" FontSize="12" VerticalAlignment="Center"/><Button x:Name="NextButton" Style="{StaticResource LimsSecondaryButtonStyle}" Padding="10" Click="OnNext" IsEnabled="False" AutomationProperties.Name="Página siguiente"><design:LimsIcon Icon="ChevronRight" Size="14"/></Button></StackPanel>
+     </Grid>
+    </Grid>
+   </Border>
+   <Border x:Name="ProfilePanel" Grid.Column="1" Background="{ThemeResource LimsSurfaceBrush}" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="1" CornerRadius="12">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Padding="22" Spacing="20">
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="PERFIL DEL USUARIO" Style="{StaticResource DirectoryHeading}"/><design:LimsIcon Grid.Column="1" Icon="User" Size="16" Foreground="{ThemeResource LimsTextTertiaryBrush}"/></Grid>
+       <StackPanel x:Name="ProfileIdentity" Spacing="12">
+        <Border Width="64" Height="64" CornerRadius="32" Background="{ThemeResource LimsAccentSoftBrush}" HorizontalAlignment="Left"><TextBlock x:Name="ProfileInitials" FontSize="22" FontWeight="SemiBold" Foreground="{ThemeResource LimsAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <StackPanel Spacing="5"><TextBlock x:Name="ProfileName" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock x:Name="ProfileEmail" FontSize="12" Foreground="{ThemeResource LimsTextSecondaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True"/></StackPanel>
+        <design:StatusBadge x:Name="ProfileStatus" HorizontalAlignment="Left"/>
+       </StackPanel>
+       <TextBlock x:Name="ProfilePlaceholder" Text="Selecciona una cuenta para ver su perfil y gestionar sus accesos." TextWrapping="Wrap" Foreground="{ThemeResource LimsTextSecondaryBrush}"/>
+       <StackPanel x:Name="ProfileDetails" Spacing="18">
+        <StackPanel Spacing="6"><TextBlock Text="ROL" Style="{StaticResource DirectoryHeading}"/><TextBlock x:Name="ProfileRole" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel Spacing="6"><TextBlock Text="DEPARTAMENTO" Style="{StaticResource DirectoryHeading}"/><TextBlock x:Name="ProfileDepartment" FontSize="13" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel Spacing="6"><TextBlock Text="FECHA DE ALTA" Style="{StaticResource DirectoryHeading}"/><TextBlock x:Name="ProfileCreated" FontSize="13"/></StackPanel>
+        <Border Height="1" Background="{ThemeResource LimsBorderBrush}"/>
+        <StackPanel Spacing="10"><Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><design:LimsIcon Icon="Lock" Size="16" Foreground="{ThemeResource LimsAccentBrush}"/><TextBlock Grid.Column="1" Text="Accesos y permisos" FontSize="14" FontWeight="SemiBold"/></Grid><TextBlock x:Name="ProfileAccess" FontSize="12" Foreground="{ThemeResource LimsTextSecondaryBrush}" TextWrapping="Wrap"/><ItemsControl x:Name="ProfileModules"><ItemsControl.ItemTemplate><DataTemplate><Grid Padding="0,5" ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><design:LimsIcon Icon="Check" Size="12" Foreground="{ThemeResource LimsAccentBrush}"/><TextBlock Grid.Column="1" Text="{Binding}" FontSize="12" TextWrapping="Wrap"/></Grid></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></StackPanel>
+       </StackPanel>
+      </StackPanel>
+     </ScrollViewer>
+     <StackPanel Grid.Row="1" Padding="18" Spacing="8" BorderBrush="{ThemeResource LimsBorderBrush}" BorderThickness="0,1,0,0">
+      <Button x:Name="EditButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Style="{StaticResource LimsPrimaryButtonStyle}" Click="OnEdit" IsEnabled="False" AutomationProperties.Name="Editar y permisos"><StackPanel Orientation="Horizontal" Spacing="8"><design:LimsIcon Icon="Edit" Size="16"/><TextBlock Text="Editar y permisos"/></StackPanel></Button>
+      <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Button x:Name="HistoryButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnHistory" IsEnabled="False"><StackPanel Orientation="Horizontal" Spacing="6"><design:LimsIcon Icon="Traceability" Size="14"/><TextBlock Text="Historial" FontSize="12"/></StackPanel></Button><Button x:Name="ArchiveButton" Grid.Column="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnArchive" IsEnabled="False"><StackPanel Orientation="Horizontal" Spacing="6"><design:LimsIcon Icon="Archive" Size="14"/><TextBlock Text="Archivar" FontSize="12"/></StackPanel></Button></Grid>
+     </StackPanel>
+    </Grid>
+   </Border>
   </Grid>
-  <Grid Grid.Row="3">
-   <ListView x:Name="UsersList" SelectionMode="Single" SelectionChanged="OnSelectionChanged" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Usuarios">
-    <ListView.ItemTemplate>
-     <DataTemplate>
-      <Grid Padding="10,12" ColumnSpacing="18">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
-       <StackPanel Spacing="4"><TextBlock Text="{Binding User.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding User.Email}" Style="{StaticResource LimsCaptionStyle}" TextTrimming="CharacterEllipsis"/></StackPanel>
-       <TextBlock Grid.Column="1" Text="{Binding User.Role}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-       <TextBlock Grid.Column="2" Text="{Binding User.Department}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-       <TextBlock Grid.Column="3" Text="{Binding Status}" VerticalAlignment="Center"/>
-      </Grid>
-     </DataTemplate>
-    </ListView.ItemTemplate>
-   </ListView>
-   <TextBlock x:Name="EmptyLabel" Text="No hay usuarios para esta búsqueda." Style="{StaticResource LimsCaptionStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-   <ProgressRing x:Name="LoadingRing" Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-  </Grid>
-  <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-   <Button x:Name="PreviousButton" Content="Anterior" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnPrevious" IsEnabled="False"/>
-   <TextBlock x:Name="PageLabel" VerticalAlignment="Center"/>
-   <Button x:Name="NextButton" Content="Siguiente" Style="{StaticResource LimsSecondaryButtonStyle}" Click="OnNext" IsEnabled="False"/>
-  </StackPanel>
  </Grid>
 </Page>

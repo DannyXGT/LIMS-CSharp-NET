@@ -9,12 +9,19 @@ namespace Lims.Infrastructure.DailyProgramming;
 public sealed partial class DailyProgrammingStore
 {
     private sealed record SourceRow(Guid Id, string Job, string Test, DateOnly? Due, string? Service, bool Closing, DateOnly? InDate, string? ExecutionType);
-    private static async Task<(List<SourceRow> Rows, int Incomplete)> Sources(NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct, DateOnly? day = null)
+    private static async Task<(string Prefix, string From, (string, object?)[] Args)> PendingPhysicalSource(NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct)
     {
         var source = await PostgresPlanningStore.PhysicalSource(c, tx, ct).ConfigureAwait(false);
         var from = " FROM planning.episodes e JOIN " + source.Executions + " x ON x.episode_id=e.id " + source.Join +
             " LEFT JOIN planning.job_controls jc ON jc.job=upper(trim(e.job)) WHERE " + source.Active +
-            " AND nullif(trim(x.equivalence),'') IS NOT NULL AND upper(trim(x.equivalence))<>'SIN EQUIVALENCIA'";
+            " AND nullif(trim(x.equivalence),'') IS NOT NULL AND upper(trim(x.equivalence))<>'SIN EQUIVALENCIA'" +
+            " AND upper(trim(coalesce(x.laboratory,'')))='PHYSICAL' AND (x.digitized_at IS NULL OR x.tested_on IS NULL)";
+        return (source.Prefix, from, source.Args);
+    }
+    private static async Task<(List<SourceRow> Rows, int Incomplete)> Sources(NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct, DateOnly? day = null)
+    {
+        var source = await PendingPhysicalSource(c, tx, ct).ConfigureAwait(false);
+        var from = source.From;
         var args = source.Args.Concat(new (string, object?)[] { ("daily_day", day) }).ToArray();
         // Ordinary admissions enter the next calendar day; unchecked older work carries over.
         // Repeat executions are explicitly sent back to the lab and enter immediately.

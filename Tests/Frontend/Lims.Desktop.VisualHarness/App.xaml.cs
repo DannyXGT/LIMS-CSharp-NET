@@ -316,7 +316,13 @@ public partial class App : Microsoft.UI.Xaml.Application
                 case "users": _shell.SelectWorkspace("administration"); navigation.SelectedItem = _shell.FindName("UsersItem"); await _usersPage!.LoadAsync(); break;
                 case "usersCapture":
                     var usersPopup = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_shell.XamlRoot).Select(p => p.Child).OfType<FrameworkElement>().LastOrDefault();
-                    await SaveClosureImage(usersPopup ?? (FrameworkElement)_window.Content, data.GetProperty("name").GetString()!); break;
+                    var usersDialogContent = usersPopup is null ? null : VisualDescendants<ContentDialog>(usersPopup).FirstOrDefault()?.Content as FrameworkElement;
+                    await SaveClosureImage(usersDialogContent ?? usersPopup ?? (FrameworkElement)_window.Content, data.GetProperty("name").GetString()!); break;
+                case "usersSelect": ((ListView)_usersPage!.FindName("UsersList")).SelectedIndex = data.GetProperty("index").GetInt32(); break;
+                case "usersSearch":
+                    ((AutoSuggestBox)_usersPage!.FindName("SearchBox")).Text = data.GetProperty("text").GetString()!;
+                    await _usersPage.LoadAsync(); break;
+                case "usersStatus": ((ComboBox)_usersPage!.FindName("StatusFilter")).SelectedIndex = data.GetProperty("index").GetInt32(); break;
                 case "usersReport":
                     var userList = (ListView)_usersPage!.FindName("UsersList");
                     File.WriteAllText(Path.Combine(_directory, "users-layout.json"), JsonSerializer.Serialize(new {

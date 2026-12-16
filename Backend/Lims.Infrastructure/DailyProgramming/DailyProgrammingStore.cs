@@ -102,11 +102,15 @@ public sealed partial class DailyProgrammingStore(PlanningDatabase database, Tim
         await using var c = await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await c.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct).ConfigureAwait(false);
         await RequireSchema(c, tx, ct).ConfigureAwait(false);
-        var source = await Sources(c, tx, ct).ConfigureAwait(false);
-        var rules = await ReadRules(c, tx, ct).ConfigureAwait(false);
         // Names come from eligible LIMS work and confirmed rules, never from a hardcoded web catalogue.
-        return source.Rows.Select(row => Normalize(row.Test)).Concat(rules.Select(rule => rule.Test))
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        // Assignment selection does not need rows, closure counts or daily synchronization.
+        var source = await PendingPhysicalSource(c, tx, ct).ConfigureAwait(false);
+        await using var cmd = Cmd(c, tx, source.Prefix + "SELECT DISTINCT coalesce(x.equivalence,x.original_test) AS test" + source.From +
+            " UNION SELECT test FROM planning.daily_rules", source.Args);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        var tests = new HashSet<string>(StringComparer.Ordinal);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false)) tests.Add(Normalize(reader.GetString(0)));
+        return tests.Order(StringComparer.Ordinal).ToArray();
     }
     private static async Task<List<DailyRule>> ReadRules(NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct)
     {

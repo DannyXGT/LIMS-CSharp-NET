@@ -1,8 +1,8 @@
-// Navigation snapshots cover the complete asynchronous update, including a slow response.
+// Navigation snapshots cover UI changes only. Network loading stays interactive.
 // Individual timelines preserve their progress when a render replaces their DOM node.
 const timelines = new Map(), rowStates = new Map(), indicators = new Map();
 const ease = 'cubic-bezier(.22,1,.36,1)';
-let lastDetail, initialShown = false, navigationIntent = 0, activeTransition, navigationComplete = Promise.resolve();
+let lastDetail, lastLoading = false, initialShown = false, navigationIntent = 0, activeTransition, navigationComplete = Promise.resolve();
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function transitionContent(selector, update) {
@@ -72,6 +72,11 @@ export function positionIndicators() {
 
 export function animateWorkspace(s) {
   positionIndicators();
+  if (lastLoading && !s.loading && !s.stale) {
+    timelines.delete('loaded');
+    timeline('loaded', document.querySelector('.work-card'), s.view, [{ opacity: .6, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], 220);
+  }
+  lastLoading = s.loading;
   if (!initialShown && !s.loading && s.data) {
     initialShown = true;
     timeline('initial', document.querySelector('.work-card'), 'initial', [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 300);

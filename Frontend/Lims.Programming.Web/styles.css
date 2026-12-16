@@ -231,6 +231,30 @@ tbody tr.selected { background: var(--accent-soft); }
 .notice.error { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, var(--line)); background: var(--danger-soft); }
 .notice.error .btn { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 25%, var(--line)); background: transparent; }
 .empty-state { flex: 1; min-height: 170px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px 20px; text-align: center; }
+.loading-state { flex: 1; min-height: 190px; overflow: hidden; display: flex; flex-direction: column; padding: 28px 24px; gap: 24px; }
+.loading-heading { display: flex; align-items: center; gap: 16px; }
+.loading-heading h3 { font-size: 15px; font-weight: 600; margin: 0 0 7px; }
+.loading-heading p { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0; }
+.loading-orbit { position: relative; flex: 0 0 46px; height: 46px; display: grid; place-items: center; color: var(--accent); background: var(--accent-soft); border-radius: 50%; }
+.loading-orbit::before { content: ''; position: absolute; inset: -2px; border: 2px solid transparent; border-top-color: var(--accent); border-right-color: color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 50%; animation: saving-spin 1.15s linear infinite; }
+.loading-preview { display: flex; min-height: 0; flex: 1; gap: 26px; overflow: hidden; mask-image: linear-gradient(#000 65%,transparent); }
+.skeleton-content { flex: 1; min-width: 0; }
+.skeleton-row { display: flex; align-items: center; gap: 26px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.skeleton { display: inline-block; height: 10px; min-width: 24px; flex: 1; border-radius: 5px; background: var(--line); position: relative; overflow: hidden; }
+.skeleton::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg,transparent,color-mix(in srgb,var(--surface) 80%,transparent),transparent); transform: translateX(-100%); animation: skeleton-sweep 1.6s ease-in-out infinite; }
+.skeleton-avatar { flex: 0 0 30px; height: 30px; border-radius: 50%; }
+.skeleton-wide { flex: 1.6; }
+.skeleton-short { flex: .6; }
+.skeleton-row:nth-child(even) .skeleton-wide { flex: 1.1; }
+.skeleton-users { width: 25%; max-width: 300px; border-right: 1px solid var(--line); padding-right: 24px; }
+.skeleton-users .skeleton-row { gap: 12px; }
+.skeleton-users .skeleton-row > :nth-child(n+3) { display: none; }
+.stat-value .skeleton { width: 35px; height: 23px; }
+.work-card { position: relative; }
+.work-card[aria-busy="true"]::before { content: ''; pointer-events: none; position: absolute; z-index: 3; top: 0; left: 0; width: 28%; height: 2px; background: var(--accent); border-radius: 2px; animation: loading-travel 1.6s ease-in-out infinite; }
+@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+@keyframes loading-travel { from { transform: translateX(-100%); } to { transform: translateX(460%); } }
+@media (max-width: 650px) { .loading-state { padding: 24px 16px; } .skeleton-users { display: none; } .skeleton-row { gap: 14px; } }
 .empty-icon { display: grid; place-items: center; width: 45px; height: 45px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 12px; color: var(--subtle); margin-bottom: 16px; }
 .empty-icon .icon { width: 22px; height: 22px; }
 .empty-state h3 { font-size: 15px; font-weight: 600; }
@@ -430,7 +454,7 @@ dialog form { display: flex; flex-direction: column; max-height: calc(100dvh - 6
   .view-programming .toolbar { grid-column: 2; grid-row: 1; padding-left: 0; min-width: 0; }
   .view-programming .toolbar > .search-field { min-width: 150px; }
   .view-programming .toolbar select { max-width: 205px; }
-  .view-programming .table-scroll, .view-programming > .empty-state { grid-column: 1 / -1; grid-row: 2; }
+  .view-programming .table-scroll, .view-programming > .empty-state, .view-programming > .loading-state { grid-column: 1 / -1; grid-row: 2; }
   .view-programming .table-footer { grid-column: 1 / -1; grid-row: 3; }
   .view-programming .tab { padding: 0 10px; }
   .view-programming .tabs { flex-shrink: 0; }

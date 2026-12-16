@@ -28,7 +28,7 @@ async function until(expression) {
   throw new Error('Timed out: ' + expression);
 }
 async function shot(name) {
-  await evaluate('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))');
+  await evaluate('Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})))');
   const data = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(output + name + '.png', Buffer.from(data.data, 'base64'));
 }
@@ -44,9 +44,12 @@ try {
   // Inject test-only HTTP responses into this owned QA browser. The application
   // always follows its real login/API path and contains no demonstration mode.
   const initialFixtureScript = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    const actualFetch=window.fetch.bind(window);
+    const actualFetch=window.fetch.bind(window); window.__qaRequests=[]; window.__assignmentDelay=0;
     window.fetch=async function(url,init={}) {
       if(!String(url).startsWith('/api/')) return actualFetch(url,init);
+      window.__qaRequests.push({url,signal:init.signal});
+      if(String(url).includes('/daily?') && !window.__initialReadHandled) {window.__initialReadHandled=true;await new Promise(resolve=>setTimeout(resolve,1200));}
+      if(window.__assignmentDelay && ['/user-rules','/users','/assignment-tests'].some(path=>String(url).endsWith(path))) await new Promise(resolve=>setTimeout(resolve,window.__assignmentDelay));
       window.__fixture ||= (await import('/tests/fixtures/daily-api.js')).createDailyApiFixture(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guatemala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
       const body=init.body?JSON.parse(init.body):undefined;
       const value=String(url).endsWith('/auth/login')
@@ -60,6 +63,12 @@ try {
   await until("document.querySelector('#login-form')");
   await fill('#identifier', 'isolated-qa-user'); await fill('#password', 'isolated-qa-password');
   await evaluate("document.querySelector('#login-form').requestSubmit()");
+  await until("document.querySelector('.loading-state')");
+  assert.equal(await evaluate("document.querySelector('.loading-state').getAttribute('role')"), 'status');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.loading-orbit'),'::before').animationName"), 'saving-spin');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.skeleton'),'::after').animationName"), 'skeleton-sweep');
+  await shot('carga-programacion');
+  checks.push('Initial loading shows an accessible animated indicator and decorative skeletons without invented values');
   await until("document.querySelectorAll('tbody tr').length===42");
   assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"), true);
   checks.push('Desktop initial rendering and viewport bounds'); await shot('programacion-1600');
@@ -138,7 +147,20 @@ try {
   assert.ok(await evaluate("document.querySelector('tbody tr').getBoundingClientRect().height") > compactHeight);
   await click('[data-action="density"]');
   checks.push('Work-row density switches between compact and comfortable');
+  await evaluate("window.__assignmentDelay=1800;window.__qaRequests=[];window.__navStarted=performance.now();document.querySelector('[data-view=assignments]').click()");
+  await until("document.querySelector('.view-assignments')");
+  await evaluate("import('/motion.js').then(m=>m.waitForNavigation())");
+  assert.ok(await evaluate("performance.now()-window.__navStarted<1100"));
+  assert.equal(await evaluate("document.querySelector('.view-assignments').getAttribute('aria-busy')"), 'true');
+  assert.equal(await evaluate("!!document.querySelector('.loading-assignments')"), true);
+  assert.equal(await evaluate("window.__qaRequests.some(r=>r.url.includes('/daily?'))"), false);
+  assert.equal(await evaluate("window.__qaRequests.length"), 3);
+  await shot('carga-asignaciones');
+  await click('[data-view="programming"]');
+  assert.equal(await evaluate("window.__qaRequests.filter(r=>['/user-rules','/users','/assignment-tests'].some(path=>r.url.endsWith(path))).every(r=>r.signal.aborted)"), true);
+  await evaluate("window.__assignmentDelay=0");
   await click('[data-view="assignments"]'); await until("document.querySelectorAll('.assignment-user').length===6");
+  checks.push('Assignments opens before delayed responses, skips daily synchronization and aborts requests when leaving');
   await shot('asignaciones-1366');
   await click('[data-assignment-user="2"]');
   assert.equal(await evaluate("document.querySelector('.assigned-user-heading h2').textContent"), 'Diego Morales');
@@ -191,7 +213,7 @@ try {
       window.__requests.push({url,body,method:init.method});
       if(window.__readDelay && !body) await new Promise(resolve=>setTimeout(resolve,window.__readDelay));
       let result;
-      if(String(url).endsWith('/auth/login')) result={accessToken:'synthetic-ui-test-token',refreshToken:'synthetic-ui-test-refresh',profile:{...window.__fixture.profile,role:'Analista'}};
+      if(String(url).endsWith('/auth/login')) result={accessToken:'synthetic-ui-test-token',refreshToken:'synthetic-ui-test-refresh',profile:{...window.__fixture.profile,role:'Analista',department:'Laboratorio Físico'}};
       else if(String(url).endsWith('/auth/logout')) result={};
       else {
         if(window.__failReads && !init.body) throw new TypeError('Synthetic read failure');
@@ -210,20 +232,25 @@ try {
   assert.equal(await evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lims-accent-color').trim()"), '#176fc1ff');
   assert.equal(await evaluate("document.querySelector('.brand-logo').naturalWidth>0"), true);
   checks.push('The native LIMS theme and logo load in the web module');
-  // A slow response must not consume the navigation animation before new content exists.
-  await evaluate("window.__readDelay=650;document.querySelector('[data-view=team]').click()");
-  await until("document.querySelector('.view-team') && document.querySelector('.work-card').getAttribute('aria-busy')!=='true'");
-  await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
-  assert.ok(await evaluate("document.getAnimations().some(a=>a.animationName==='workspace-enter' && a.playState==='running')"));
-  await evaluate('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))');
+  // A slow response must leave the new view visible and the navigation usable.
+  await evaluate("window.__readDelay=1800;window.__navStarted=performance.now();document.querySelector('[data-view=team]').click()");
+  await until("document.querySelector('.view-team')");
+  await evaluate("import('/motion.js').then(m=>m.waitForNavigation())");
+  assert.ok(await evaluate("performance.now()-window.__navStarted<1100"));
+  assert.equal(await evaluate("document.querySelector('.work-card').getAttribute('aria-busy')"), 'true');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.work-card'),'::before').animationName"), 'loading-travel');
+  await until("document.querySelector('.work-card').getAttribute('aria-busy')!=='true'");
   const nativeTransition = await evaluate("!!document.startViewTransition");
-  await evaluate("window.__nativeViewTransition=document.startViewTransition;document.startViewTransition=undefined;document.querySelector('[data-view=programming]').click()");
-  await until("document.querySelector('.view-programming') && document.querySelector('.work-card').getAttribute('aria-busy')!=='true'");
-  assert.ok(await evaluate("document.querySelector('.work-card').getAnimations().some(a=>a.effect.getTiming().duration===320 && a.playState==='running')"));
-  await evaluate('Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))');
+  await evaluate("window.__nativeViewTransition=document.startViewTransition;document.startViewTransition=undefined;window.__navStarted=performance.now();document.querySelector('[data-view=programming]').click()");
+  await until("document.querySelector('.view-programming')");
+  await evaluate("import('/motion.js').then(m=>m.waitForNavigation())");
+  assert.ok(await evaluate("performance.now()-window.__navStarted<1100"));
+  assert.equal(await evaluate("document.querySelector('.work-card').getAttribute('aria-busy')"), 'true');
+  assert.equal(await evaluate("parseFloat(getComputedStyle(document.querySelector('.work-card')).opacity)"), 1);
+  await until("document.querySelector('.work-card').getAttribute('aria-busy')!=='true'");
   await evaluate("document.startViewTransition=window.__nativeViewTransition;window.__readDelay=0");
   assert.equal(nativeTransition, true);
-  checks.push('Navigation waits for a 650 ms response then animates the new content, with native transitions and the fallback');
+  checks.push('Native and fallback transitions finish independently of slow network requests and keep the destination visible');
   const rowsBeforeFailure = await evaluate("document.querySelectorAll('tbody tr').length");
   await evaluate('window.__failReads=true'); await click('[data-action="refresh"]');
   await until("document.querySelector('.notice.error')");

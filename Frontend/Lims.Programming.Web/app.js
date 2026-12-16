@@ -19,11 +19,11 @@ const state = {
   profile: null, view: 'programming', day: today,
   filters: { technicianId: '', state: '', search: '' }, page: 1,
   data: null, dataKey: '', selected: new Set(), detail: null, detailEvents: null, detailOutOfView: false, draft: '',
-  events: null, rules: null, users: null, loading: false, busy: false, stale: false,
+  events: null, rules: null, users: null, loading: false, slowLoading: false, busy: false, stale: false,
   error: '', pending: null, canManage: false, canSupervise: false, canMark: false, isAdministrator: false,
   assignmentUserId: null, assignmentSearch: '', assignmentTestSearch: '', assignmentTab: 'assigned', assignmentTests: []
 };
-let epoch = 0, sequence = 0, activeQuery, searchTimer, pollTimer, api, renderedKey = '', dialogOrigin, queryInFlight = false;
+let epoch = 0, sequence = 0, activeQuery, searchTimer, pollTimer, slowTimer, api, renderedKey = '', dialogOrigin, queryInFlight = false;
 const has = permission => state.profile?.role === 'Administrador' || state.profile?.permissions?.includes(permission);
 const key = () => JSON.stringify([state.day, state.filters, state.page]);
 const requestId = createRequestId;
@@ -84,13 +84,13 @@ window.addEventListener('focus', () => {
   if (state.profile && state.view !== 'assignments') load({ silent: true });
 });
 function logoutLocally(message = '') {
-  epoch++; activeQuery?.abort(); clearInterval(pollTimer); clearTimeout(searchTimer);
+  epoch++; activeQuery?.abort(); clearInterval(pollTimer); clearTimeout(searchTimer); clearTimeout(slowTimer);
   state.profile = null; state.data = null; state.detail = null; state.selected.clear(); state.pending = null;
   state.rules = null; state.users = null; state.events = null; state.draft = '';
   state.assignmentUserId = null; state.assignmentTests = []; state.assignmentSearch = ''; state.assignmentTestSearch = ''; state.assignmentTab = 'assigned';
   state.view = 'programming'; state.dataKey = ''; state.page = 1; state.teamOptions = null;
   state.filters = { technicianId: '', state: '', search: '' };
-  state.error = ''; state.busy = false; state.loading = false; state.stale = false;
+  state.error = ''; state.busy = false; state.loading = false; state.slowLoading = false; state.stale = false; queryInFlight = false;
   dialog.close(); showLogin(message);
 }
 function render() {
@@ -137,10 +137,27 @@ async function load({ silent = false } = {}) {
   if (!state.profile || state.busy || state.pending || (silent && queryInFlight)) return;
   queryInFlight = true;
   activeQuery?.abort(); activeQuery = new AbortController();
-  const seq = ++sequence, currentEpoch = epoch, queryKey = key();
+  const seq = ++sequence, currentEpoch = epoch, queryKey = key(), view = state.view;
   const signal = activeQuery.signal;
-  if (!silent) { state.loading = true; render(); }
+  clearTimeout(slowTimer);
+  if (!silent) {
+    state.loading = true; state.slowLoading = false; render();
+    slowTimer = setTimeout(() => {
+      if (seq === sequence && currentEpoch === epoch && state.loading) { state.slowLoading = true; render(); }
+    }, 5000);
+  }
   try {
+    if (view === 'assignments') {
+      if (!state.isAdministrator) throw new Error('Las asignaciones solo pueden ser administradas por un administrador del LIMS.');
+      // Assignment administration does not need to synchronize the daily queue.
+      const [rules, users, tests] = await Promise.all([api.request(`${base}/user-rules`, { signal }), api.request(`${base}/users`, { signal }), api.request(`${base}/assignment-tests`, { signal })]);
+      if (seq !== sequence || currentEpoch !== epoch || !state.profile) return;
+      const physicalUsers = physicalAssignmentUsers(users);
+      state.rules = rules; state.users = physicalUsers; state.assignmentTests = tests;
+      if (!physicalUsers.some(u => u.id === state.assignmentUserId)) state.assignmentUserId = physicalUsers[0]?.id || null;
+      state.stale = false; state.error = ''; state.correlationId = null;
+      return;
+    }
     const q = new URLSearchParams({ Day: state.day, Page: String(state.page), PageSize: '50', Search: state.filters.search, State: state.filters.state });
     if (state.filters.technicianId) q.set('TechnicianId', state.filters.technicianId);
     const data = await api.request(`${base}?${q}`, { signal });
@@ -154,18 +171,10 @@ async function load({ silent = false } = {}) {
       else if (state.draft.trim()) state.detailOutOfView = true;
       else { state.detail = null; state.detailEvents = null; state.detailOutOfView = false; }
     }
-    if (state.view === 'history') {
+    if (view === 'history') {
       const events = await api.request(`${base}/events?day=${state.day}`, { signal });
       if (seq !== sequence || currentEpoch !== epoch) return;
       state.events = events; state.historyError = '';
-    }
-    if (state.view === 'assignments') {
-      if (!state.isAdministrator) throw new Error('Las asignaciones solo pueden ser administradas por un administrador del LIMS.');
-      const [rules, users, tests] = await Promise.all([api.request(`${base}/user-rules`, { signal }), api.request(`${base}/users`, { signal }), api.request(`${base}/assignment-tests`, { signal })]);
-      if (seq !== sequence || currentEpoch !== epoch) return;
-      const physicalUsers = physicalAssignmentUsers(users);
-      state.rules = rules; state.users = physicalUsers; state.assignmentTests = tests;
-      if (!physicalUsers.some(u => u.id === state.assignmentUserId)) state.assignmentUserId = physicalUsers[0]?.id || null;
     }
   } catch (e) {
     if (signal.aborted || seq !== sequence || currentEpoch !== epoch) return;
@@ -173,8 +182,13 @@ async function load({ silent = false } = {}) {
     state.stale = true; state.error = e.message; state.correlationId = e.correlationId;
     if (state.view === 'history') state.historyError = e.message;
   } finally {
-    if (seq === sequence && currentEpoch === epoch) { queryInFlight = false; state.loading = false; render(); }
+    if (seq === sequence && currentEpoch === epoch) { clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.slowLoading = false; render(); }
   }
+}
+function navigate(update) {
+  // Only the immediate UI update belongs to a visual transition. Fetching data
+  // continues independently so browser snapshots never freeze on the network.
+  return transitionContent('.work-card', () => { update(); if (state.busy || state.pending) render(); else void load(); });
 }
 function toast(message, error = false) {
   const el = document.createElement('div');
@@ -209,6 +223,7 @@ async function mutate(operation) {
   if (state.busy) return false;
   const currentEpoch = epoch;
   activeQuery?.abort(); sequence++;
+  clearTimeout(slowTimer); queryInFlight = false; state.loading = false; state.slowLoading = false;
   state.busy = true; state.pending = operation; state.error = ''; render();
   try {
     await api.request(operation.path, { method: operation.method || 'POST', body: operation.body });
@@ -313,8 +328,8 @@ root.addEventListener('click', async e => {
   if (target.id === 'show-password') {
     const p = document.querySelector('#password'); p.type = p.type === 'password' ? 'text' : 'password'; target.textContent = p.type === 'password' ? 'Ver' : 'Ocultar'; target.setAttribute('aria-label', p.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'); return;
   }
-  if (target.dataset.view) { if (target.dataset.view === 'assignments' && !state.isAdministrator) return; await transitionContent('.work-card', async () => { state.view = target.dataset.view; state.detail = null; state.selected.clear(); state.page = 1; state.filters = { technicianId: '', state: '', search: '' }; state.events = null; await load(); }); return; }
-  if (target.hasAttribute('data-state-filter')) { await transitionContent('.work-card', async () => { state.view = 'programming'; state.filters.state = target.dataset.stateFilter; state.page = 1; state.selected.clear(); state.detail = null; await load(); }); return; }
+  if (target.dataset.view) { if (target.dataset.view === 'assignments' && !state.isAdministrator) return; await navigate(() => { state.view = target.dataset.view; state.detail = null; state.selected.clear(); state.page = 1; state.filters = { technicianId: '', state: '', search: '' }; state.events = null; }); return; }
+  if (target.hasAttribute('data-state-filter')) { await navigate(() => { state.view = 'programming'; state.filters.state = target.dataset.stateFilter; state.page = 1; state.selected.clear(); state.detail = null; }); return; }
   if (target.dataset.detail) { await openDetail(target.dataset.detail); return; }
   if (target.dataset.mark) { const row = state.data?.items.find(r => r.id === target.dataset.mark); if (row) await mark([row], target.dataset.markAction); return; }
   if (target.dataset.technician) { state.view = 'programming'; state.filters.technicianId = target.dataset.technician; state.page = 1; await load(); return; }

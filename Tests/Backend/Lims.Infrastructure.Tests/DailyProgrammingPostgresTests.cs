@@ -39,6 +39,28 @@ public sealed partial class PlanningPostgresTests
         store.QueryAsync(new(day ?? DailyDay), actor, all, true, all, default);
 
     [PlanningDatabaseFact]
+    public async Task DailyProgrammingAssignmentCatalogueUsesOnlyEligiblePhysicalWorkAndPreservesConfirmedRules()
+    {
+        await using var db = await TestDatabase.Create(); var store = await DailySetup(db);
+        var original = Assert.Single(await store.AssignmentTestsAsync(default));
+        await db.Sql("""
+            INSERT INTO planning.episodes(id,job,in_date) VALUES('abc00000-0000-4000-8000-000000000001','CATALOGUE','2026-12-14');
+            INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin,digitized_at,tested_on)
+            VALUES
+              ('abc00000-0000-4000-8000-000000000002','abc00000-0000-4000-8000-000000000001','WASHING','WASHING',' washing ','PHYSICAL','Manual',NULL,NULL),
+              ('abc00000-0000-4000-8000-000000000003','abc00000-0000-4000-8000-000000000001','CHEMICAL','CHEMICAL','CHEMICAL','CHEMICAL','Manual',NULL,NULL),
+              ('abc00000-0000-4000-8000-000000000004','abc00000-0000-4000-8000-000000000001','CHECKED','CHECKED','CHECKED','PHYSICAL','Manual',now(),'2026-12-15'),
+              ('abc00000-0000-4000-8000-000000000005','abc00000-0000-4000-8000-000000000001','PARTIAL','PARTIAL','PARTIAL','PHYSICAL','Manual',now(),NULL);
+            """);
+        var tests = await store.AssignmentTestsAsync(default);
+        Assert.Contains(original, tests); Assert.Contains("WASHING", tests); Assert.Contains("PARTIAL", tests);
+        Assert.DoesNotContain("CHEMICAL", tests); Assert.DoesNotContain("CHECKED", tests);
+        await db.Sql("UPDATE planning.executions SET digitized_at=now(),tested_on='2026-12-15'");
+        Assert.Equal([original], await store.AssignmentTestsAsync(default));
+        Assert.Equal(0L, await db.Scalar("SELECT count(*) FROM planning.daily_days"));
+    }
+
+    [PlanningDatabaseFact]
     public async Task DailyProgrammingRequiresExplicitSchemaAndRulesWithoutInventingAssignments()
     {
         await using var db = await TestDatabase.Create();
