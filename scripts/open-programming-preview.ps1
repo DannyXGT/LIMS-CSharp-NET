@@ -1,17 +1,18 @@
-$ErrorActionPreference='Stop'
-$workspace=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$url='http://127.0.0.1:4173/'
-$ready=$false
-try { $response=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 2; $ready=$response.Content -match 'Programaci.n f.sica.+LIMS' } catch { }
-if(-not $ready){
-  $node=(Get-Command node.exe -ErrorAction Stop).Source
-  $output=Join-Path $workspace 'artifacts/daily-programming'
-  New-Item -ItemType Directory -Force -Path $output | Out-Null
-  Start-Process -FilePath $node -ArgumentList @(('"'+(Join-Path $PSScriptRoot 'preview-programming-web.mjs')+'"')) -WorkingDirectory $workspace -WindowStyle Hidden -RedirectStandardOutput (Join-Path $output 'preview.log') -RedirectStandardError (Join-Path $output 'preview-error.log') | Out-Null
-  for($attempt=0;$attempt -lt 30;$attempt++){
-    Start-Sleep -Milliseconds 200
-    try { $response=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 1; if($response.StatusCode -eq 200){$ready=$true;break} } catch { }
-  }
+param([string]$ApiOrigin, [switch]$CheckOnly)
+$ErrorActionPreference = 'Stop'
+$workspace = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+if (-not $ApiOrigin) { $ApiOrigin = [Environment]::GetEnvironmentVariable('Desktop__ApiBaseUrl') }
+if (-not $ApiOrigin) {
+    $settingsPath = Join-Path $workspace 'Frontend/Lims.Desktop/appsettings.json'
+    $settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+    $ApiOrigin = $settings.Desktop.ApiBaseUrl
 }
-if(-not $ready){throw 'No se pudo abrir la vista local. Revise artifacts/daily-programming/preview-error.log.'}
-Start-Process ($url+'?demo=1')
+$address = $null
+if (-not [Uri]::TryCreate($ApiOrigin, [UriKind]::Absolute, [ref]$address) -or
+    $address.UserInfo -or $address.AbsolutePath -ne '/' -or $address.Query -or $address.Fragment -or
+    ($address.Scheme -ne 'https' -and $address.AbsoluteUri -ne 'http://10.226.248.191:8080/')) {
+    throw 'Utilice la direccion HTTPS del LIMS o su servidor interno autorizado http://10.226.248.191:8080/.'
+}
+$portal = [Uri]::new($address, '/programacion/index.html').AbsoluteUri
+Write-Output ('Programacion real del LIMS: ' + $portal)
+if (-not $CheckOnly) { Start-Process $portal }

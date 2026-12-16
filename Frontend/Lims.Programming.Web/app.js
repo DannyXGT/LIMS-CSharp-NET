@@ -1,4 +1,4 @@
-import { LimsApi, ApiError } from './api.js';
+import { LimsApi, ApiError, createRequestId } from './api.js';
 import { shell, loginView, esc, date, number, actionName } from './views.js';
 import { icon } from './icons.js';
 import { animateWorkspace, transitionContent, showDialog, dismissDrawer, dismissDialog } from './motion.js';
@@ -7,10 +7,15 @@ const root = document.querySelector('#root');
 const dialog = document.querySelector('#dialog');
 const base = '/api/planning/daily';
 const params = new URLSearchParams(location.search);
+// Retire saved demo links. All operational entry points use the real LIMS API.
+if (params.has('demo')) {
+  params.delete('demo');
+  history.replaceState(null, '', `${location.pathname}${params.size ? '?' + params : ''}${location.hash}`);
+}
 const parts = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/Guatemala' }).formatToParts(new Date());
 const today = ['year', 'month', 'day'].map(key => parts.find(p => p.type === key).value).join('-');
 const state = {
-  profile: null, demo: params.get('demo') === '1', view: 'programming', day: today,
+  profile: null, view: 'programming', day: today,
   filters: { technicianId: '', state: '', search: '' }, page: 1,
   data: null, dataKey: '', selected: new Set(), detail: null, detailEvents: null, detailOutOfView: false, draft: '',
   events: null, rules: null, users: null, loading: false, busy: false, stale: false,
@@ -20,7 +25,7 @@ const state = {
 let epoch = 0, sequence = 0, activeQuery, searchTimer, pollTimer, api, renderedKey = '', dialogOrigin, queryInFlight = false;
 const has = permission => state.profile?.role === 'Administrador' || state.profile?.permissions?.includes(permission);
 const key = () => JSON.stringify([state.day, state.filters, state.page]);
-const requestId = () => crypto.randomUUID();
+const requestId = createRequestId;
 
 try {
   // Retire only the worker shipped by the former scheduling HTML, before authenticating.
@@ -39,12 +44,12 @@ try {
       await new Promise(() => {});
     }
   }
-  api = state.demo ? (await import('./demo.js')).createDemoApi(today) : new LimsApi(window.LIMS_PROGRAMMING_CONFIG || {}, () => logoutLocally('Tu sesión terminó. Vuelve a ingresar.'));
+  api = new LimsApi(window.LIMS_PROGRAMMING_CONFIG || {}, () => logoutLocally('Tu sesión terminó. Vuelve a ingresar.'));
   try {
     document.documentElement.dataset.theme = localStorage.getItem('lims-programming-theme') || 'light';
     document.documentElement.dataset.density = localStorage.getItem('lims-programming-density') || 'compact';
   } catch { /* Presentation preferences are optional. */ }
-  if (state.demo) start(api.profile); else showLogin();
+  showLogin();
 } catch (e) {
   root.innerHTML = `<main class="boot" id="main"><div class="brand-mark">L</div><h1>Programación no disponible</h1><p>${esc(e.message)}</p><button class="btn" type="button" data-action="reload">Volver a intentar</button></main>`;
 }
@@ -202,7 +207,7 @@ async function mutate(operation) {
     if (currentEpoch !== epoch) return false;
     state.pending = null; state.busy = false; state.selected.clear(); state.draft = ''; state.error = '';
     const confirmation = operation.success || 'Cambio guardado.';
-    toast(state.demo ? confirmation.replace(/en LIMS|en el historial del trabajo|para el equipo/g, 'en esta demostración') : confirmation);
+    toast(confirmation);
     await load();
     if (state.detail) await detailEvents();
     return true;

@@ -1,6 +1,6 @@
-// Explicit, isolated preview. This module never calls the LIMS API or Supabase.
-import { ApiError } from './api.js';
-export function createDemoApi(day) {
+// Test fixture only. Excluded from API publishing and operational packages.
+import { ApiError, createRequestId } from '../../api.js';
+export function createDailyApiFixture(day) {
   const technicians = ['Ana García', 'Diego Morales', 'Elena López', 'Mateo Pérez', 'Sofía Rivera', 'Tomás Castro'];
   const tests = ['CROCKING', 'TENSION & ELONGATION', 'SEAM STRENGTH', 'WASHING', 'ABRASION', 'PILLING MARTINDALE', 'PERSPIRATION', 'COLOR FASTNESS TO WATER'];
   const now = () => new Date().toISOString();
@@ -17,11 +17,11 @@ export function createDemoApi(day) {
       prepared, completed, retired: false, version: 0, preparedBy: prepared ? assignments[0].name : null, preparedAt: prepared ? now() : null,
       completedBy: completed ? assignments[0].name : null, completedAt: completed ? now() : null, assignments, canMark: true, comments: i === 3 ? 1 : 0 };
   });
-  const events = rows.map(r => ({ id: crypto.randomUUID(), itemId: r.id, action: r.completed ? 'Complete' : r.prepared ? 'Prepare' : 'Scheduled', actor: r.preparedBy || 'Planificación · Demostración', at: now(), reason: r.completed ? 'Trabajo completado' : r.prepared ? 'Preparación registrada' : 'Programación del día publicada', before: '{}', after: '{}' }));
-  events.unshift({ id: crypto.randomUUID(), itemId: rows[3].id, action: 'Comment', actor: 'Mateo Pérez', at: now(), reason: 'Muestras preparadas. Se continúa con la evaluación del ensayo durante el turno.', before: '{}', after: '{}' });
+  const events = rows.map(r => ({ id: createRequestId(), itemId: r.id, action: r.completed ? 'Complete' : r.prepared ? 'Prepare' : 'Scheduled', actor: r.preparedBy || 'Planificación · Demostración', at: now(), reason: r.completed ? 'Trabajo completado' : r.prepared ? 'Preparación registrada' : 'Programación del día publicada', before: '{}', after: '{}' }));
+  events.unshift({ id: createRequestId(), itemId: rows[3].id, action: 'Comment', actor: 'Mateo Pérez', at: now(), reason: 'Muestras preparadas. Se continúa con la evaluación del ensayo durante el turno.', before: '{}', after: '{}' });
   let revision = 1;
   const requests = new Map();
-  const rules = tests.map((test, i) => ({ id: crypto.randomUUID(), test, technicianId: i % 6 + 1, technician: technicians[i % 6], category: rows[i].assignments[0].category, active: true, version: 0 }));
+  const rules = tests.map((test, i) => ({ id: createRequestId(), test, technicianId: i % 6 + 1, technician: technicians[i % 6], category: rows[i].assignments[0].category, active: true, version: 0 }));
   const profile = { id: 1, name: 'Alex · Demostración', email: 'demo@example.invalid', role: 'Administrador', permissions: ['planning.daily.view', 'planning.daily.mark', 'planning.daily.manage', 'planning.daily.supervise'] };
   return {
     profile,
@@ -33,7 +33,7 @@ export function createDemoApi(day) {
       let result;
       if ((route === '/rules' || route === '/user-rules') && body) {
         const index = rules.findIndex(r => r.id === body.id);
-        const rule = { ...(index >= 0 ? rules[index] : {}), ...body, id: body.id || crypto.randomUUID(), version: (index >= 0 ? rules[index].version : -1) + 1, technician: technicians[body.technicianId - 1] };
+        const rule = { ...(index >= 0 ? rules[index] : {}), ...body, id: body.id || createRequestId(), version: (index >= 0 ? rules[index].version : -1) + 1, technician: technicians[body.technicianId - 1] };
         if (index >= 0) rules[index] = rule; else rules.push(rule);
         for (const row of rows.filter(r => r.test === rule.test)) {
           const assignment = row.assignments.find(a => a.technicianId === rule.technicianId);
@@ -55,14 +55,14 @@ export function createDemoApi(day) {
           if (body.action === 'Complete') { if (!row.prepared) { row.preparedBy = profile.name; row.preparedAt = now(); } row.prepared = true; row.completed = true; row.completedBy = profile.name; row.completedAt = now(); }
           if (body.action === 'UndoPrepare') { row.prepared = false; row.preparedBy = null; row.preparedAt = null; }
           if (body.action === 'UndoComplete') { row.completed = false; row.completedBy = null; row.completedAt = null; }
-          row.version++; events.unshift({ id: crypto.randomUUID(), itemId: row.id, action: body.action, actor: profile.name, at: now(), reason: body.reason || (body.action === 'Complete' ? 'Trabajo completado' : 'Preparación registrada'), before: '{}', after: '{}' });
+          row.version++; events.unshift({ id: createRequestId(), itemId: row.id, action: body.action, actor: profile.name, at: now(), reason: body.reason || (body.action === 'Complete' ? 'Trabajo completado' : 'Preparación registrada'), before: '{}', after: '{}' });
         }
         result = { ids: selected.map(r => r.id) };
       } else if (route.includes('/comments')) {
         const row = rows.find(r => r.id === route.split('/')[2]);
         if (row.version !== body.version) throw new ApiError('La prueba cambió. Actualiza antes de guardar la nota.', 409);
         row.version++; row.comments++;
-        events.unshift({ id: crypto.randomUUID(), itemId: row.id, action: 'Comment', actor: profile.name, at: now(), reason: body.text, before: '{}', after: '{}' });
+        events.unshift({ id: createRequestId(), itemId: row.id, action: 'Comment', actor: profile.name, at: now(), reason: body.text, before: '{}', after: '{}' });
         result = { ids: [row.id] };
       } else if (route === '') {
         const q = url.searchParams;

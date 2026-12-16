@@ -4,7 +4,7 @@ Se rehízo la interfaz web y se incorporó su flujo al proyecto C# existente. La
 
 ## Uso
 
-Abrir `Abrir-Programacion-Web.cmd` en la raíz para revisar la interfaz con datos ficticios. El lanzador sirve solo en `127.0.0.1:4173`, abre el navegador y deja un proceso Node local para la vista. Reiniciar Windows termina esa vista; volver a ejecutar el archivo la inicia nuevamente.
+Abrir `Abrir-Programacion-Web.cmd` abre directamente `/programacion/index.html` en la API configurada para el cliente C# (`Desktop:ApiBaseUrl`, con prioridad para `Desktop__ApiBaseUrl`). No inicia una vista local ni un modo de demostración. Cualquier URL antigua con `?demo=1` se normaliza y muestra el acceso real. El portal no incluye datos de muestra ni los utiliza ante errores.
 
 En producción: iniciar sesión con la cuenta del LIMS. **Programación** muestra ensayos, responsables, preparación, completado y notas. **Equipo** muestra asignaciones por técnico. **Actividad** muestra hasta 500 eventos recientes del día. **Asignaciones**, reservada al rol `Administrador` en el cliente y la API, permite seleccionar un usuario y **Agregar prueba** o retirar una relación con motivo. La asignación es única por prueba y usuario, sin clasificarla en Color/Grupo. Las opciones proceden de pruebas pendientes y reglas existentes.
 
@@ -73,7 +73,9 @@ Para abrir la ventana desde Programación Física se necesitan también los acce
 
 El destino existente es `https://magenta-tarsier-d2b085.netlify.app/`. Aún no se ha publicado una nueva versión allí.
 
-La configuración inspeccionada en `Frontend/Lims.Desktop/appsettings.json` y `appsettings.Development.json` apunta a **`http://10.226.248.191:8080/`**. Es una dirección configurada, no una comprobación de conectividad del servidor. Debe habilitarse una dirección HTTPS de la API antes del cambio operativo de este portal. Las solicitudes HTTP desde páginas HTTPS son contenido mixto, sujeto a bloqueo del navegador: [documentación de MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content). El portal impide el acceso autenticado desde orígenes HTTP inseguros; la vista de demostración local no usa credenciales.
+El cliente C# apunta a **`http://10.226.248.191:8080/`**, endpoint interno autorizado explícitamente por `DesktopOptions`. El portal servido desde ese origen admite el login existente contra la misma API, sin CORS ni proxy adicional. La excepción HTTP se limita a ese host y puerto exactos y al mismo origen del portal; no habilita HTTP en otros servidores ni acceso desde Netlify a HTTP. Se conserva la ausencia de cifrado del servidor interno actual. Los identificadores de solicitud usan `crypto.randomUUID` cuando existe y UUID v4 con `crypto.getRandomValues` cuando el navegador no expone esa función en HTTP.
+
+Para Netlify se requiere una dirección HTTPS de la API. Las solicitudes HTTP desde páginas HTTPS son contenido mixto: [documentación de MDN](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Mixed_content).
 
 Si el servidor utiliza IIS, el responsable debe confirmar el sitio que aloja la API, un nombre DNS del laboratorio y un certificado válido para ese nombre y confiable en las computadoras. Añadir el binding HTTPS al sitio existente, comprobarlo desde una computadora del laboratorio y luego configurar esa dirección en el portal. No reemplazar una dirección por `https` sin instalar y validar el binding/certificado. Guía de [Microsoft para HTTPS en IIS](https://learn.microsoft.com/en-us/iis/manage/configuring-security/how-to-set-up-ssl-on-iis). Esta entrega no modifica IIS ni los bindings actuales.
 
@@ -101,7 +103,7 @@ El dominio anterior es un ejemplo, no una dirección instalada. El script exige 
 
 Desde una computadora del laboratorio se puede ejecutar `scripts/daily-programming/preflight-web.ps1 -ApiOrigin https://direccion-confirmada` para comprobar TLS, el portal servido, autenticación obligatoria y el preflight CORS. Es solo lectura; no inicia sesión ni manda credenciales.
 
-El paquete de revisión se crea con `-PreviewOnly`: permite revisar `/?demo=1` y no debe sustituir todavía el sitio operativo. No tiene una API productiva configurada. El worker anterior se retira para impedir que una caché del HTML anterior intercepte las llamadas autenticadas. Comprobar esta transición en el dominio real forma parte de la aceptación.
+Sin `-ApiOrigin`, el empaquetador genera el portal real para el mismo servidor (`Programacion-Fisica-Web.zip`). No existe paquete de demostración ni opción `-PreviewOnly`. El despliegue habitual sigue siendo `push.cmd` → GitHub Actions → script «actualizar» del servidor; no requiere copiar un ZIP adicional. Las fixtures viven en `tests/fixtures`, fuera de la publicación de la API y de los paquetes web. El worker anterior se retira para impedir que una caché del HTML anterior intercepte llamadas autenticadas.
 
 **Histórico del sitio anterior:** no se ha migrado ni borrado `prog_programacion`, `prog_historial` o `prog_comentarios`. Antes del cambio operativo, conservar un respaldo y conciliar las marcas abiertas contra identidades de ejecución. Un JOB corto, una combinación JOB + prueba repetida o el nombre de una hoja no autorizan una correspondencia automática. Esta entrega no presenta el historial antiguo como importado.
 
@@ -112,9 +114,10 @@ El paquete de revisión se crea con `-PreviewOnly`: permite revisar `/?demo=1` y
 - Prueba HTTP: endpoints de la API real con autenticación de fixture y PostgreSQL desechable; consulta automática sin publicar, marcado, historial, idempotencia y CORS del origen de Netlify.
 - `node --test Frontend/Lims.Programming.Web/tests/api.test.js`: renovación de sesión, reintento con la misma identidad, fallo de red, contenido HTML incorrecto y autorización.
 - `scripts/verify-programming-web.mjs`: navegación y capturas con Edge headless local; requiere el servidor de vista y su puerto CDP `127.0.0.1:9443`. Usa datos ficticios y un transporte de fixture aislado. Comprueba selección, lotes, marcas, notas, foco, asignación/retiro/restauración por usuario, administrador, densidad, ausencia de publicación manual, etiquetas de repetición, tema/logotipo nativos, ausencia de categorías antiguas, transiciones después de una consulta retrasada 650 ms con mecanismo nativo y alternativo, movimiento reducido, errores y reintentos. No accede a producción.
+- `scripts/verify-programming-real-entry.mjs`: usa la respuesta HTML real del servidor interno y módulos corregidos únicamente dentro de Edge de prueba. Verifica que el antiguo enlace demo abre login, no carga fixtures y genera UUID sin `randomUUID`. Consulta la API solo mediante un GET anónimo que debe responder 401; no inicia sesión ni modifica datos o archivos del servidor. Evidencia en `artifacts/daily-programming/browser/real-entry.json`.
 - Evidencia local: `artifacts/daily-programming/tests/` y `artifacts/daily-programming/browser/verification.json`; capturas de 1920×1080, 1600×1000, 1536×820, 1366×768 y 390×844. En 1536×820 se comprueban al menos ocho filas completas en modo compacto, texto principal de 13 px y tabla sin desbordamiento horizontal. Los filtros comparten una sola barra.
 
-No se acredita despliegue en Netlify, migración histórica, conexión LAN, aceptación de técnicos ni carga concurrente de producción. Las herramientas de revisión no envían mensajes a personas ni escriben en servicios externos.
+Se comprobó el acceso LAN anónimo al portal/API. No se acredita despliegue de esta corrección, acceso autenticado a datos reales, migración histórica, aceptación de técnicos ni carga concurrente de producción. Las herramientas de revisión no envían mensajes a personas ni escriben en servicios externos.
 
 ## Actualización del reproceso como ejecución independiente
 

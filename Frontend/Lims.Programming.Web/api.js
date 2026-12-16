@@ -2,16 +2,45 @@ export class ApiError extends Error {
   constructor(message, status = 0, correlationId = null) { super(message); this.status = status; this.correlationId = correlationId; }
 }
 
+// Match the internal HTTP endpoint already approved by DesktopOptions. The
+// exception applies only when the portal itself is served by that same API.
+const internalOrigin = 'http://10.226.248.191:8080';
+export function validateApiOrigin(config, browser = globalThis.window) {
+  const origin = config.apiBaseUrl || '';
+  const pageOrigin = browser?.location?.origin;
+  let destination;
+  try { destination = origin ? new URL(origin) : null; }
+  catch { throw new Error('La dirección de la API del LIMS no es válida.'); }
+  const internal = pageOrigin === internalOrigin && (!destination || destination.origin === internalOrigin);
+  if (browser && !browser.isSecureContext && !internal)
+    throw new Error('Abre el portal desde el servidor interno del LIMS o mediante HTTPS.');
+  if (origin) {
+    const url = destination;
+    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.username || url.password || url.pathname !== '/' || url.search || url.hash ||
+        (url.protocol !== 'https:' && !local && !internal))
+      throw new Error('La dirección de la API debe usar HTTPS o el mismo servidor interno autorizado.');
+    return url.origin;
+  }
+  return '';
+}
+
+export function createRequestId(source = globalThis.crypto) {
+  if (typeof source?.randomUUID === 'function') return source.randomUUID();
+  if (typeof source?.getRandomValues !== 'function')
+    throw new Error('Este navegador no permite identificar el guardado. Actualiza el navegador y vuelve a intentar.');
+  const bytes = source.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export class LimsApi {
   #session = null;
   #refreshing = null;
   constructor(config, expired) {
-    if (typeof window !== 'undefined' && !window.isSecureContext)
-      throw new Error('Abre el portal con HTTPS para iniciar sesión. El administrador debe habilitar la dirección segura del servidor.');
-    const origin = config.apiBaseUrl || '';
-    if (origin && !/^https:\/\//i.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(origin))
-      throw new Error('La dirección de la API debe usar HTTPS.');
-    this.base = origin.replace(/\/$/, '');
+    this.base = validateApiOrigin(config);
     this.timeout = Math.min(Math.max(config.requestTimeoutMs || 25000, 5000), 120000);
     this.expired = expired;
   }

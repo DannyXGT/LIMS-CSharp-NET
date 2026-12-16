@@ -41,8 +41,25 @@ async function click(selector) {
 async function fill(selector, value) { await evaluate(`{const e=document.querySelector(${JSON.stringify(selector)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));}`); }
 try {
   await send('Page.enable'); await send('Runtime.enable');
+  // Inject test-only HTTP responses into this owned QA browser. The application
+  // always follows its real login/API path and contains no demonstration mode.
+  const initialFixtureScript = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+    const actualFetch=window.fetch.bind(window);
+    window.fetch=async function(url,init={}) {
+      if(!String(url).startsWith('/api/')) return actualFetch(url,init);
+      window.__fixture ||= (await import('/tests/fixtures/daily-api.js')).createDailyApiFixture(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guatemala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+      const body=init.body?JSON.parse(init.body):undefined;
+      const value=String(url).endsWith('/auth/login')
+        ? {accessToken:'isolated-qa-token',refreshToken:'isolated-qa-refresh',profile:window.__fixture.profile}
+        : String(url).endsWith('/auth/logout') ? {} : await window.__fixture.request(String(url),{body});
+      return new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
+    };
+  ` });
   await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: 'http://127.0.0.1:4173/?demo=1' });
+  await send('Page.navigate', { url: 'http://127.0.0.1:4173/' });
+  await until("document.querySelector('#login-form')");
+  await fill('#identifier', 'isolated-qa-user'); await fill('#password', 'isolated-qa-password');
+  await evaluate("document.querySelector('#login-form').requestSubmit()");
   await until("document.querySelectorAll('tbody tr').length===42");
   assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"), true);
   checks.push('Desktop initial rendering and viewport bounds'); await shot('programacion-1600');
@@ -163,12 +180,13 @@ try {
   await send('Page.navigate', { url: 'http://127.0.0.1:4173/' });
   await until("document.querySelector('#login-form')"); await shot('acceso-1366');
   // From here, exercise the real HTTP client using a browser-only in-memory API fixture.
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: initialFixtureScript.identifier });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     const realFetch=window.fetch.bind(window);
     window.__requests=[]; window.__failReads=false; window.__failAfterWrite=false; window.__readDelay=0;
     window.fetch=async function(url,init={}) {
       if(!String(url).startsWith('/api/')) return realFetch(url,init);
-      window.__fixture ||= (await import('/demo.js')).createDemoApi(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guatemala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+      window.__fixture ||= (await import('/tests/fixtures/daily-api.js')).createDailyApiFixture(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guatemala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
       const body=init.body?JSON.parse(init.body):undefined;
       window.__requests.push({url,body,method:init.method});
       if(window.__readDelay && !body) await new Promise(resolve=>setTimeout(resolve,window.__readDelay));
@@ -234,8 +252,11 @@ try {
   assert.equal(await evaluate("!!document.querySelector('[data-category],.badge.color,.badge.group') || document.body.innerText.includes('Por grupo') || document.body.innerText.includes('Agregar del LIMS')"), false);
   assert.equal(await evaluate("window.__requests.some(r=>r.url.includes('Category='))"), false);
   checks.push('The workspace has no legacy spreadsheet categories or category query filter');
-  // Capture themes from a fresh, explicitly marked demo, without prior failure notifications.
-  await send('Page.navigate', { url: 'http://127.0.0.1:4173/?demo=1' });
+  // Capture themes after a fresh login to the isolated HTTP fixture, without prior failure notifications.
+  await send('Page.navigate', { url: 'http://127.0.0.1:4173/' });
+  await until("document.querySelector('#login-form')");
+  await fill('#identifier', 'isolated-qa-user'); await fill('#password', 'isolated-qa-password');
+  await evaluate("document.querySelector('#login-form').requestSubmit()");
   await until("document.querySelectorAll('tbody tr').length===42");
   await click('[data-action="theme"]'); await shot('programacion-oscuro-1366');
   await click('[data-action="theme"]');

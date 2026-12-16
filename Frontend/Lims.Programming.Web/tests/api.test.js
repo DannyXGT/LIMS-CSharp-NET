@@ -1,6 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LimsApi, ApiError } from '../api.js';
+import { LimsApi, ApiError, createRequestId, validateApiOrigin } from '../api.js';
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
@@ -52,4 +52,35 @@ test('The authenticated portal refuses an insecure browser context before sendin
     globalThis.fetch = () => assert.fail('An insecure context must never send credentials');
     assert.throws(() => new LimsApi({}, () => {}), /HTTPS/);
   } finally { delete globalThis.window; }
+});
+
+test('The same internal HTTP endpoint approved by C# can use the existing LIMS login and bearer session', async () => {
+  globalThis.window = { isSecureContext: false, location: { origin: 'http://10.226.248.191:8080' } };
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, init) => { calls.push({ url, init }); return json(url.endsWith('/login') ? session() : { items: [] }); };
+    const api = new LimsApi({}, () => {});
+    await api.login('existing-account', 'test-only-password');
+    await api.request('/api/planning/daily?Day=2026-12-16');
+    assert.equal(calls[0].url, '/api/auth/login');
+    assert.equal(calls[1].init.headers.Authorization, 'Bearer access-one');
+    assert.equal(validateApiOrigin({ apiBaseUrl: 'http://10.226.248.191:8080/' }), 'http://10.226.248.191:8080');
+  } finally { delete globalThis.window; }
+});
+
+test('The internal exception rejects other HTTP hosts, ports, origins, URL credentials and mixed content from Netlify', () => {
+  const internal = { isSecureContext: false, location: { origin: 'http://10.226.248.191:8080' } };
+  for (const origin of ['http://10.226.248.191', 'http://10.226.248.192:8080', 'http://10.226.248.191.evil.test:8080', 'http://example.com'])
+    assert.throws(() => validateApiOrigin({}, { ...internal, location: { origin } }), /HTTPS/);
+  for (const apiBaseUrl of ['http://10.226.248.192:8080', 'http://name:password@10.226.248.191:8080', 'http://10.226.248.191:8080/api', 'http://10.226.248.191:8080/?other=1', 'http://10.226.248.191:8080/#other'])
+    assert.throws(() => validateApiOrigin({ apiBaseUrl }, internal));
+  assert.throws(() => validateApiOrigin({ apiBaseUrl: internal.location.origin }, { isSecureContext: true, location: { origin: 'https://magenta-tarsier-d2b085.netlify.app' } }), /HTTPS/);
+});
+
+test('Browsers without randomUUID produce unique RFC 4122 v4 request IDs with getRandomValues', () => {
+  const source = { getRandomValues: bytes => globalThis.crypto.getRandomValues(bytes) };
+  const ids = Array.from({ length: 1000 }, () => createRequestId(source));
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.throws(() => createRequestId({}), /identificar el guardado/);
 });
