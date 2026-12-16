@@ -11,7 +11,7 @@ $output=Join-Path $workspace 'artifacts/daily-programming'
 $stage=Join-Path $output ('package-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 $source=Join-Path $workspace 'Frontend/Lims.Programming.Web'
-$files=@('index.html','config.js','favicon.svg','lims-theme.css','styles.css','icons.js','api.js','app.js','views.js','motion.js','sw.js','_headers')
+$files=@('index.html','config.js','favicon.svg','login-laboratory.png','lims-theme.css','styles.css','icons.js','api.js','access.js','app.js','views.js','motion.js','sw.js','_headers')
 foreach($file in $files){Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $stage $file)}
 if($ApiOrigin){
   $config=@{apiBaseUrl=$ApiOrigin;requestTimeoutMs=25000}|ConvertTo-Json -Compress

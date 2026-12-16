@@ -84,3 +84,51 @@ test('Browsers without randomUUID produce unique RFC 4122 v4 request IDs with ge
   for (const id of ids) assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.throws(() => createRequestId({}), /identificar el guardado/);
 });
+
+function browserStorage() {
+  const values = new Map();
+  globalThis.window = { isSecureContext: false, location: { origin: 'http://10.226.248.191:8080' }, sessionStorage: {
+    getItem: key => values.get(key) || null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key)
+  } };
+  return values;
+}
+test('Reload restores the same server session using a cookie while tab storage contains only a public UUID', async () => {
+  const storage = browserStorage(), calls = [];
+  try {
+    globalThis.fetch = async (url, init) => { calls.push({ url, init }); return json({ accessToken: 'browser-access', profile: session().profile }); };
+    const first = new LimsApi({}, () => {});
+    await first.login('existing', 'test-password');
+    const tab = storage.get('lims-programming-tab');
+    assert.match(tab, /^[0-9a-f-]{36}$/); assert.equal(storage.size, 1);
+    assert.ok(!JSON.stringify([...storage]).includes('browser-access'));
+    const reloaded = new LimsApi({}, () => {});
+    assert.equal((await reloaded.restore()).id, 1);
+    assert.equal(calls.at(-1).url, '/api/auth/refresh');
+    assert.equal(calls.at(-1).init.credentials, 'same-origin');
+    assert.equal(calls.at(-1).init.headers['X-Lims-Web-Session'], tab);
+    assert.equal(calls.at(-1).init.body, '{"refreshToken":""}');
+    await reloaded.logout(); assert.equal(storage.size, 0);
+    const count = calls.length; assert.equal(await new LimsApi({}, () => {}).restore(), null); assert.equal(calls.length, count);
+  } finally { delete globalThis.window; }
+});
+test('An expired or revoked cookie returns to login; a network failure preserves recovery for retry', async () => {
+  const storage = browserStorage();
+  storage.set('lims-programming-tab', '12345678-1234-4234-8234-123456789012');
+  try {
+    globalThis.fetch = async () => { throw new TypeError('Network offline'); };
+    await assert.rejects(new LimsApi({}, () => {}).restore(), /recuperar tu sesión/);
+    assert.equal(storage.size, 1);
+    globalThis.fetch = async () => json({ message: 'Revoked' }, 401);
+    assert.equal(await new LimsApi({}, () => {}).restore(), null); assert.equal(storage.size, 0);
+  } finally { delete globalThis.window; }
+});
+test('A failed logout never pretends the server session was revoked', async () => {
+  const storage = browserStorage();
+  try {
+    globalThis.fetch = async () => json({ accessToken: 'browser-access', profile: session().profile });
+    const api = new LimsApi({}, () => {}); await api.login('existing', 'test-password');
+    globalThis.fetch = async () => { throw new TypeError('Network offline'); };
+    await assert.rejects(api.logout(), ApiError);
+    assert.equal(api.profile.id, 1); assert.equal(storage.size, 1);
+  } finally { delete globalThis.window; }
+});

@@ -13,6 +13,11 @@ using Lims.Infrastructure.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Lims.Application.Authentication;
+using Lims.Application.Common;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Text.Json;
 
 namespace Lims.Api.Tests;
 
@@ -298,6 +303,93 @@ public sealed class AuthenticationEndpointsTests : IClassFixture<AuthenticationA
         Assert.Equal(presentation, _factory.LastCreateRequest!.Presentation);
         Assert.Null(_factory.LastCreateRequest.PurityPercent);
         Assert.Equal(payload.Commercial!.Components, _factory.LastCreateRequest.Commercial!.Components);
+    }
+
+    [Theory]
+    [InlineData("https://localhost", true)]
+    [InlineData("http://10.226.248.191:8080", false)]
+    public async Task BrowserLoginKeepsTheExistingAccountButOnlyReturnsRefreshSecretInHttpOnlyCookie(string origin, bool secure)
+    {
+        using var client = _factory.CreateClient(new() { BaseAddress = new Uri(origin), HandleCookies = false });
+        using var request = BrowserRequest("/api/auth/login", origin, Guid.NewGuid(), new LoginRequest("valid.user", "correct-password", "browser-test"));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(body.RootElement.TryGetProperty("refreshToken", out _));
+        Assert.Equal(AuthenticationApiFactory.UserId, body.RootElement.GetProperty("profile").GetProperty("id").GetInt32());
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("path=/api/auth", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(secure, cookie.Contains("; secure", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
+    }
+
+    [Theory]
+    [InlineData("https://foreign.invalid", "12345678-1234-4234-8234-123456789012", "same-origin")]
+    [InlineData("null", "12345678-1234-4234-8234-123456789012", "same-origin")]
+    [InlineData("https://localhost", "invalid-tab", "same-origin")]
+    [InlineData("https://localhost", "12345678-1234-4234-8234-123456789012", "cross-site")]
+    public async Task BrowserSessionRejectsCrossOriginAndInvalidTabRequests(string requestOrigin, string tab, string site)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "https://localhost/api/auth/login") { Content = JsonContent.Create(new LoginRequest("valid.user", "correct-password")) };
+        request.Headers.Add("X-Lims-Web-Session", tab); request.Headers.Add("Origin", requestOrigin); request.Headers.Add("Sec-Fetch-Site", site);
+        using var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode); Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task BrowserRefreshUsesOnlyItsOwnTabCookieAndRotatesThroughTheExistingAuthenticationService()
+    {
+        var authentication = new CookieRefreshService();
+        using var factory = _factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAuthenticationService>(); services.AddSingleton<IAuthenticationService>(authentication);
+        }));
+        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), HandleCookies = false });
+        var tab = Guid.NewGuid();
+        using var request = BrowserRequest("/api/auth/refresh", "https://localhost", tab, new RefreshRequest("body-must-not-be-used"));
+        request.Headers.Add("Cookie", "lims.programming." + tab.ToString("N") + "=test-cookie-secret");
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode); Assert.Equal("test-cookie-secret", authentication.LastRefresh);
+        Assert.Contains("=rotated-test-secret", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+        Assert.DoesNotContain("rotated-test-secret", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        using var otherTab = BrowserRequest("/api/auth/refresh", "https://localhost", Guid.NewGuid(), new RefreshRequest("test-cookie-secret"));
+        otherTab.Headers.Add("Cookie", "lims.programming." + tab.ToString("N") + "=test-cookie-secret");
+        using var rejected = await client.SendAsync(otherTab);
+        Assert.Equal(HttpStatusCode.Unauthorized, rejected.StatusCode); Assert.Equal(string.Empty, authentication.LastRefresh);
+        Assert.Contains("1970", Assert.Single(rejected.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BrowserLogoutUsesTheExistingServerSessionAndClearsItsCookie()
+    {
+        using var request = BrowserRequest("/api/auth/logout", "https://localhost", Guid.NewGuid(), new { });
+        request.Headers.Authorization = new("Bearer", CreateAccessToken());
+        using var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("1970", Assert.Single(response.Headers.GetValues("Set-Cookie")), StringComparison.Ordinal);
+    }
+
+    private static HttpRequestMessage BrowserRequest(string path, string origin, Guid tab, object body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, origin + path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("Origin", origin); request.Headers.Add("X-Lims-Web-Session", tab.ToString("D"));
+        return request;
+    }
+    private sealed class CookieRefreshService : IAuthenticationService
+    {
+        public string? LastRefresh { get; private set; }
+        public Task<OperationResult<AuthenticationResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken)
+        {
+            LastRefresh = request.RefreshToken;
+            return Task.FromResult(request.RefreshToken == "test-cookie-secret"
+                ? OperationResult.Success(new AuthenticationResponse("test-access", DateTimeOffset.UtcNow.AddMinutes(10), "rotated-test-secret", DateTimeOffset.UtcNow.AddHours(12), new(42, "Cookie test", "test@example.invalid", "Administrador", null, [])))
+                : OperationResult.Failure<AuthenticationResponse>(new OperationError(ErrorCodes.InvalidSession, "Sesión finalizada.")));
+        }
+        public Task<OperationResult<AuthenticationResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperationResult<LogoutResponse>> LogoutAsync(Guid sessionId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<OperationResult<UserProfile>> GetCurrentUserAsync(Guid sessionId, int userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private string CreateAccessToken(params string[] permissions)

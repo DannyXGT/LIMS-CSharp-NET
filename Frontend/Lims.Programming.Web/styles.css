@@ -427,6 +427,43 @@ dialog form { display: flex; flex-direction: column; max-height: calc(100dvh - 6
 .login-footer { display: flex; gap: 10px; align-items: flex-start; font-size: 10px; line-height: 1.6; color: var(--muted); margin-top: 25px; }
 .login-footer .icon { width: 16px; height: 16px; margin-top: 2px; }
 .login-main-footer { position: absolute; bottom: 27px; color: var(--subtle); font-size: 9px; }
+/* LoginPage.xaml: existing native artwork, palette, proportions and form. */
+.native-login { --ink: #f5f7fa; --muted: #b1bdca; --subtle: #8394a5; --surface: #121c26; --line: #30465a; --accent: #2a8bf2; background: #0a1017; color: var(--ink); grid-template-columns: 52% 48%; }
+.native-login .login-aside { padding: 42px 48px 38px; background: #08111a; }
+.native-login .login-aside::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg,#0a1017d9 0%,#0a1017a2 42%,#0a10175a 72%,#0a1017a6 100%),url('./login-laboratory.png') center bottom / cover no-repeat; transform: scale(1.3) translate(-4%,-3%); }
+.native-login .login-aside::after { display: none; }
+.native-brand { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.native-brand b { font-size: 32px; font-weight: 600; letter-spacing: -.5px; }
+.native-brand span { font-size: 11px; color: var(--muted); }
+.native-hero-footer { position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 7px; }
+.native-hero-footer b { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.native-hero-footer i { width: 20px; height: 1px; background: #b1bdcaa6; }
+.native-hero-footer > span { font-size: 9px; line-height: 15px; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; }
+.native-login .login-main { padding: 34px 24px 58px; background: linear-gradient(135deg,#0a1017,#0c1620 50%,#0b141d); }
+.native-login .login-form { max-width: 440px; padding: 24px 30px; border: 1px solid #30465a; border-radius: 18px; background: linear-gradient(135deg,#121c26,#10202d 55%,#122534); box-shadow: 0 10px 0 #0005,0 24px 60px #0002; animation: native-login-in .18s ease-out both; }
+.native-login .login-emblem { width: 44px; height: 44px; border: 0; background: transparent; margin: 0 0 10px; place-items: center start; color: #2a8bf2; }
+.native-login .login-emblem .icon { width: 31px; height: 35px; }
+.login-accent { width: 44px; height: 3px; border-radius: 2px; background: #2a8bf2; }
+.native-login .login-form h2 { font-size: 30px; font-weight: 600; letter-spacing: -.5px; margin-top: 18px; }
+.native-login .login-form > p { font-size: 14px; margin: 6px 0 22px; }
+.native-login .login-form > .field { margin: 14px 0; gap: 7px; color: #f5f7fa; font-size: 14px; font-weight: 600; }
+.native-user-field, .native-login .password-field { display: flex; align-items: center; height: 52px; border: 1px solid #2a4053; border-radius: 8px; background: #0b1721; overflow: hidden; }
+.native-user-field:focus-within, .native-login .password-field:focus-within { border-color: #2a8bf2; box-shadow: 0 0 0 1px #2a8bf2; }
+.native-user-field > .icon, .native-login .password-field > .icon { width: 18px; height: 18px; flex: 0 0 18px; margin: 0 16px; color: #8394a5; }
+.native-login .login-form .field input { min-width: 0; width: 100%; height: 50px; border: 0; box-shadow: none; outline: none; background: transparent; color: #f5f7fa; padding: 0 8px 0 0; font-size: 14px; font-weight: 400; }
+.native-login .login-form input::placeholder { color: #b1bdca; }
+.native-user-field > span { flex-shrink: 0; padding: 0 14px; border-left: 1px solid #2a4053; font-size: 12px; font-weight: 400; color: #b1bdca; }
+.native-login .password-field .icon-btn { flex: 0 0 40px; position: static; margin-right: 5px; color: #8394a5; }
+.native-login .login-form > .btn { height: 48px; margin-top: 16px; border: 0; border-radius: 8px; background: linear-gradient(90deg,#2387f1,#2a8bf2 55%,#399bff); color: white; font-size: 14px; font-weight: 600; justify-content: center; gap: 14px; }
+.native-login .login-form > .btn:disabled { opacity: .7; }
+.native-login .login-form > .btn:disabled::before { content: ''; width: 16px; height: 16px; border: 2px solid #fff5; border-top-color: white; border-radius: 50%; animation: saving-spin .8s linear infinite; }
+.native-login .notice { padding: 9px; margin: 7px 0; font-size: 12px; color: #f7e8ea; background: #5a20274a; border-color: #9b4650aa; }
+.native-login .login-main-footer { display: flex; gap: 12px; font-size: 11px; color: #8394a5; bottom: 18px; }
+.session-restore { gap: 20px; }
+.session-restore h1 { font-size: 20px; }
+.session-restore .brand { margin-bottom: 12px; }
+@keyframes native-login-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 899px) { .native-login { grid-template-columns: 1fr; } .native-login .login-aside { display: none; } .native-login .login-main { min-height: 100dvh; padding-inline: 18px; } }
 @keyframes workspace-leave { to { opacity: 0; transform: translateY(-8px); } }
 @keyframes workspace-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 ::view-transition-group(lims-workspace), ::view-transition-group(lims-heading), ::view-transition-group(lims-summary), ::view-transition-group(lims-navigation-indicator), ::view-transition-group(lims-assignment-indicator) { animation-duration: 320ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }

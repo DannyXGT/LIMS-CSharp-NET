@@ -95,7 +95,7 @@ En la configuración del servidor:
 }
 ```
 
-No habilitar orígenes comodín ni copiar claves PostgreSQL/Supabase al cliente. CORS no sustituye la autenticación. El portal usa el login, refresh y revocación existentes; conserva tokens en memoria, no en localStorage.
+No habilitar orígenes comodín ni copiar claves PostgreSQL/Supabase al cliente. CORS no sustituye la autenticación. El portal usa el login, refresh y revocación existentes. En el mismo origen, el token de acceso permanece en memoria y el de renovación solo se entrega mediante una cookie HttpOnly, SameSite=Strict, Path=/api/auth, con Secure sobre HTTPS. El UUID público de la pestaña se guarda en sessionStorage; no se guardan contraseña ni tokens allí ni en localStorage. Ctrl+R recupera la sesión a través de /api/auth/refresh, con la vigencia y los permisos decididos por el mismo servicio de autenticación del LIMS. Cerrar sesión revoca esa sesión y elimina su cookie; un fallo de red se informa sin aparentar un cierre confirmado. Cada pestaña usa su propia cookie. Los clientes nativos mantienen su contrato JSON/bearer. Un cliente web de otro origen mantiene el transporte anterior y necesita un proxy del mismo origen si requiere recuperar la sesión con cookie.
 
 Crear el paquete con una dirección real confirmada:
 

@@ -315,14 +315,26 @@ public partial class App : Microsoft.UI.Xaml.Application
                 case "permissions": navigation.SelectedItem = _shell.FindName("PermissionsItem"); break;
                 case "users": _shell.SelectWorkspace("administration"); navigation.SelectedItem = _shell.FindName("UsersItem"); await _usersPage!.LoadAsync(); break;
                 case "usersCapture":
-                    var usersPopup = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_shell.XamlRoot).Select(p => p.Child).OfType<FrameworkElement>().LastOrDefault();
-                    var usersDialogContent = usersPopup is null ? null : VisualDescendants<ContentDialog>(usersPopup).FirstOrDefault()?.Content as FrameworkElement;
-                    await SaveClosureImage(usersDialogContent ?? usersPopup ?? (FrameworkElement)_window.Content, data.GetProperty("name").GetString()!); break;
+                    var usersCaptureDialog = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_shell.XamlRoot)
+                        .Select(p => p.Child as ContentDialog ?? VisualDescendants<ContentDialog>(p.Child).FirstOrDefault()).FirstOrDefault(d => d is not null);
+                    await SaveClosureImage(usersCaptureDialog?.Content as FrameworkElement ?? (FrameworkElement)_window.Content, data.GetProperty("name").GetString()!); break;
                 case "usersSelect": ((ListView)_usersPage!.FindName("UsersList")).SelectedIndex = data.GetProperty("index").GetInt32(); break;
                 case "usersSearch":
                     ((AutoSuggestBox)_usersPage!.FindName("SearchBox")).Text = data.GetProperty("text").GetString()!;
                     await _usersPage.LoadAsync(); break;
                 case "usersStatus": ((ComboBox)_usersPage!.FindName("StatusFilter")).SelectedIndex = data.GetProperty("index").GetInt32(); break;
+                case "usersDialog":
+                    var userDialog = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_shell.XamlRoot)
+                        .Select(p => p.Child as ContentDialog ?? VisualDescendants<ContentDialog>(p.Child).FirstOrDefault()).FirstOrDefault(d => d is not null);
+                    if (userDialog is null) throw new InvalidOperationException("No user dialog is open.");
+                    if (data.TryGetProperty("tab", out var userTab)) VisualDescendants<LimsTabStrip>(userDialog).Single().SelectedIndex = userTab.GetInt32();
+                    if (data.TryGetProperty("close", out _)) userDialog.Hide();
+                    else File.WriteAllText(Path.Combine(_directory, "users-dialog.json"), JsonSerializer.Serialize(new {
+                        title = userDialog.Title, width = userDialog.ActualWidth, height = userDialog.ActualHeight,
+                        tabs = VisualDescendants<LimsTabStrip>(userDialog).Single().Items.Select(t => t.Label),
+                        fields = VisualDescendants<TextBox>(userDialog).Select(t => new { header = t.Header, t.Text, t.ActualWidth }),
+                        permissions = VisualDescendants<CheckBox>(userDialog).Count(),
+                    }, ReportOptions)); break;
                 case "usersReport":
                     var userList = (ListView)_usersPage!.FindName("UsersList");
                     File.WriteAllText(Path.Combine(_directory, "users-layout.json"), JsonSerializer.Serialize(new {
@@ -330,6 +342,15 @@ public partial class App : Microsoft.UI.Xaml.Application
                         title = ((TextBlock)_shell.FindName("SectionTitle")).Text,
                         createEnabled = ((Button)_usersPage.FindName("CreateButton")).IsEnabled,
                         width = _usersPage.ActualWidth, height = _usersPage.ActualHeight,
+                        selected = (userList.SelectedItem as ManagedUserRow)?.User.Name,
+                        profile = ((FrameworkElement)_usersPage.FindName("ProfilePanel")).Visibility.ToString(),
+                        count = ((TextBlock)_usersPage.FindName("CountLabel")).Text,
+                        range = ((TextBlock)_usersPage.FindName("RangeLabel")).Text,
+                        page = ((TextBlock)_usersPage.FindName("PageLabel")).Text,
+                        previous = ((Button)_usersPage.FindName("PreviousButton")).IsEnabled,
+                        next = ((Button)_usersPage.FindName("NextButton")).IsEnabled,
+                        edit = ((Button)_usersPage.FindName("EditButton")).IsEnabled,
+                        archive = ((Button)_usersPage.FindName("ArchiveButton")).IsEnabled,
                         names = userList.Items.Cast<ManagedUserRow>().Select(r => r.User.Name).ToArray()
                     }, ReportOptions)); break;
                 case "permissionActivate": _window.AppWindow.Show(true); _window.Activate(); break;

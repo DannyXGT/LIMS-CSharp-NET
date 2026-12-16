@@ -1,5 +1,5 @@
 import { LimsApi, ApiError, createRequestId } from './api.js';
-import { shell, loginView, esc, date, number, actionName } from './views.js';
+import { shell, loginView, restoringView, esc, date, number, actionName } from './views.js';
 import { icon } from './icons.js';
 import { canAccessProgramming, isPhysicalDepartment, physicalAssignmentUsers } from './access.js';
 import { animateWorkspace, transitionContent, showDialog, dismissDrawer, dismissDialog } from './motion.js';
@@ -50,7 +50,9 @@ try {
     document.documentElement.dataset.theme = localStorage.getItem('lims-programming-theme') || 'light';
     document.documentElement.dataset.density = localStorage.getItem('lims-programming-density') || 'compact';
   } catch { /* Presentation preferences are optional. */ }
-  showLogin();
+  root.innerHTML = restoringView();
+  const profile = await api.restore();
+  if (profile) start(profile); else showLogin();
 } catch (e) {
   root.innerHTML = `<main class="boot" id="main"><div class="brand-mark">L</div><h1>Programación no disponible</h1><p>${esc(e.message)}</p><button class="btn" type="button" data-action="reload">Volver a intentar</button></main>`;
 }
@@ -58,6 +60,10 @@ try {
 function showLogin(error = '') {
   root.innerHTML = loginView(error);
   document.querySelector('#identifier')?.focus();
+}
+function updateLoginDomain() {
+  const domain = document.querySelector('#login-domain');
+  if (domain) domain.hidden = document.querySelector('#identifier')?.value.includes('@');
 }
 function start(profile) {
   if (!canAccessProgramming(profile)) {
@@ -299,6 +305,7 @@ root.addEventListener('submit', async e => {
       const user = document.querySelector('#identifier')?.value;
       showLogin(error.message);
       if (user) document.querySelector('#identifier').value = user;
+      updateLoginDomain();
     }
   } else if (e.target.id === 'comment-form') {
     const row = state.detail;
@@ -307,6 +314,7 @@ root.addEventListener('submit', async e => {
   }
 });
 root.addEventListener('input', e => {
+  if (e.target.id === 'identifier') updateLoginDomain();
   if (e.target.id === 'search') {
     state.filters.search = e.target.value; state.page = 1; state.selected.clear();
     clearTimeout(searchTimer); searchTimer = setTimeout(() => load(), 300);
@@ -326,7 +334,7 @@ root.addEventListener('click', async e => {
   const target = e.target.closest('button,[data-action]');
   if (!target || target.disabled) return;
   if (target.id === 'show-password') {
-    const p = document.querySelector('#password'); p.type = p.type === 'password' ? 'text' : 'password'; target.textContent = p.type === 'password' ? 'Ver' : 'Ocultar'; target.setAttribute('aria-label', p.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'); return;
+    const p = document.querySelector('#password'); p.type = p.type === 'password' ? 'text' : 'password'; target.innerHTML = icon(p.type === 'password' ? 'eye' : 'eye-off'); target.setAttribute('aria-label', p.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'); return;
   }
   if (target.dataset.view) { if (target.dataset.view === 'assignments' && !state.isAdministrator) return; await navigate(() => { state.view = target.dataset.view; state.detail = null; state.selected.clear(); state.page = 1; state.filters = { technicianId: '', state: '', search: '' }; state.events = null; }); return; }
   if (target.hasAttribute('data-state-filter')) { await navigate(() => { state.view = 'programming'; state.filters.state = target.dataset.stateFilter; state.page = 1; state.selected.clear(); state.detail = null; }); return; }
@@ -362,7 +370,7 @@ root.addEventListener('click', async e => {
     }
     case 'theme': document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('lims-programming-theme', document.documentElement.dataset.theme); } catch { /* Optional. */ } render(); break;
     case 'density': document.documentElement.dataset.density = document.documentElement.dataset.density === 'comfortable' ? 'compact' : 'comfortable'; try { localStorage.setItem('lims-programming-density', document.documentElement.dataset.density); } catch { /* Optional. */ } render(); break;
-    case 'logout': modal('Cerrar sesión', `<p>${state.pending ? 'Hay un guardado sin confirmar. Conviene reintentar esa operación antes de salir para conocer su resultado.' : 'Tu programación y las marcas confirmadas permanecerán guardadas.'}</p>`, 'Cerrar sesión', async () => { try { await api.logout(); } catch { /* Session will also expire on the server. */ } logoutLocally(); return true; }); break;
+    case 'logout': modal('Cerrar sesión', `<p>${state.pending ? 'Hay un guardado sin confirmar. Conviene reintentar esa operación antes de salir para conocer su resultado.' : 'Tu programación y las marcas confirmadas permanecerán guardadas.'}</p>`, 'Cerrar sesión', async () => { await api.logout(); logoutLocally(); return true; }); break;
   }
 });
 dialog.addEventListener('cancel', e => { e.preventDefault(); dismissDialog(dialog); });

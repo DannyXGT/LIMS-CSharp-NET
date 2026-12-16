@@ -14,7 +14,32 @@ const status = r => r.retired ? ['retired', 'Fuera de la cola', 'Registro conser
 const stateLabel = r => { const [key, label] = status(r); return `<span class="work-state ${key}"><i></i>${label}</span>`; };
 
 export function loginView(error = '') {
-  return `<div class="login-page"><aside class="login-aside">${brand()}<div class="login-message"><div class="eyebrow">OPERACIÓN / LABORATORIO FÍSICO</div><h1>Un equipo.<br>Un mismo<br><em>plan de trabajo.</em></h1><p>La programación del laboratorio y el avance de cada ensayo, en un solo espacio.</p><div class="login-process"><span>01<b>Consulta</b></span><span>02<b>Prepara</b></span><span>03<b>Completa</b></span></div></div><div class="login-aside-footer">Programación diaria <span>Laboratorio físico ${icon('chevron')}</span></div></aside><main class="login-main" id="main"><form class="login-form" id="login-form"><span class="login-emblem">${icon('flask')}</span><div class="eyebrow">ACCESO AL LABORATORIO</div><h2>Todo listo para empezar.</h2><p>Ingresa con tu cuenta del LIMS.</p>${error ? `<div class="notice error" role="alert"><p>${esc(error)}</p></div>` : ''}<label class="field" for="identifier">Usuario o correo<input id="identifier" name="username" autocomplete="username" placeholder="Tu usuario" required maxlength="254" autofocus></label><label class="field" for="password">Contraseña<div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required maxlength="512"><button type="button" class="icon-btn" id="show-password" aria-label="Mostrar contraseña">Ver</button></div></label><button class="btn primary" id="login-button" type="submit">Ingresar ${icon('chevron')}</button><div class="login-footer">${icon('shield')}<span>Usa tus credenciales del laboratorio.<br>El administrador gestiona tu acceso.</span></div></form><div class="login-main-footer">LIMS / Espacio de trabajo del laboratorio</div></main></div>`;
+  const domain = globalThis.window?.LIMS_PROGRAMMING_CONFIG?.corporateDomain || 'intertek.com';
+  return `<div class="login-page native-login">
+    <aside class="login-aside" aria-label="Laboratorio LIMS">
+      <div class="native-brand"><b>intertek</b><span>Gestión de laboratorio</span></div>
+      <div class="native-hero-footer"><b>LIMS <i></i></b><span>LABORATORY INFORMATION<br>MANAGEMENT SYSTEM</span></div>
+    </aside>
+    <main class="login-main" id="main">
+      <form class="login-form" id="login-form">
+        <span class="login-emblem">${icon('flask')}</span><div class="login-accent"></div>
+        <h2>Bienvenido a LIMS</h2><p>Inicia sesión para continuar.</p>
+        ${error ? `<div class="notice error" role="alert">${icon('alert')}<p>${esc(error)}</p></div>` : ''}
+        <label class="field" for="identifier">Usuario
+          <div class="native-user-field">${icon('user')}<input id="identifier" name="username" autocomplete="username" placeholder="nombre.apellido" required maxlength="254" autofocus><span id="login-domain">@${esc(domain)}</span></div>
+        </label>
+        <label class="field" for="password">Contraseña
+          <div class="password-field">${icon('shield')}<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Ingrese su contraseña" required maxlength="512"><button type="button" class="icon-btn" id="show-password" aria-label="Mostrar contraseña">${icon('eye')}</button></div>
+        </label>
+        <button class="btn primary" id="login-button" type="submit">Iniciar sesión ${icon('chevron')}</button>
+      </form>
+      <div class="login-main-footer">LIMS <span>·</span> Laboratorio físico</div>
+    </main>
+  </div>`;
+}
+
+export function restoringView() {
+  return `<main class="boot session-restore" id="main">${brand()}<span class="loading-orbit" aria-hidden="true">${icon('shield')}</span><h1>Recuperando tu sesión</h1><p role="status">Verificando tu acceso con el LIMS…</p></main>`;
 }
 
 export function shell(s) {

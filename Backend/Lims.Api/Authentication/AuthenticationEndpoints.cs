@@ -13,6 +13,15 @@ internal static class AuthenticationEndpoints
     public static IEndpointRouteBuilder MapAuthenticationEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/auth").WithTags("Authentication");
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            http.Response.Headers.CacheControl = "no-store";
+            http.Response.Headers.Pragma = "no-cache";
+            if (BrowserSession.Requested(http) && !BrowserSession.ValidRequest(http))
+                return Error(http, StatusCodes.Status403Forbidden, new OperationError(ErrorCodes.Forbidden, "Abre el acceso desde el mismo servidor del LIMS."));
+            return await next(context).ConfigureAwait(false);
+        });
         group.MapPost("/login", LoginAsync).AllowAnonymous().RequireRateLimiting("login");
         group.MapPost("/refresh", RefreshAsync).AllowAnonymous().RequireRateLimiting("refresh");
         group.MapPost("/logout", LogoutAsync).RequireAuthorization();
@@ -45,7 +54,7 @@ internal static class AuthenticationEndpoints
         {
             attempts.Reset(identifier, ipAddress);
             ApiLog.LoginSucceeded(logger, result.Value!.Profile.Id, httpContext.TraceIdentifier);
-            return Results.Ok(result.Value);
+            return BrowserSession.Response(httpContext, result.Value!);
         }
 
         if (result.Error!.Code == ErrorCodes.InvalidCredentials)
@@ -66,14 +75,17 @@ internal static class AuthenticationEndpoints
     {
         var logger = loggerFactory.CreateLogger("Authentication");
         ApiLog.RefreshAttempt(logger, httpContext.TraceIdentifier);
+        if (BrowserSession.Requested(httpContext))
+            request = new RefreshRequest(BrowserSession.Read(httpContext) ?? string.Empty);
         var result = await authentication.RefreshAsync(request, cancellationToken).ConfigureAwait(false);
         if (result.IsSuccess)
         {
             ApiLog.RefreshSucceeded(logger, result.Value!.Profile.Id, httpContext.TraceIdentifier);
-            return Results.Ok(result.Value);
+            return BrowserSession.Response(httpContext, result.Value!);
         }
 
         ApiLog.RefreshFailed(logger, httpContext.TraceIdentifier);
+        if (BrowserSession.Requested(httpContext)) BrowserSession.Clear(httpContext);
         return MapError(httpContext, result.Error!);
     }
 
@@ -89,6 +101,7 @@ internal static class AuthenticationEndpoints
         }
 
         var result = await authentication.LogoutAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess && BrowserSession.Requested(httpContext)) BrowserSession.Clear(httpContext);
         ApiLog.Logout(
             loggerFactory.CreateLogger("Authentication"),
             sessionId,

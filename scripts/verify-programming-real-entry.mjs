@@ -22,7 +22,7 @@ async function evaluate(expression) {
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   return result.result.value;
 }
-const allowedFiles = new Set(['index.html', 'config.js', 'favicon.svg', 'lims-theme.css', 'styles.css', 'icons.js', 'api.js', 'app.js', 'views.js', 'motion.js', 'sw.js']);
+const allowedFiles = new Set(['index.html', 'config.js', 'access.js', 'login-laboratory.png', 'favicon.svg', 'lims-theme.css', 'styles.css', 'icons.js', 'api.js', 'app.js', 'views.js', 'motion.js', 'sw.js']);
 ws.addEventListener('message', async event => {
   const message = JSON.parse(event.data);
   if (message.id) {
@@ -42,7 +42,7 @@ ws.addEventListener('message', async event => {
       if (file === 'index.html') { await send('Fetch.continueRequest', { requestId }); return; }
       if (!allowedFiles.has(file)) { await send('Fetch.fulfillRequest', { requestId, responseCode: 404, body: '' }); return; }
       const bytes = await readFile(new URL(file, source));
-      const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html';
+      const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.png') ? 'image/png' : file.endsWith('.svg') ? 'image/svg+xml' : 'text/html';
       await send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: bytes.toString('base64'), responseHeaders: [
         { name: 'Content-Type', value: type + '; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' },
         { name: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'" }

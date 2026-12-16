@@ -104,6 +104,7 @@ public sealed partial class UsersPage : Page
     }
     private void UpdateProfile()
     {
+        ProfileScroll.ChangeView(null, 0, null, true);
         var user = Selected;
         ProfileIdentity.Visibility = ProfileDetails.Visibility = user is null ? Visibility.Collapsed : Visibility.Visible;
         ProfilePlaceholder.Visibility = user is null ? Visibility.Visible : Visibility.Collapsed;
@@ -116,6 +117,7 @@ public sealed partial class UsersPage : Page
         var administrator = user.Role == "Administrador";
         ProfileAccess.Text = administrator ? "Acceso de administrador por rol. Los permisos individuales no limitan este acceso."
             : user.Permissions.Count == 0 ? "Sin permisos explícitos asignados. El acceso también depende de su rol y departamento."
+            : user.Permissions.Count == 1 ? "1 permiso explícito. El acceso efectivo depende también de su rol y departamento."
             : $"{user.Permissions.Count} permisos explícitos. El acceso efectivo depende también de su rol y departamento.";
         var labels = (_options?.Permissions ?? UserModuleCatalog.All)
             .Where(p => user.Permissions.Contains(p.Code, StringComparer.Ordinal)).Select(p => p.Name).ToArray();
@@ -252,6 +254,7 @@ public sealed partial class UsersPage : Page
         content.Children.Add(new ScrollViewer { Content = editor, MaxHeight = Math.Clamp(XamlRoot.Size.Height - 300, 240, 460), VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var dialog = Dialog(user is null ? "Agregar usuario" : "Editar usuario y permisos", content, "Guardar", "Cancelar");
         dialog.Resources["ContentDialogMaxWidth"] = 760d;
+        dialog.DefaultButton = ContentDialogButton.Primary;
         _dialog = dialog; var saved = false; var saving = false;
         dialog.Closing += (_, args) => { if (saving && IsAdmin) args.Cancel = true; };
         dialog.PrimaryButtonClick += async (_, args) =>

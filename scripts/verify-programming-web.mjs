@@ -44,7 +44,7 @@ try {
   // Inject test-only HTTP responses into this owned QA browser. The application
   // always follows its real login/API path and contains no demonstration mode.
   const initialFixtureScript = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    const actualFetch=window.fetch.bind(window); window.__qaRequests=[]; window.__assignmentDelay=0;
+    sessionStorage.removeItem('lims-programming-tab'); const actualFetch=window.fetch.bind(window); window.__qaRequests=[]; window.__assignmentDelay=0;
     window.fetch=async function(url,init={}) {
       if(!String(url).startsWith('/api/')) return actualFetch(url,init);
       window.__qaRequests.push({url,signal:init.signal});
@@ -204,7 +204,7 @@ try {
   // From here, exercise the real HTTP client using a browser-only in-memory API fixture.
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: initialFixtureScript.identifier });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    const realFetch=window.fetch.bind(window);
+    sessionStorage.removeItem('lims-programming-tab'); const realFetch=window.fetch.bind(window);
     window.__requests=[]; window.__failReads=false; window.__failAfterWrite=false; window.__readDelay=0;
     window.fetch=async function(url,init={}) {
       if(!String(url).startsWith('/api/')) return realFetch(url,init);
