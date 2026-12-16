@@ -338,4 +338,34 @@ public sealed partial class PlanningPostgresTests
         Assert.Equal(1L, await db.Scalar("SELECT count(*) FROM planning.executions"));
         Assert.Contains(await store.EventsAsync(DailyDay, row.Id, 1, true, default), e => e.Reason == "Nota anterior al retiro central");
     }
+
+    [PlanningDatabaseFact]
+    public async Task DailyProgrammingClosingUsesTheWholeReportListJobAcrossDatesLaboratoriesAndLabCompletion()
+    {
+        await using var db = await TestDatabase.Create(); var store = await DailySetup(db);
+        var original = Assert.Single((await DailyPage(store)).Items);
+        Assert.True(original.ClosingCandidate); Assert.True(original.Overdue);
+        var episode = Guid.NewGuid(); var other = Guid.NewGuid();
+        await db.Sql($"""
+            INSERT INTO planning.episodes(id,job,source_in_date,in_date,due_date)
+            VALUES('{episode:D}','J1','2026-12-15','2026-12-15','2026-12-18');
+            INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin)
+            VALUES('{other:D}','{episode:D}','AZO','AZO','AZO','PHYSICAL','Manual');
+            """);
+        Assert.Equal(2, (await db.Store.ReportListAsync(new(Search: "J1"), default)).Total);
+        // The new admission is outside today's queue, but it still prevents a false closing label.
+        Assert.False(Assert.Single((await DailyPage(store)).Items).ClosingCandidate);
+        await db.Sql($"UPDATE planning.executions SET laboratory='CHEMICAL' WHERE id='{other:D}'");
+        Assert.False(Assert.Single((await store.QueryAsync(new(DailyDay, TechnicianId: 1, Search: original.Job), 1, false, true, false, default)).Items).ClosingCandidate);
+        var remaining = Assert.Single((await db.Store.ReportListAsync(new(Search: "J1"), default)).Items, r => r.Execution.ExecutionId == other);
+        await db.Store.CheckReportAsync(new([new(other, remaining.Version)], true, "Check de la otra prueba del JOB", AdminOverride: true), 1, true, default);
+        var closing = Assert.Single((await DailyPage(store)).Items);
+        Assert.True(closing.ClosingCandidate); Assert.True(closing.Overdue);
+        await store.MarkAsync(new(Guid.NewGuid(), [new(closing.Id, closing.Version)], "Complete"), 1, false, default);
+        var completed = Assert.Single((await DailyPage(store)).Items);
+        Assert.True(completed.Completed); Assert.True(completed.ClosingCandidate); Assert.True(completed.Overdue);
+        var own = Assert.Single((await db.Store.ReportListAsync(new(Search: "J1"), default)).Items);
+        await db.Store.CheckReportAsync(new([new(original.ExecutionId, own.Version)], true, "Check de la última prueba del JOB", AdminOverride: true), 1, true, default);
+        Assert.Empty((await DailyPage(store)).Items);
+    }
 }

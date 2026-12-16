@@ -30,7 +30,7 @@ Fuentes inspeccionadas: `Desktop/programas/App_web/Job_Consulta_V_final.html`, `
 - Las relaciones históricas se consultan en modo de lectura. No se enlazan automáticamente nombres de hojas con cuentas. Un administrador selecciona explícitamente el usuario del LIMS. Las listas predeterminadas del HTML no se convierten en asignaciones vigentes.
 - El catálogo de equivalencias, las reglas activas de Planning, NO PROGRAMAR, hold y admisión siguen siendo del servidor. La prueba se relaciona por su nombre normalizado de planificación; no se inventan equivalencias.
 - Se conserva el JOB completo. La marca utiliza la identidad persistida de ejecución; dos ejecuciones con el mismo JOB y prueba siguen siendo dos obligaciones independientes.
-- “Última pendiente” se calcula sobre el trabajo activo del JOB antes de repartirlo a técnicos. No confirma cierre oficial ni cierre de Report List.
+- “Cierre · Última pendiente” se calcula consultando todos los pendientes del JOB en Report List, sin limitar por fecha de ingreso, laboratorio, usuario, búsqueda o página de la cola. Si falta exactamente una ejecución y es esta, muestra la etiqueta. No confirma el cierre oficial. La fecha de vencimiento conserva la señal “Vencida” aunque el laboratorio haya completado su trabajo, hasta que el check central retire la ejecución; ambas etiquetas pueden aparecer juntas.
 
 Las asignaciones nativas pueden ampliarse a pruebas confirmadas por el administrador. No se fabrican asignaciones de los técnicos que aún no estén vinculados.
 

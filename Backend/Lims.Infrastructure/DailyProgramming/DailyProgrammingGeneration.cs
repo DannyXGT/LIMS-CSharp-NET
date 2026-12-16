@@ -22,11 +22,11 @@ public sealed partial class DailyProgrammingStore
         var incomplete = Convert.ToInt32(await Scalar(c, tx, source.Prefix + " SELECT count(*)::int" + from +
             dateFilter + " AND upper(trim(coalesce(x.laboratory,'')))='PHYSICAL' AND ((x.digitized_at IS NULL) <> (x.tested_on IS NULL))", ct, args).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
         // Report List's pending predicate is authoritative: both fields must exist to be checked.
-        // Count all eligible tests of the job, before restricting to technicians/laboratories.
+        // Closure is resolved below against the complete unfiltered Report List universe.
         await using var cmd = Cmd(c, tx, source.Prefix + "SELECT * FROM (" + """
              SELECT x.id,CASE WHEN x.execution_type='Reanalysis:v1' THEN 'RE'||e.job ELSE e.job END AS job,
                coalesce(x.equivalence,x.original_test),e.due_date,e.service,
-               count(*) OVER(PARTITION BY e.job)=1,e.in_date,x.execution_type,x.laboratory AS lab
+               false AS closing,e.in_date,x.execution_type,x.laboratory AS lab
             """ + from + " AND (x.digitized_at IS NULL OR x.tested_on IS NULL)" + dateFilter +
             ") pending WHERE upper(trim(coalesce(pending.lab,'')))='PHYSICAL' ORDER BY pending.job,pending.id", args);
         await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -34,7 +34,9 @@ public sealed partial class DailyProgrammingStore
         while (await r.ReadAsync(ct).ConfigureAwait(false)) rows.Add(new(r.GetGuid(0), r.GetString(1), r.GetString(2),
             r.IsDBNull(3) ? null : r.GetFieldValue<DateOnly>(3), Text(r, 4), r.GetBoolean(5),
             r.IsDBNull(6) ? null : r.GetFieldValue<DateOnly>(6), Text(r, 7)));
-        return (rows, incomplete);
+        await r.DisposeAsync().ConfigureAwait(false);
+        var last = await PostgresPlanningStore.LastReportPendingExecutions(c, tx, rows.Select(row => row.Id).ToArray(), ct).ConfigureAwait(false);
+        return (rows.Select(row => row with { Closing = last.Contains(row.Id) }).ToList(), incomplete);
     }
     public async Task<DailyPreview> PreviewAsync(DateOnly day, CancellationToken ct)
     {
