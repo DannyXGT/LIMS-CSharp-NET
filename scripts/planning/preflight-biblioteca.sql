@@ -1,5 +1,9 @@
--- Read-only diagnostics. Select the API's effective Planning database explicitly.
--- This file was NOT executed on production.
+-- SOLO LECTURA: diagnostica, NO instala ni actualiza Biblioteca.
+-- Seleccionar la base efectiva de la API: ConnectionStrings:Planning;
+-- si no esta configurada, ConnectionStrings:Lims.
+-- La actualizacion es scripts/planning/upgrade-biblioteca.sql, tras revisar
+-- este resultado y sus prerrequisitos. SyntheticReact.sql NO es una migracion.
+-- Este archivo NO se ejecuto en produccion por el agente.
 BEGIN READ ONLY;
 SELECT current_database() AS database,inet_server_addr() AS server,inet_server_port() AS port,current_setting('server_version') AS postgres_version;
 SELECT relation,to_regclass(relation) IS NOT NULL AS present FROM (VALUES

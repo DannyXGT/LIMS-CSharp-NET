@@ -62,6 +62,10 @@ En los casos suministrados, Cd y Hg del contexto de referencia resuelven a HMT y
 
 Orden para un entorno autorizado: preflight de lectura → actualización base de Cierres/Gestiones si falta → migración Biblioteca → publicación revisada del catálogo → activación administrativa → diferencias y aplicación a JOB abiertos. No ejecutar `dotnet ef database update` global contra una base Planning separada ni insertar manualmente versiones en el historial del servidor.
 
+`Tools/Lims.Biblioteca.Dev/SyntheticReact.sql` **no es una actualización del servidor**: solo crea cuatro tablas vacías de pruebas en una base local aislada. El error `42P07: planificacion_activa ya existe` al ejecutar ese archivo significa que se intentó usar la fixture donde el objeto ya estaba creado; no certifica la instalación de Biblioteca. Ahora el archivo rechaza otros destinos y objetos existentes antes de crear nada, en un único bloque atómico. `preflight-biblioteca.sql` es de solo lectura y tampoco instala la migración. El archivo de actualización para una instalación existente es `scripts/planning/upgrade-biblioteca.sql`; no crea ni elimina `public.planificacion_activa`.
+
+La protección se verificó en PostgreSQL local con una base CI desechable: destino no autorizado rechazado, cuatro tablas creadas en fixture vacía, fila sintética conservada al reintentar y esquema parcial rechazado sin crear los objetos restantes (`fixture-guard-validation.json`). La prueba de migración oficial también se repitió con éxito: rechaza una base sin prerrequisito y aplica dos veces sin duplicar objetos (`biblioteca-migration-recheck.trx`). Ninguna de estas comprobaciones se realizó en el servidor del usuario.
+
 Las tablas de versiones, entradas, perfiles CAS, observaciones, fuentes, decisiones, snapshots y eventos son inmutables frente a UPDATE/DELETE. Una edición crea otra versión; una aprobación/revocación anexa un evento. Los cuatro CSV se validan y publican en una transacción. Su identidad depende del contenido de los cuatro archivos, no de cómo se comprimió el ZIP.
 
 ## Reproducción local
