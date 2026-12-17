@@ -5,6 +5,14 @@ namespace Lims.Infrastructure.Physical;
 
 public sealed partial class PhysicalStore
 {
+    public async Task<PhysicalPage> WorksheetAsync(string code,CancellationToken ct)
+    {
+        string job;try{job=PhysicalBarcode.Worksheet(code);}catch(ArgumentException ex){throw new Lims.Application.Planning.PlanningValidationException(ex.Message);}
+        await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx=await c.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead,ct).ConfigureAwait(false);
+        var availability=await Availability(c,tx,ct).ConfigureAwait(false);
+        var result=await Query(c,tx,new(),ct,job,availability).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);return result;
+    }
     // WIP membership retains completed rows; eligibility depends on the preceding required stations.
     private static string TabPredicate(string station)=>"""
         EXISTS(SELECT 1 FROM jsonb_array_elements_text(coalesce(r.route,rt.route)->'order') WITH ORDINALITY AS current_stage(name,position)

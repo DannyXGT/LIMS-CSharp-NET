@@ -1,4 +1,4 @@
-﻿using Lims.Contracts.Physical;
+using Lims.Contracts.Physical;
 
 namespace Lims.Desktop.Physical;
 
@@ -6,7 +6,7 @@ public static class PhysicalWipPresentation
 {
     public static bool Contains(PhysicalRow row,string tab)
     {
-        if(tab=="General")return true;var order=row.Route;if(order is null)return false;var index=order.ToList().IndexOf(tab);
+        if(tab=="General")return true;if(tab=="Unconfigured")return row.Route is not {Count:>0}&&!row.States.Values.Contains("Unavailable",StringComparer.Ordinal);var order=row.Route;if(order is null)return false;var index=order.ToList().IndexOf(tab);
         return index>=0&&order.Take(index).All(s=>row.States.GetValueOrDefault(s)=="Done");
     }
     public static double? Progress(PhysicalRow row)=>row.Route is {Count:>0} route?100d*route.Count(s=>row.States.GetValueOrDefault(s)=="Done")/route.Count:null;

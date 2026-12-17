@@ -76,6 +76,7 @@ public sealed record PhysicalPrintLayout(double MarginMm=8,double WidthMm=94,dou
 /// <summary>Worksheet framing follows React parseGeneralJobCode. PH owns a separate identity namespace; JP/AR are never guessed.</summary>
 public static class PhysicalBarcode
 {
+    public static bool IsWorksheet(string raw)=>Regex.IsMatch(raw.Trim(),@"^(?:\][A-Za-z][0-9])?(?:(?:GUAT|GUBT)[0-9A-Z]{6,}|LIMS1[|\-]JOB[|\-].+)$",RegexOptions.IgnoreCase);
     public static string Worksheet(string raw)
     {
         var value=Regex.Replace(raw??"",@"[\x00-\x1F\x7F\uFEFF]","").Trim().ToUpperInvariant();

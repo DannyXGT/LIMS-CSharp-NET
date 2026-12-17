@@ -19,8 +19,12 @@ public interface IPhysicalPrintTransport
 {
     Task PrintAsync(IReadOnlyList<PhysicalPrintRequest> items,PhysicalPrintLayout layout,bool calibration);
 }
+public sealed record PhysicalPrintProgress(string State,string Message,int Count);
 public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposable
 {
+    public event Action<PhysicalPrintProgress>? ProgressChanged;
+    private readonly IReadOnlyList<Guid>? _scope;private readonly bool _automatic;private readonly IPhysicalPrintTransport? _transport;
+    private void Report(string state,string message,int count=0){_message.Text=message;ProgressChanged?.Invoke(new(state,message,count));}
     private readonly PlanningApiClient _api;private readonly TextBlock _message=PlanningUi.Text("",12,true);
     private readonly ListView _queue=new(){SelectionMode=ListViewSelectionMode.Extended};private readonly StackPanel _preview=new(){Spacing=20};
     private readonly TextBlock _queueCount=PlanningUi.Text("Cola de impresión",14);
@@ -39,9 +43,9 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
     private List<Canvas> _pages=[];private PrintManager? _manager;private PrintDocument? _document;private IPrintDocumentSource? _documentSource;private PhysicalPrintLayout _layout=new();private bool _busy;
     private string _claim=Environment.MachineName+"/"+Guid.NewGuid().ToString("N");
     private bool _disposed;
-    public PhysicalPrintWindow(PlanningApiClient api)
+    public PhysicalPrintWindow(PlanningApiClient api,IReadOnlyList<Guid>? runIds=null,bool automatic=false,IPhysicalPrintTransport? transport=null)
     {
-        _api=api;Title="LIMS · Impresión de identificaciones físicas";ConsultationVisuals.FitWindow(this,1180,760);
+        _api=api;_scope=runIds;_automatic=automatic;_transport=transport;Title="LIMS · Impresión de identificaciones físicas";ConsultationVisuals.FitWindow(this,1180,760);
         var root=PlanningUi.Rows(GridLength.Auto,GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);root.Padding=new Thickness(14);root.RowSpacing=10;root.Background=PlanningUi.Brush("LimsBackgroundBrush");
         _dispatcher=root.DispatcherQueue;
         _printStartup.Tick+=async(_,_)=>
@@ -74,7 +78,7 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
                 var handle=WinRT.Interop.WindowNative.GetWindowHandle(this);_manager=PrintManagerInterop.GetForWindow(handle);_manager.PrintTaskRequested+=Requested;
             }
             catch(Exception error)when(error is COMException or InvalidOperationException){_message.Text="No se pudo preparar la impresión de Windows: "+error.Message;}
-            await Load();
+            if(_automatic)await StartWorksheetPrint();else await Load();
         };
         Closed+=(_,_)=>Dispose();
     }
@@ -89,11 +93,26 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
     private async Task Load(){if(_disposed)return;try{await LoadCore();}catch(OperationCanceledException)when(_lifetime.IsCancellationRequested){ }catch(ObjectDisposedException)when(_disposed){ }}
     private async Task<bool> LoadCore()
     {
-        var result=await _api.Physical<IReadOnlyList<PhysicalPrintRequest>>(HttpMethod.Get,"prints",null,_lifetime.Token);if(!result.IsSuccess){_message.Text=result.Error??"No se pudo consultar la cola.";return false;}
+        var result=await _api.Physical<IReadOnlyList<PhysicalPrintRequest>>(HttpMethod.Get,"prints"+(_scope is null?"":"?"+string.Join("&",_scope.Select(id=>"runIds="+id))),null,_lifetime.Token);if(!result.IsSuccess){_message.Text=result.Error??"No se pudo consultar la cola.";return false;}
         var selected=Selected().Select(p=>p.Id).ToHashSet();_items=result.Value??[];_updatingQueue=true;
         try{_queue.ItemsSource=_items.Select(p=>new PrintQueueItem(p)).ToArray();foreach(var item in _queue.Items.Cast<PrintQueueItem>().Where(p=>selected.Contains(p.Request.Id)))_queue.SelectedItems.Add(item);}
         finally{_updatingQueue=false;}
         _queueCount.Text=$"Cola de impresión · {_items.Count}";_queueEmpty.Visibility=_items.Count==0?Visibility.Visible:Visibility.Collapsed;_message.Text=_items.Count==0?"No hay solicitudes pendientes de impresión.":$"{_items.Count} solicitudes · La impresión física se confirma después de revisar las hojas.";UpdatePrintCommands();if(!_busy&&Selected().Count>0)await Preview();return true;
+    }
+    public Task RetryWorksheetAsync()=>_busy||_disposed?Task.CompletedTask:StartWorksheetPrint();
+    private async Task StartWorksheetPrint()
+    {
+        try
+        {
+            Report("Checking","Verificando las solicitudes de esta worksheet…");
+            if(!await LoadCore()){Report("Failed",_message.Text);return;}
+            var pending=_items.Where(p=>p.State is "Queued" or "Failed").ToArray();
+            if(pending.Length>0){await TryPrint(pending,allowPartial:true);return;}
+            if(_items.Any(p=>p.State=="Reserved")){Report("Reserved","Esta worksheet tiene un envío reservado. Revise el intento anterior en Impresión de stickers antes de recuperarlo.");return;}
+            if(_items.Any(p=>p.State=="Submitted")){Report("AlreadySubmitted","Sus stickers ya fueron enviados a Windows. No se imprimieron duplicados.",_items.Count(p=>p.State=="Submitted"));return;}
+            Report("NoPending","Las identificaciones ya existen y no hay solicitudes pendientes. No se generaron duplicados; use Reimprimir si necesita otra copia.");
+        }
+        catch(OperationCanceledException)when(_disposed){ }
     }
     private bool CanConfirm()=>!_busy&&Selected() is {Count:>0} selected&&selected.All(p=>p.State=="Submitted");
     private void UpdatePrintCommands()
@@ -138,22 +157,24 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
             if(!calibration&&items.Any(p=>p.State is not ("Queued" or "Failed"))){_message.Text="La selección contiene solicitudes reservadas o enviadas. Compruebe si se imprimieron y use Recuperar solicitudes con un motivo antes de reencolarlas.";return;}
             _printing=allowPartial||calibration?items.ToArray():items.Take(items.Count/capacity*capacity).ToArray();
             if(!calibration&&_printing.Count==0){_message.Text=$"Hay {items.Count} etiquetas y la hoja completa requiere {capacity}. Active Permitir hoja parcial en Distribución de hoja, o use Imprimir selección.";return;}
-            if(_documentSource is null||!PrintManager.IsSupported())throw new InvalidOperationException("Windows no ofrece impresión disponible. Revise el servicio de cola de impresión y las impresoras instaladas.");
+            if(_transport is null&&(_documentSource is null||!PrintManager.IsSupported()))throw new InvalidOperationException("Windows no ofrece impresión disponible. Revise el servicio de cola de impresión y las impresoras instaladas.");
             _busy=true;UpdatePrintCommands();_layout=layout;BuildPages(calibration);
             if(!calibration)
             {
-                var claimed=await Change("Reserved",_printing,"Reserva de impresión");if(!claimed)return;
+                Report("Reserving",$"Reservando {_printing.Count} stickers de esta worksheet…",_printing.Count);
+                var claimed=await Change("Reserved",_printing,"Reserva de impresión");if(!claimed){Report("Failed",_message.Text);return;}
                 reserved=true;
             }
-            _message.Text=$"Abriendo Windows · {_printing.Count} etiquetas · {_pages.Count} hojas. Confirme la impresora en el diálogo.";
+            Report("Opening",$"Enviando {_printing.Count} stickers · {_pages.Count} hojas. Seleccione la impresora en Windows.",_printing.Count);
+            if(_transport is not null){await _transport.PrintAsync(_printing,layout,calibration);shown=true;await CompletePrint(_printing.ToArray(),PrintTaskCompletion.Submitted);return;}
             Volatile.Write(ref _taskState,0);
             Activate();
             shown=await PrintManagerInterop.ShowPrintUIForWindowAsync(WinRT.Interop.WindowNative.GetWindowHandle(this));
             if(shown&&_busy)_printStartup.Start();
-            if(!shown){if(reserved)await Change("Failed",_printing,"Windows no abrió el diálogo de impresión");await Load();_message.Text="Windows no abrió el diálogo. Las solicitudes siguen disponibles para reintentar.";}
+            if(!shown){if(reserved)await Change("Failed",_printing,"Windows no abrió el diálogo de impresión");await Load();Report("Failed","Windows no abrió el diálogo. Las solicitudes siguen disponibles para reintentar.");}
         }
         catch(Exception ex)when(ex is ArgumentException or InvalidOperationException or COMException)
-        {if(reserved)await Change("Failed",_printing,"Fallo al abrir impresión de Windows: "+ex.Message);await Load();_message.Text="No se pudo imprimir: "+ex.Message;}
+        {if(reserved)await Change("Failed",_printing,"Fallo al abrir impresión de Windows: "+ex.Message);await Load();Report("Failed","No se pudo imprimir: "+ex.Message);}
         finally{if(!shown){Interlocked.Exchange(ref _taskState,2);_busy=false;}if(!_disposed)UpdatePrintCommands();}
     }
     private async Task<bool> Change(string state,IReadOnlyList<PhysicalPrintRequest> items,string reason)
@@ -177,9 +198,9 @@ public sealed class PhysicalPrintWindow:Window,IPhysicalPrintTransport,IDisposab
         {
             var registered=submitted.Length==0||await Change(completion==PrintTaskCompletion.Submitted?"Submitted":"Failed",submitted,failure??completion.ToString());
             var error=_message.Text;await Load();
-            if(!registered)_message.Text=error+" Actualice la cola antes de reintentar para evitar duplicados.";
-            else if(completion==PrintTaskCompletion.Submitted){foreach(var item in _queue.Items.Cast<PrintQueueItem>().Where(item=>submitted.Any(p=>p.Id==item.Request.Id)).ToArray())if(!_queue.SelectedItems.Contains(item))_queue.SelectedItems.Add(item);_message.Text="Enviado a Windows. Revise las etiquetas impresas y pulse Confirmar impresión.";}
-            else _message.Text=failure??(completion==PrintTaskCompletion.Canceled?"Impresión cancelada. Las etiquetas pueden volver a imprimirse.":"Windows no completó la impresión. Las etiquetas pueden volver a imprimirse.");
+            if(!registered)Report("Unverified",error+" El envío no quedó confirmado en el servidor. Actualice la cola antes de reintentar para evitar duplicados.");
+            else if(completion==PrintTaskCompletion.Submitted){foreach(var item in _queue.Items.Cast<PrintQueueItem>().Where(item=>submitted.Any(p=>p.Id==item.Request.Id)).ToArray())if(!_queue.SelectedItems.Contains(item))_queue.SelectedItems.Add(item);if(submitted.All(p=>_items.Any(current=>current.Id==p.Id&&current.State=="Submitted")))Report("Submitted",$"{submitted.Length} stickers enviados a Windows y registrados en el servidor. Corte sigue pendiente.",submitted.Length);else Report("Unverified","Windows recibió el envío, pero no se pudo verificar su estado en el servidor. Revise la cola antes de reintentar.");}
+            else Report("Failed",failure??(completion==PrintTaskCompletion.Canceled?"Impresión cancelada. Corte sigue pendiente. Las etiquetas pueden volver a imprimirse.":"Windows no completó la impresión. Las etiquetas pueden volver a imprimirse."));
         }
         catch(OperationCanceledException)when(_lifetime.IsCancellationRequested){ }
         finally{_busy=false;if(!_disposed)UpdatePrintCommands();}

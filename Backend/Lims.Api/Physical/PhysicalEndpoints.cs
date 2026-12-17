@@ -50,6 +50,7 @@ internal static class PhysicalEndpoints
             catch(Npgsql.PostgresException ex)when(ex.SqlState=="23505"){return Results.Problem(statusCode:409,detail:"La operación ya existe o cambió de revisión. Vuelva a consultar.");}
         });
         group.MapGet("/programming",async([AsParameters]PhysicalQuery query,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.QueryAsync(query,ct).ConfigureAwait(false)));
+        group.MapGet("/worksheet",async(string code,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.WorksheetAsync(code,ct).ConfigureAwait(false)));
         group.MapGet("/status",async(PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.AvailabilityAsync(ct).ConfigureAwait(false)));
         group.MapGet("/templates",(PhysicalStore store)=>Results.Ok(store.Templates()));
         group.MapGet("/executions/{id:guid}/runs",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.RunsAsync(id,ct).ConfigureAwait(false)));
@@ -60,7 +61,7 @@ internal static class PhysicalEndpoints
             return Results.Ok(await store.ScanAsync(request,Actor(context),ct).ConfigureAwait(false));
         });
         group.MapPost("/stickers",async(PhysicalStickerAction request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.StickerActionAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Stickers);
-        group.MapGet("/prints",async(PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.PrintQueueAsync(ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Stickers);
+        group.MapGet("/prints",async([Microsoft.AspNetCore.Mvc.FromQuery] Guid[]? runIds,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.PrintQueueAsync(ct,runIds).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Stickers);
         group.MapPost("/prints",async(PhysicalPrintAction request,PhysicalStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.PrintActionAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PhysicalPermissions.Stickers);
         group.MapGet("/runs/{id:guid}/forms",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.FormsAsync(id,ct).ConfigureAwait(false)));
         group.MapGet("/runs/{id:guid}/stickers",async(Guid id,PhysicalStore store,CancellationToken ct)=>Results.Ok(await store.StickersAsync(id,ct).ConfigureAwait(false)));

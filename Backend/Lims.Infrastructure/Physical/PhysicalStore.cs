@@ -63,7 +63,7 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
     private static async Task<PhysicalPage> Query(NpgsqlConnection c,NpgsqlTransaction tx,PhysicalQuery q,CancellationToken ct,string? exactJob=null,PhysicalAvailability? availability=null)
     {
         if(q.Search?.Length>200||q.Test?.Length>200||q.Customer?.Length>200||q.Priority?.Length>200||q.Page<1||q.Page>1000000||q.PageSize<1||q.PageSize>500)throw new PlanningValidationException("Consulta fuera de límites (máximo 500 registros por página).");
-        if(q.Tab is not null&&q.Tab!="General"&&!PhysicalStations.All.Contains(q.Tab,StringComparer.Ordinal))throw new PlanningValidationException("Pestaña inválida.");
+        if(q.Tab is not null&&q.Tab!="General"&&q.Tab!="Unconfigured"&&!PhysicalStations.All.Contains(q.Tab,StringComparer.Ordinal))throw new PlanningValidationException("Pestaña inválida.");
         if(q.PendingStation is not null&&!PhysicalStations.All.Contains(q.PendingStation,StringComparer.Ordinal))throw new PlanningValidationException("Estación inválida.");
         var source=await PostgresPlanningStore.PhysicalSource(c,tx,ct).ConfigureAwait(false);
         var from="""
@@ -73,10 +73,6 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
             LEFT JOIN LATERAL(SELECT route FROM planning.physical_routes pr WHERE pr.test=upper(trim(coalesce(x.equivalence,x.original_test))) AND pr.method='' ORDER BY revision DESC LIMIT 1) rt ON true
             WHERE upper(trim(x.laboratory))='PHYSICAL'
             AND (@id::uuid IS NULL OR x.id=@id::uuid) AND (@job::text IS NULL OR upper(trim(e.job))=@job::text)
-            AND (@search='' OR strpos(lower(CASE WHEN x.execution_type='Reanalysis:v1' THEN 'RE'||e.job ELSE e.job END||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')||' '||coalesce([CUSTOMER],'')||' '||coalesce([PRIORITY],'')||' '||coalesce([SCHEDULE],'')),lower(@search))>0)
-            AND (@test='' OR strpos(lower(coalesce(x.equivalence,x.original_test)),lower(@test))>0)
-            AND (@customer='' OR strpos(lower(coalesce([CUSTOMER],'')),lower(@customer))>0)
-            AND (@priority='' OR strpos(lower(coalesce([PRIORITY],'')),lower(@priority))>0)
             """.Replace("EXECUTIONS",source.Executions,StringComparison.Ordinal).Replace("SOURCEJOIN",source.Join,StringComparison.Ordinal)
             .Replace("[CUSTOMER]",source.Customer,StringComparison.Ordinal).Replace("[PRIORITY]",source.Priority,StringComparison.Ordinal).Replace("[SCHEDULE]",source.Schedule,StringComparison.Ordinal);
         if(availability is {TrackingReady:false})
@@ -87,33 +83,39 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
                 "LEFT JOIN (SELECT NULL::jsonb route) rt ON true",StringComparison.Ordinal);
         }
         if(!q.IncludeInactive)from+=" AND ("+source.Active+")";
-        var countFrom=from;
-        if(q.Tab is {} tab&&tab!="General")from+=" AND ("+TabPredicate(tab)+")";
-        if(q.PendingStation is {} station)
-            from+=" AND (r.states->>@pending IN ('Pending','Partial') OR (r.id IS NULL AND rt.route->'order' ? @pending))";
+        var matches="""
+            (@search='' OR strpos(lower(CASE WHEN x.execution_type='Reanalysis:v1' THEN 'RE'||e.job ELSE e.job END||' '||coalesce(x.equivalence,x.original_test)||' '||coalesce(e.buyer,'')||' '||coalesce(e.vendor,'')||' '||coalesce([CUSTOMER],'')||' '||coalesce([PRIORITY],'')||' '||coalesce([SCHEDULE],'')),lower(@search))>0)
+            AND (@test='' OR strpos(lower(coalesce(x.equivalence,x.original_test)),lower(@test))>0)
+            AND (@customer='' OR strpos(lower(coalesce([CUSTOMER],'')),lower(@customer))>0)
+            AND (@priority='' OR strpos(lower(coalesce([PRIORITY],'')),lower(@priority))>0)
+            """.Replace("[CUSTOMER]",source.Customer,StringComparison.Ordinal).Replace("[PRIORITY]",source.Priority,StringComparison.Ordinal).Replace("[SCHEDULE]",source.Schedule,StringComparison.Ordinal);
+        if(q.PendingStation is not null)matches+=" AND (r.states->>@pending IN ('Pending','Partial') OR (r.id IS NULL AND rt.route->'order' ? @pending))";
+        var tabs=PhysicalStations.All.Append("Unconfigured").ToArray();
+        var flags=PhysicalStations.All.Select(s=>TabPredicate(s)).Append(availability is {TrackingReady:false}?"false":"coalesce(jsonb_array_length(coalesce(r.route,rt.route)->'order'),0)=0");
+        var member=q.Tab is null or "General"?"true":"coalesce(stage"+Array.IndexOf(tabs,q.Tab)+",false)";
+        var eligible="matches AND "+member;
         var args=source.Args.Concat(new (string,object?)[]{("id",q.ExecutionId),("job",exactJob),("search",q.Search?.Trim()??""),("test",q.Test?.Trim()??""),("customer",q.Customer?.Trim()??""),("priority",q.Priority?.Trim()??""),("pending",q.PendingStation??""),("limit",q.PageSize),("offset",(q.Page-1)*q.PageSize)}).ToArray();
-        Dictionary<string,int>? counts=null;
-        if(availability is not null)
-        {
-            var countArgs=args.Select(a=>a.Item1 is "search" or "test" or "customer" or "priority"?(a.Item1,(object?)""):a).ToArray();
-            var columns=PhysicalStations.All.Select(s=>"count(*) FILTER(WHERE "+TabPredicate(s)+")::int").Prepend("count(*)::int");
-            await using var countCmd=Cmd(c,tx,source.Prefix+" SELECT "+string.Join(",",columns)+" "+countFrom, countArgs);
-            await using var countReader=await countCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            await countReader.ReadAsync(ct).ConfigureAwait(false);counts=new(StringComparer.Ordinal){{"General",countReader.GetInt32(0)}};
-            for(var i=0;i<PhysicalStations.All.Count;i++)counts.Add(PhysicalStations.All[i],countReader.GetInt32(i+1));
-        }
-        var total=Convert.ToInt32(await Scalar(c,tx,source.Prefix+" SELECT count(*)::int "+from,ct,args).ConfigureAwait(false),CultureInfo.InvariantCulture);
-        var sql=source.Prefix+"""
+        var projection="""
             SELECT x.id,e.id,e.job,coalesce(x.equivalence,x.original_test),e.buyer,e.vendor,e.service,e.in_date,e.due_date,
             coalesce(e.official_fields->>'sampleStatus',e.official_fields->>'jobStatus'),(ACTIVE),coalesce(jc.on_hold,false),
             SCHEDULE,r.id,coalesce(r.number,0),coalesce(r.version,0),r.states::text,rt.route::text,PRIORITY,CUSTOMER,coalesce(r.route,rt.route)::text,x.execution_type
-            """.Replace("ACTIVE",source.Active,StringComparison.Ordinal).Replace("SCHEDULE",source.Schedule,StringComparison.Ordinal).Replace("PRIORITY",source.Priority,StringComparison.Ordinal).Replace("CUSTOMER",source.Customer,StringComparison.Ordinal)+" "+from+" ORDER BY e.due_date NULLS LAST,e.job,x.id LIMIT @limit OFFSET @offset";
+            """.Replace("ACTIVE",source.Active,StringComparison.Ordinal).Replace("SCHEDULE",source.Schedule,StringComparison.Ordinal).Replace("PRIORITY",source.Priority,StringComparison.Ordinal).Replace("CUSTOMER",source.Customer,StringComparison.Ordinal);
+        var prefix=source.Prefix.Length==0?"WITH ":source.Prefix+", ";
+        var sql=prefix+"physical_source(execution_id,episode_id,job,test,buyer,vendor,service,in_date,due_date,admin,active,on_hold,schedule,run_id,number,version,states,configured_route,priority,customer,route,execution_type,matches,stage0,stage1,stage2,stage3,stage4) AS MATERIALIZED ("+
+            projection+", ("+matches+"), "+string.Join(",",flags)+" "+from+"), totals AS (SELECT count(*) FILTER(WHERE "+eligible+")::int AS total,count(*)::int AS general,"+
+            string.Join(",",tabs.Select((_,i)=>"count(*) FILTER(WHERE stage"+i+")::int AS count"+i))+" FROM physical_source) "+
+            "SELECT p.*,totals.* FROM totals LEFT JOIN LATERAL (SELECT * FROM physical_source WHERE "+eligible+
+            " ORDER BY upper(trim(job)),execution_id LIMIT @limit OFFSET @offset) p ON true ORDER BY upper(trim(p.job)),p.execution_id";
+        Dictionary<string,int>? counts=null;var total=0;
         var items=new List<PhysicalRow>();
         await using(var cmd=Cmd(c,tx,sql,args))
         await using(var reader=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
         {
         while(await reader.ReadAsync(ct).ConfigureAwait(false))
         {
+            total=reader.GetInt32(28);
+            if(availability is not null&&counts is null){counts=new(StringComparer.Ordinal){{"General",reader.GetInt32(29)}};for(var i=0;i<tabs.Length;i++)counts.Add(tabs[i],availability.TrackingReady?reader.GetInt32(30+i):0);}
+            if(reader.IsDBNull(0))continue;
             var states=availability is {TrackingReady:false}?PhysicalStations.All.ToDictionary(s=>s,_=>"Unavailable"):Text(reader,16) is {} saved?Decode<Dictionary<string,string>>(saved):Text(reader,17) is {} route?PhysicalRules.Initial(Decode<PhysicalRoute>(route)):PhysicalStations.All.ToDictionary(s=>s,_=>"Unconfigured");
             items.Add(new(reader.GetGuid(0),reader.GetGuid(1),reader.GetString(2),reader.GetString(3),Text(reader,4),Text(reader,5),Text(reader,6),Date(reader,7),Date(reader,8),Text(reader,9),reader.GetBoolean(10),reader.GetBoolean(11),Text(reader,12),Text(reader,18),reader.IsDBNull(13)?null:reader.GetGuid(13),reader.GetInt32(14),reader.GetInt64(15),states,Text(reader,19),Text(reader,20) is {} definition?Decode<PhysicalRoute>(definition).Order:[]){ExecutionType=Text(reader,21)});
         }

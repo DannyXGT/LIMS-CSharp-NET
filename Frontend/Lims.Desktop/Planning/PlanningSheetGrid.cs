@@ -24,6 +24,8 @@ public sealed class PlanningSheetGrid : Grid
     public Func<int,double?>? ProgressValue {get;set;}
     public Func<int,string?>? ProgressColor {get;set;}
     public bool RespectHandledEnter {get;init;}
+    public bool OpenFromAnyCell {get;init;}
+    public bool SingleCellContextSelection {get;init;}
     private readonly double _rowHeight,_headerHeight,_fontSize;private readonly string? _headerColor;
     public bool AllowColumnLayout{get;set;}
     public bool ShowHeaderFilters {get;set;}=true;
@@ -49,7 +51,7 @@ public sealed class PlanningSheetGrid : Grid
     public long SelectionFrames{get;private set;}
     public int RealizedRows=>_realized.Count;
     public long CreatedCells{get;private set;}
-    private bool _dragging,_shiftPressed;private Point _pointer;
+    private bool _dragging,_shiftPressed;private Point _pointer,_dragOrigin;
     public event Action? SelectionChanged;
     public event Func<Task>? CopyRequested;
     public event Func<Task>? PasteRequested;
@@ -93,7 +95,7 @@ public sealed class PlanningSheetGrid : Grid
         SizeChanged+=(_,_)=>UpdateFocus();
         _horizontal.ViewChanged+=(_,_)=>PinJob();
         AddHandler(PointerMovedEvent,new PointerEventHandler(Moved),true);
-        AddHandler(PointerReleasedEvent,new PointerEventHandler((_,e)=>{if(_dragging&&_pointerDirty)ExtendPointer();EndDrag();ReleasePointerCapture(e.Pointer);}),true);
+        AddHandler(PointerReleasedEvent,new PointerEventHandler((_,e)=>{if(_dragging&&_pointerDirty)ExtendPointer();EndDrag();_rows.ReleasePointerCapture(e.Pointer);}),true);
         PointerCaptureLost+=(_,_)=>EndDrag();
         _autoScroll.Tick+=(_,_)=>AutoScroll();
         _rows.AddHandler(KeyDownEvent,new KeyEventHandler(Key),true);
@@ -101,8 +103,9 @@ public sealed class PlanningSheetGrid : Grid
         _rows.LostFocus+=(_,_)=>_shiftPressed=false;
         _rows.AddHandler(DoubleTappedEvent,new DoubleTappedEventHandler(async(_,e)=>
         {
+            EndDrag();
             if(Model.Rows.Count==0)return;
-            if(Model.Columns[Model.Active.Column].Key=="Job"){if(OpenRequested is{} open)await open();}
+            if(OpenFromAnyCell||Model.Columns[Model.Active.Column].Key=="Job"){if(OpenRequested is{} open)await open();}
             else if(Model.Columns[Model.Active.Column].Editable&&EditRequested is{} edit)await edit(Model.Active.Row,Model.Active.Column);
             e.Handled=true;
         }),true);
@@ -224,22 +227,22 @@ public sealed class PlanningSheetGrid : Grid
     private void Pressed(object sender,PointerRoutedEventArgs args)
     {
         var point=args.GetCurrentPoint(_rows);var cell=(SheetCell)((Border)sender).Tag;
-        if(point.Properties.IsRightButtonPressed){if(!Model.Contains(cell.Row,cell.Column)){Model.Select(cell.Row,cell.Column);Changed();}return;}
+        if(point.Properties.IsRightButtonPressed){EndDrag();if(SingleCellContextSelection||!Model.Contains(cell.Row,cell.Column)){Model.Select(cell.Row,cell.Column);Changed();}return;}
         if(!point.Properties.IsLeftButtonPressed)return;
         Model.Select(cell.Row,cell.Column,Shift());Changed();FocusTable(false);_pointer=new(args.GetCurrentPoint(_horizontal).Position.X,point.Position.Y);
         if(args.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Touch)return;
-        _dragging=true;CapturePointer(args.Pointer);_autoScroll.Start();
+        _dragOrigin=_pointer;_dragging=true;_rows.CapturePointer(args.Pointer);
         if(!_frameListening){CompositionTarget.Rendering+=DragFrame;_frameListening=true;}args.Handled=true;
     }
     private void Moved(object sender,PointerRoutedEventArgs args)
-    {if(!_dragging)return;_pointer=new(args.GetCurrentPoint(_horizontal).Position.X,args.GetCurrentPoint(_rows).Position.Y);_pointerDirty=true;args.Handled=true;}
+    {if(!_dragging)return;if(!args.GetCurrentPoint(_rows).Properties.IsLeftButtonPressed){EndDrag();return;}_pointer=new(args.GetCurrentPoint(_horizontal).Position.X,args.GetCurrentPoint(_rows).Position.Y);if(Math.Abs(_pointer.X-_dragOrigin.X)<4&&Math.Abs(_pointer.Y-_dragOrigin.Y)<4)return;_autoScroll.Start();_pointerDirty=true;args.Handled=true;}
     private void DragFrame(object? sender,object args){if(_dragging&&_pointerDirty)ExtendPointer();}
     private void EndDrag(){_dragging=false;_pointerDirty=false;_autoScroll.Stop();if(_frameListening){CompositionTarget.Rendering-=DragFrame;_frameListening=false;}}
     private void VerticalChanged(object? sender,ScrollViewerViewChangedEventArgs args){if(_dragging)_pointerDirty=true;UpdateFocus();}
     private void ExtendPointer()
     {
         _pointerDirty=false;
-        var cell=PlanningSheetGeometry.HitTest(Model.Columns,_pointer.X,_pointer.Y,_horizontal.HorizontalOffset,_vertical?.VerticalOffset??0,FrozenWidth,_rows.ActualHeight);
+        var cell=PlanningSheetGeometry.HitTest(Model.Columns,_pointer.X,_pointer.Y,_horizontal.HorizontalOffset,_vertical?.VerticalOffset??0,FrozenWidth,_rows.ActualHeight,_rowHeight);
         Model.Select(cell.Row,cell.Column,true);Changed();
     }
     private void AutoScroll()

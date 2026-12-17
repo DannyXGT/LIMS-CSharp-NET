@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
@@ -22,9 +22,10 @@ public partial class App
         var scenario=data.TryGetProperty("scenario",out var value)?value.GetString()??"general":"general";
         if(scenario.StartsWith("print-",StringComparison.Ordinal)&&scenario!="print-empty"){await ShowPhysicalPrintAsync(scenario);return;}
         var http=new PhysicalFixtureHttp(scenario);var reader=new PhysicalFixtureReader();
+        var printTransport=scenario.StartsWith("worksheet-",StringComparison.Ordinal)?new PhysicalFixturePrintTransport(http,scenario=="worksheet-failure"):null;
         IReadOnlyList<string> permissions=scenario=="cut-scan"?[PhysicalPermissions.View,PhysicalPermissions.Cut]:scenario=="read-only"?[PhysicalPermissions.View]:PhysicalPermissions.All;
         var profile=new UserProfile(1,"Técnico de Corte · sintético","synthetic.invalid",scenario=="cut-scan"?"Técnico de Corte":"Administrador",null,permissions);
-        var view=new PhysicalProgrammingView(new PlanningApiClient(http),()=>permissions,()=>profile,reader);_physicalView=view;
+        var view=new PhysicalProgrammingView(new PlanningApiClient(http),()=>permissions,()=>profile,reader,printTransport);_physicalView=view;
         var host=new Grid{RequestedTheme=ElementTheme.Dark,Background=PlanningUi.Brush("LimsBackgroundBrush")};host.Children.Add(view);
         var overlay=new ContentControl{Content=host,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};Grid.SetRow(overlay,1);
         var workspace=(Grid)_shell!.FindName("Workspace");if(_physicalOverlay is not null)workspace.Children.Remove(_physicalOverlay);workspace.Children.Add(overlay);_physicalOverlay=overlay;_shell.SelectWorkspace("planning");_shell.SetPlanningWorkspaceAccess(true);
@@ -35,6 +36,51 @@ public partial class App
         var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan"=>"Prepare","verify" or "verify-open" or "parts-editor"=>"Verify",_=>"General"};
         if(tab!="General")await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[tab])!;
         var beforeQueries=http.PageQueries;var beforePrepare=http.Counts()["Prepare"];
+        if(scenario=="search-auto")
+        {
+            var search=(TextBox)Field("_search");search.Text="SYNTHETIC000";search.Text="SYNTHETIC00042";
+            for(var i=0;i<60&&http.PageQueries==beforeQueries;i++)await Task.Delay(25);
+            await Task.Delay(100);
+            if(http.PageQueries!=beforeQueries+1||((List<PhysicalRow>)Field("_rows")).Count!=1)throw new InvalidOperationException("Debounced search did not query the entire source exactly once.");
+        }
+        if(scenario.StartsWith("worksheet-",StringComparison.Ordinal))
+        {
+            if(scenario=="worksheet-open")await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;
+            else reader.Emit("GUAT26000001");
+            for(var i=0;i<120&&printTransport!.Calls==0;i++)await Task.Delay(25);
+            await Task.Delay(150);
+            if(http.ScanCalls!=1||printTransport!.Calls!=1||printTransport.LastItems.Count!=2||printTransport.LastItems.Any(p=>p.Job!="GUAT26000001"))throw new InvalidOperationException("Worksheet did not automatically generate and send exactly its two stickers.");
+            if(http.Rows.Take(2).Any(r=>r.States["Cut"]=="Done"))throw new InvalidOperationException("Printing a worksheet incorrectly marked cutting.");
+            var child=((List<Window>)Field("_windows")).OfType<PhysicalWorksheetWindow>().Single();await CaptureImportWindow(child,"physical-"+scenario+"-progress.png");
+            if(scenario=="worksheet-failure")
+            {
+                if(http.PrintActions.Last().Action!="Failed"||!((TextBlock)typeof(PhysicalWorksheetWindow).GetField("_message",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(child)!).Text.Contains("No se pudo imprimir",StringComparison.Ordinal))throw new InvalidOperationException("Failed print was not shown and persisted.");
+            }
+            else
+            {
+                if(http.PrintActions.Count!=2||http.PrintActions[0].Action!="Reserved"||http.PrintActions[1].Action!="Submitted")throw new InvalidOperationException("The automatic print did not reserve then persist submission.");
+                for(var i=0;i<120&&((List<Window>)Field("_windows")).Count>0;i++)await Task.Delay(25);
+                if(((List<Window>)Field("_windows")).Count!=0||(string)Field("_activeTab")!="Cut")throw new InvalidOperationException("Automatic printing did not return to cutting.");
+                if(scenario=="worksheet-duplicate")
+                {
+                    reader.Emit("GUAT26000001");await Task.Delay(500);
+                    if(printTransport.Calls!=1||http.PrintActions.Count!=2||http.GeneratedStickers!=2)throw new InvalidOperationException("Rescanning the worksheet duplicated printing or identity.");
+                }
+                else
+                {
+                    reader.Emit(PhysicalBarcode.Sticker(1));for(var i=0;i<80&&http.ScanCalls<2;i++)await Task.Delay(25);
+                    if(http.Rows[0].States["Cut"]!="Done"||http.Rows[1].States["Cut"]=="Done")throw new InvalidOperationException("The sticker did not mark exactly its corresponding test as cut.");
+                }
+            }
+            File.WriteAllText(Path.Combine(_directory,"physical-"+scenario+"-workflow.json"),JsonSerializer.Serialize(new{Passed=true,AutomaticGeneration=true,AutomaticPrintStart=true,printTransport.Calls,Stickers=printTransport.LastItems.Select(i=>i.Test),http.GeneratedStickers,Actions=http.PrintActions,Cut=http.Rows[0].States["Cut"],Boundary="Real WinUI scanner and workflow; synthetic HTTP and injected print transport. No physical printer output."}));
+        }
+        if(scenario=="unconfigured")
+        {
+            await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,["Unconfigured"])!;
+            if(((List<PhysicalRow>)Field("_rows")).Count!=1)throw new InvalidOperationException("A missing route was hidden.");
+            await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;
+            var child=((List<Window>)Field("_windows")).OfType<PhysicalRouteWindow>().Single();await Task.Delay(300);await CaptureImportWindow(child,"physical-configure-route.png");
+        }
         if(scenario=="reader-general")
         {
             reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);
@@ -139,7 +185,7 @@ public partial class App
         if(typeof(PhysicalProgrammingView).GetField("_scanInput",BindingFlags.Instance|BindingFlags.NonPublic) is not null)throw new InvalidOperationException("A manual scanner field remains in the view.");
         if(actualCounts is not null&&actualCounts["General"]!=http.Rows.Count&&scenario!="empty")throw new InvalidOperationException("Counts were limited to the current page.");
         if(scenario=="cut-scan"&&(rows[0].States["Cut"]!="Done"||PhysicalWipPresentation.Tone(rows[0],"Cut").Background!="#1b4937"))throw new InvalidOperationException("Completed cutting row was lost or not green.");
-        File.WriteAllText(Path.Combine(_directory,"physical-"+scenario+"-acceptance.json"),JsonSerializer.Serialize(new{Passed=true,Scenario=scenario,Tab=tab,Rows=rows.Count,Counts=actualCounts,ScannerEnabled=canCapture,ManualScannerField=false,ScanCalls=http.ScanCalls,PageQueries=http.PageQueries,NoTableReloadAfterScan=scenario!="cut-scan"||beforeQueries==http.PageQueries,StageStamp=rows.FirstOrDefault()?.Stamps?.GetValueOrDefault("Cut"),sheet.RealizedRows,TableHeight=sheet.ActualHeight,NoHorizontalOverflow=sheet.Model.Columns.Sum(c=>c.Width)<=sheet.ActualWidth+.5,host.XamlRoot.RasterizationScale,Boundary="Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."}));
+        File.WriteAllText(Path.Combine(_directory,"physical-"+scenario+"-acceptance.json"),JsonSerializer.Serialize(new{Passed=true,Scenario=scenario,Tab=(string)Field("_activeTab"),Rows=rows.Count,Counts=actualCounts,ScannerEnabled=canCapture,ManualScannerField=false,ScanCalls=http.ScanCalls,PageQueries=http.PageQueries,NoTableReloadAfterScan=scenario!="cut-scan"||beforeQueries==http.PageQueries,StageStamp=rows.FirstOrDefault()?.Stamps?.GetValueOrDefault("Cut"),sheet.RealizedRows,TableHeight=sheet.ActualHeight,NoHorizontalOverflow=sheet.Model.Columns.Sum(c=>c.Width)<=sheet.ActualWidth+.5,host.XamlRoot.RasterizationScale,Boundary="Real WinUI view and scanner interface; synthetic HTTP and identity. Persistence separately verified in disposable PostgreSQL."}));
         _physicalInspect=async command=>
         {
             if(command.TryGetProperty("expectedScans",out var scans)&&http.ScanCalls!=scans.GetInt32())throw new InvalidOperationException($"Expected {scans.GetInt32()} scans, received {http.ScanCalls}.");
@@ -160,6 +206,15 @@ public partial class App
         var encoder=await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId,stream);
         encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8,Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,(uint)image.PixelWidth,(uint)image.PixelHeight,96,96,pixels);await encoder.FlushAsync();
     }
+    private sealed class PhysicalFixturePrintTransport(PhysicalFixtureHttp http,bool fail):IPhysicalPrintTransport
+    {
+        public int Calls{get;private set;}public List<PhysicalPrintRequest> LastItems{get;private set;}=[];
+        public Task PrintAsync(IReadOnlyList<PhysicalPrintRequest> items,PhysicalPrintLayout layout,bool calibration)
+        {
+            Calls++;LastItems=items.ToList();if(http.PrintActions.LastOrDefault()?.Action!="Reserved")throw new InvalidOperationException("Print transport was invoked before its server reservation.");
+            if(fail)throw new InvalidOperationException("Fallo sintético de impresora para validar recuperación");return Task.CompletedTask;
+        }
+    }
     private sealed class PhysicalFixtureReader:IReportScanner
     {
         public event Action<ReportScannerState>? Status;public event Action<string>? Received;
@@ -173,6 +228,9 @@ public partial class App
         private readonly string _scenario;private readonly List<PhysicalTemplate> _templates;private readonly Dictionary<Guid,PhysicalSpecimenSet> _parts=[];
         public int PageQueries{get;private set;}public int ScanCalls{get;private set;}public int PrintCalls{get;private set;}
         public List<PhysicalRow> Rows{get;}=[];
+        public int GeneratedStickers{get;private set;}
+        public List<PhysicalPrintAction> PrintActions{get;}=[];
+        private readonly List<(Guid Run,PhysicalPrintRequest Request)> _prints=[];
         public PhysicalFixtureHttp(string scenario)
         {
             _scenario=scenario;using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"PhysicalTemplates","physical.crocking.json")));
@@ -186,8 +244,13 @@ public partial class App
                 var stamps=new Dictionary<string,PhysicalStageStamp>();foreach(var stage in route.Where(s=>states[s]=="Done"))stamps.Add(stage,new(2,"Operador anterior · sintético",DateTimeOffset.UtcNow.AddHours(-2),"Diurno"));
                 Rows.Add(new(Guid.NewGuid(),Guid.NewGuid(),$"SYNTHETIC{i:D5}",i%5==0?"ENSAYO CON LAVADO":"CROCKING","Buyer sintético","Vendor sintético","Regular",new(2026,12,9),new(2026,12,10),i%17==0?"NA":i%19==0?"Sin Muestra":null,true,false,"10:30",i%7==0?"VENCIDO":"Regular",Guid.NewGuid(),1,0,states,$"Cliente sintético {i%6+1}",route,stamps));
             }
+            if(scenario.StartsWith("worksheet-",StringComparison.Ordinal)||scenario=="unconfigured")
+            {
+                Rows[0]=Rows[0] with{Job="GUAT26000001",RunId=null};
+                Rows[1]=Rows[1] with{Job="GUAT26000001",EpisodeId=Rows[0].EpisodeId,RunId=null,Test="ENSAYO SIN RUTA",Route=[],States=PhysicalStations.All.ToDictionary(s=>s,_=>"Unconfigured")};
+            }
         }
-        public Dictionary<string,int> Counts()=>_scenario=="empty"?PhysicalStations.All.Prepend("General").ToDictionary(s=>s,_=>0,StringComparer.Ordinal):new(StringComparer.Ordinal){["General"]=Rows.Count,["Cut"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Cut")),["Laundry"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Laundry")),["Prepare"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Prepare")),["Verify"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Verify"))};
+        public Dictionary<string,int> Counts()=>_scenario=="empty"?PhysicalStations.All.Prepend("General").ToDictionary(s=>s,_=>0,StringComparer.Ordinal):new(StringComparer.Ordinal){["General"]=Rows.Count,["Unconfigured"]=Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Unconfigured")),["Cut"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Cut")),["Laundry"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Laundry")),["Prepare"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Prepare")),["Verify"]=_scenario=="missing-schema"?0:Rows.Count(r=>PhysicalWipPresentation.Contains(r,"Verify"))};
         public HttpClient CreateClient(string name)=>new(this,false){BaseAddress=new Uri("https://synthetic.invalid")};
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)
         {
@@ -201,9 +264,34 @@ public partial class App
                 var rows=filtered.Skip((page-1)*500).Take(500).ToList();if(_scenario=="missing-schema")rows=rows.Select(r=>r with{RunId=null,Route=[],Stamps=null,States=PhysicalStations.All.ToDictionary(s=>s,_=>"Unavailable")}).ToList();
                 result=new PhysicalPage(rows,filtered.Count,page,500,new(_scenario!="missing-schema",true,_scenario=="missing-schema"?["physical_runs"]:[],"Puede consultar la planificación. El seguimiento de etapas aún debe habilitarse en el servidor."),Counts());
             }
+            else if(path.EndsWith("/prints",StringComparison.Ordinal))
+            {
+                if(request.Method==HttpMethod.Get)
+                {
+                    var runs=request.RequestUri.Query.TrimStart('?').Split('&',StringSplitOptions.RemoveEmptyEntries).Select(v=>Guid.Parse(v.Split('=')[1])).ToHashSet();
+                    result=_prints.Where(p=>runs.Contains(p.Run)).Select(p=>p.Request).ToArray();
+                }
+                else
+                {
+                    var action=(await request.Content!.ReadFromJsonAsync<PhysicalPrintAction>(cancellationToken))!;PrintActions.Add(action);
+                    foreach(var id in action.PrintIds){var index=_prints.FindIndex(p=>p.Request.Id==id);var item=_prints[index];_prints[index]=(item.Run,item.Request with{State=action.Action});}
+                    result=true;
+                }
+            }
+            else if(path.EndsWith("worksheet",StringComparison.Ordinal))result=new PhysicalPage(Rows.Where(r=>r.Job=="GUAT26000001").ToArray(),Rows.Count(r=>r.Job=="GUAT26000001"),1,500,new(true,false,[]),Counts());
             else if(path.EndsWith("scan",StringComparison.Ordinal))
             {
                 ScanCalls++;var scan=await request.Content!.ReadFromJsonAsync<PhysicalScan>(cancellationToken);var id=PhysicalBarcode.StickerId(scan!.Code);
+                if(scan.Mode=="Stickers")
+                {
+                    var stickers=new List<PhysicalSticker>();
+                    for(var i=0;i<2;i++)if(Rows[i].RunId is null)
+                    {
+                        var run=Guid.NewGuid();Rows[i]=Rows[i] with{RunId=run};var sticker=new PhysicalSticker(i+1,run,Rows[i].Job,Rows[i].Test,PhysicalBarcode.Sticker(i+1),DateTimeOffset.UtcNow);stickers.Add(sticker);
+                        _prints.Add((run,new PhysicalPrintRequest(Guid.NewGuid(),sticker.Id,sticker.Job,sticker.Test,sticker.Barcode,sticker.CreatedAt,"Queued",null,null)));GeneratedStickers++;
+                    }
+                    return new(HttpStatusCode.OK){Content=JsonContent.Create(new PhysicalScanResult(stickers.Count>0?"Success":"Duplicate","Identificaciones verificadas",null,stickers))};
+                }
                 if(id is null||id<1||id>Rows.Count)return Error("Sticker físico desconocido.");var index=(int)id-1;var row=Rows[index];
                 if(!PhysicalWipPresentation.Contains(row,scan.Mode))return Error("Complete las estaciones anteriores antes de continuar.");
                 if(scan.Mode is "Verify" or "Forms")result=new PhysicalScanResult("Open","Seleccione el formato.",row,[],Counts());

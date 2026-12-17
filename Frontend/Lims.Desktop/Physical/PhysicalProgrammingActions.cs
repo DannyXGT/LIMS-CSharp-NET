@@ -46,7 +46,7 @@ public sealed partial class PhysicalProgrammingView
     {
         _status.Text=ScanMode is null?"Consulta":CanCapture?"Escaneo habilitado":"Lectura en pausa";
         _status.Foreground=PlanningUi.Brush(CanCapture?"LimsSuccessBrush":"LimsTextSecondaryBrush");
-        _stationGuide.Text=_actionMode=="Stickers"?"Generar stickers · escanee la worksheet":_actionMode=="Forms"?"Generar hojas · escanee el sticker":_activeTab=="General"?"Seleccione una estación para registrar lecturas":_scannerPaused?"Pulse F8 para reactivar":_windows.Count>0?"Continúe en la ventana del ensayo":_popupCount>0?"Cierre el menú para continuar escaneando":CanCapture?PhysicalStations.Label(_activeTab)+" · escanee directamente":"Escaneo no disponible en esta estación";
+        _stationGuide.Text=_actionMode=="Stickers"?"Generar stickers · escanee la worksheet":_actionMode=="Forms"?"Generar hojas · escanee el sticker":_activeTab=="Unconfigured"?"Pruebas pendientes de configurar sus estaciones":_activeTab=="General"?"Escanee la worksheet para imprimir stickers o seleccione una estación":_scannerPaused?"Pulse F8 para reactivar":_windows.Count>0?"Continúe en la ventana del ensayo":_popupCount>0?"Cierre el menú para continuar escaneando":CanCapture?PhysicalStations.Label(_activeTab)+" · escanee directamente":"Escaneo no disponible en esta estación";
     }
     private void RefreshActions()
     {

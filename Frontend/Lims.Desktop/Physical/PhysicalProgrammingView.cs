@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Lims.Contracts.Authentication;
 using Lims.Contracts.Physical;
 using Lims.Contracts.Planning;
@@ -12,9 +12,10 @@ namespace Lims.Desktop.Physical;
 
 public sealed partial class PhysicalProgrammingView:Grid,IDisposable
 {
-    private static readonly string[] Tabs=["General","Cut","Laundry","Prepare","Verify"];
+    private static readonly string[] Tabs=["General","Cut","Laundry","Prepare","Verify","Unconfigured"];
+    private readonly IPhysicalPrintTransport? _worksheetTransport;
     private readonly PlanningApiClient _api;private readonly Func<IReadOnlyList<string>> _permissions;private readonly Func<UserProfile?> _profile;
-    private readonly PlanningSheetGrid _sheet=new(true,"Tabla de Programación Física",29,34,12){ShowHeaderFilters=false,ShowHeaderSort=false,RespectHandledEnter=true};
+    private readonly PlanningSheetGrid _sheet=new(true,"Tabla de Programación Física",29,34,12){ShowHeaderFilters=false,ShowHeaderSort=false,RespectHandledEnter=true,OpenFromAnyCell=true,SingleCellContextSelection=true};
     private readonly TextBox _search=PlanningUi.Field("",max:200),_test=PlanningUi.Field("",max:200);
     private readonly TextBox _customerFilter=PlanningUi.Field("Cliente",max:200),_priorityFilter=PlanningUi.Field("Prioridad",max:200);
     private readonly TextBlock _status=PlanningUi.Text("Solo lectura",11),_user=PlanningUi.Text("",11),_role=PlanningUi.Text("",11),_reader=PlanningUi.Text("USB teclado en espera",11),_receipt=PlanningUi.Text("",12),_totalText=PlanningUi.Text("Consultando…",12),_pageText=PlanningUi.Text("",12);
@@ -25,16 +26,22 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
     private Button _previous=null!,_next=null!;private Border _header=null!;private MenuFlyout _actions=null!;
     private readonly List<Window> _windows=[];private List<PhysicalRow> _rows=[];
     private string _activeTab="General";private string? _actionMode;private int _page=1,_total;private double _layoutWidth;private bool _includeInactive,_loading,_trackingReady,_disposed,_tableOnly;
+    private readonly DispatcherTimer _searchDelay=new(){Interval=TimeSpan.FromMilliseconds(350)};
     private CancellationTokenSource? _query;private readonly CancellationTokenSource _lifetime=new();
-    public PhysicalProgrammingView(PlanningApiClient api,Func<IReadOnlyList<string>> permissions,Func<UserProfile?>? profile=null,IReportScanner? scanner=null)
+    public PhysicalProgrammingView(PlanningApiClient api,Func<IReadOnlyList<string>> permissions,Func<UserProfile?>? profile=null,IReportScanner? scanner=null,IPhysicalPrintTransport? worksheetTransport=null)
     {
-        _api=api;_permissions=permissions;_profile=profile??(()=>null);_serial=scanner??new ReportScanner();BuildLayout();ConfigureScanner();
+        _api=api;_worksheetTransport=worksheetTransport;_permissions=permissions;_profile=profile??(()=>null);_serial=scanner??new ReportScanner();BuildLayout();ConfigureScanner();
         _sheet.Model.DisplayValue=(i,key)=>i<_rows.Count?Value(_rows[i],key):"";
         _sheet.RowTone=i=>i<_rows.Count?PhysicalWipPresentation.Tone(_rows[i],_activeTab):null;
         _sheet.CellForegroundResource=(i,key)=>key=="Priority"&&i<_rows.Count&&string.Equals(_rows[i].Priority?.Trim(),"VENCIDO",StringComparison.OrdinalIgnoreCase)?"LimsWarningBrush":null;
         _sheet.ProgressValue=i=>i<_rows.Count?PhysicalWipPresentation.Progress(_rows[i]):null;
         _sheet.ProgressColor=i=>i<_rows.Count?(_rows[i].States.GetValueOrDefault("Verify")=="Done"?"#249c65":_rows[i].States.GetValueOrDefault("Prepare")=="Done"?"#7960dc":_rows[i].States.GetValueOrDefault("Cut")=="Done"?"#ed971d":"#2496cf"):null;
         _sheet.OpenRequested+=OpenSelected;
+        _sheet.CellMenu.Items.Clear();
+        var open=new MenuFlyoutItem{Text="Abrir ensayo / worksheet"};open.Click+=async(_,_)=>await OpenSelected();_sheet.CellMenu.Items.Add(open);
+        var copy=new MenuFlyoutItem{Text="Copiar selección"};copy.Click+=(_,_)=>{var data=new Windows.ApplicationModel.DataTransfer.DataPackage();data.SetText(_sheet.Model.Copy());Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);};_sheet.CellMenu.Items.Add(copy);
+        _search.TextChanged+=(_,_)=>{_searchDelay.Stop();if(_visible&&!_disposed&&_actionMode!="Stickers")_searchDelay.Start();};
+        _searchDelay.Tick+=async(_,_)=>{_searchDelay.Stop();_page=1;await Load();};
         _sheet.SizeChanged+=(_,e)=>{if(Math.Abs(e.NewSize.Width-_layoutWidth)>10){_layoutWidth=e.NewSize.Width;ConfigureColumns();}};
         _search.KeyDown+=async(_,e)=>{if(e.Key==VirtualKey.Enter&&PhysicalBarcode.StickerId(_search.Text) is null){e.Handled=true;_page=1;await Load();}};
         Loaded+=(_,_)=>{_visible=true;StartReader();UpdateCommands();};Unloaded+=(_,_)=>{_visible=false;StopReader();if(!_disposed)_query?.Cancel();};
@@ -42,7 +49,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         ConfigureColumns();UpdateCommands();
     }
     private bool Has(string permission)=>_permissions().Contains(permission,StringComparer.Ordinal);
-    private string? ScanMode=>_actionMode??(_activeTab=="General"?null:_activeTab);
+    private string? ScanMode=>_actionMode??(_activeTab is "General" or "Unconfigured"?null:_activeTab);
     private bool CanScan=>!_disposed&&_trackingReady&&ScanMode is {} mode&&Has(PhysicalPermissions.ForMode(mode));
     private async Task SelectTab(string tab)
     {
@@ -50,7 +57,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
     }
     public async Task Load()
     {
-        if(_disposed)return;_query?.Cancel();_query?.Dispose();_query=new();var ct=_query.Token;_loading=true;_progress.Visibility=Visibility.Visible;UpdateCommands();
+        if(_disposed)return;_searchDelay.Stop();_query?.Cancel();_query?.Dispose();_query=new();var ct=_query.Token;_loading=true;_progress.Visibility=Visibility.Visible;UpdateCommands();
         var query=$"programming?Page={_page}&PageSize=500&Tab={_activeTab}&Search={Uri.EscapeDataString(_search.Text)}&Test={Uri.EscapeDataString(_test.Text)}&Customer={Uri.EscapeDataString(_customerFilter.Text)}&Priority={Uri.EscapeDataString(_priorityFilter.Text)}&IncludeInactive={_includeInactive}";
         try
         {
@@ -77,9 +84,11 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
             var old=_rows[index];if(_counts is not null)foreach(var tab in Tabs)_counts[tab]=Math.Max(0,_counts.GetValueOrDefault(tab)+(PhysicalWipPresentation.Contains(row,tab)?1:0)-(PhysicalWipPresentation.Contains(old,tab)?1:0));
             _rows[index]=row;_sheet.Model.Rows[index]=ShellRow(row);
         }
-        else if(PhysicalWipPresentation.Contains(row,_activeTab)&&MatchesSearch(row))
+        else if(_page==1&&PhysicalWipPresentation.Contains(row,_activeTab)&&MatchesSearch(row))
         {
-            _rows.Insert(0,row);_sheet.Model.Rows.Insert(0,ShellRow(row));if(_rows.Count>500){_rows.RemoveAt(500);_sheet.Model.Rows.RemoveAt(500);}
+            var position=_rows.FindIndex(r=>StringComparer.OrdinalIgnoreCase.Compare(r.Job.Trim(),row.Job.Trim())>0||string.Equals(r.Job.Trim(),row.Job.Trim(),StringComparison.OrdinalIgnoreCase)&&StringComparer.Ordinal.Compare(r.ExecutionId.ToString(),row.ExecutionId.ToString())>0);
+            if(position<0)position=_rows.Count;
+            _rows.Insert(position,row);_sheet.Model.Rows.Insert(position,ShellRow(row));if(_rows.Count>500){_rows.RemoveAt(500);_sheet.Model.Rows.RemoveAt(500);}
         }
         _sheet.Paint();Empty("","",_rows.Count==0);UpdateCommands();
     }
@@ -96,8 +105,28 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
             _=>row.States.TryGetValue(key,out var state)?PhysicalStations.State(state):"—"};
     }
     private static PlanningRow ShellRow(PhysicalRow r)=>new(r.EpisodeId,r.ExecutionId,r.Job,r.InDate,r.DueDate,r.Test,r.Test,"PHYSICAL",r.Service,null,null,"",null,null,"Native",r.Buyer,r.Vendor,false);
-    private Task OpenSelected(){var index=_sheet.Model.Active.Row;if(index>=0&&index<_rows.Count&&_rows[index].RunId is not null){if(_activeTab=="Cut"&&Has(PhysicalPermissions.Cut))IdentifySelected();else OpenWork(_rows[index],false);}return Task.CompletedTask;}
-    private void IdentifySelected(){var index=_sheet.Model.Active.Row;if(index>=0&&index<_rows.Count&&_rows[index].RunId is not null)Track(new PhysicalSpecimensWindow(_api,_rows[index],_permissions,Updated));else Notify("Corte","Identificar partes","Seleccione primero un ensayo con sticker físico.",InfoBarSeverity.Warning);}
+    private Task OpenSelected()
+    {
+        var index=_sheet.Model.Active.Row;if(index<0||index>=_rows.Count)return Task.CompletedTask;
+        var row=_rows[index];
+        if(_activeTab=="Unconfigured")ConfigureRoute(row);
+        else if(row.RunId is null)OpenWorksheet(row.Job);
+        else if(_activeTab=="Cut"&&Has(PhysicalPermissions.Cut))IdentifySelected();
+        else OpenWork(row,false);
+        return Task.CompletedTask;
+    }
+    private void OpenWorksheet(string code)
+    {
+        if(!Has(PhysicalPermissions.Stickers)){Notify(code,"Worksheet","Su usuario necesita permiso para generar e imprimir stickers físicos.",InfoBarSeverity.Warning);return;}
+        _actionMode=null;if(_activeTab!="Cut")_ = SelectTab("Cut");
+        Track(new PhysicalWorksheetWindow(_api,code,_permissions,Track,()=>Load(),_worksheetTransport));
+    }
+    private void ConfigureRoute(PhysicalRow row)
+    {
+        if(!Has(PhysicalPermissions.Configure)){Notify(row.Job,row.Test,"Esta prueba requiere configurar su ruta. Solicite a un administrador las estaciones que corresponden.",InfoBarSeverity.Warning);return;}
+        Track(new PhysicalRouteWindow(_api,row.Test,()=>Load()));
+    }
+    private void IdentifySelected(){var index=_sheet.Model.Active.Row;if(index>=0&&index<_rows.Count){if(_rows[index].RunId is not null)Track(new PhysicalSpecimensWindow(_api,_rows[index],_permissions,Updated));else OpenWorksheet(_rows[index].Job);}}
     private void OpenWork(PhysicalRow row,bool create)
     {
         var window=new PhysicalWorkWindow(_api,row,_permissions,Updated,create);Track(window);
@@ -105,7 +134,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
     private void Track(Window window){_windows.Add(window);_keyboard.Clear();UpdateCommands();PlanningUi.Track(window);window.Closed+=(_,_)=>{_windows.Remove(window);if(!_disposed){UpdateCommands();FocusScanner();}};window.Activate();}
     public void Clear()
     {
-        _query?.Cancel();_trackingReady=false;_actions.Hide();_filterFlyout.Hide();_readerFlyout.Hide();StopReader();_queue.Clear();_failed=null;_notifications.ClearMessages();_rows.Clear();_sheet.Model.Rows.Clear();_counts=null;_total=0;
+        _searchDelay.Stop();_query?.Cancel();_trackingReady=false;_actions.Hide();_filterFlyout.Hide();_readerFlyout.Hide();StopReader();_queue.Clear();_failed=null;_notifications.ClearMessages();_rows.Clear();_sheet.Model.Rows.Clear();_counts=null;_total=0;
         foreach(var window in _windows.ToArray()){if(window is PhysicalWorkWindow editor)editor.ForceClose();else window.Close();}UpdateCommands();
     }
     public void Dispose(){if(_disposed)return;Clear();_disposed=true;_query?.Dispose();_query=null;_lifetime.Cancel();_lifetime.Dispose();_serial.Dispose();_notifications.Dispose();GC.SuppressFinalize(this);}

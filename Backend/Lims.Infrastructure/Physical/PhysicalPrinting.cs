@@ -17,15 +17,16 @@ public sealed partial class PhysicalStore
         var stickers=await StickersAsync(run,ct).ConfigureAwait(false);var sticker=stickers.Count>0?stickers[0]:throw new PlanningValidationException("La ejecución no tiene identificación.");
         return await ScanAsync(new(request,"Prepare",sticker.Barcode,station,forms),actor,ct).ConfigureAwait(false);
     }
-    public async Task<IReadOnlyList<PhysicalPrintRequest>> PrintQueueAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<PhysicalPrintRequest>> PrintQueueAsync(CancellationToken ct,IReadOnlyList<Guid>? runIds=null)
     {
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);
+        if(runIds?.Count>500)throw new PlanningValidationException("La impresión admite hasta 500 ensayos por worksheet.");
         await using var cmd=Cmd(c,null,"""
             SELECT p.id,s.id,e.job,coalesce(x.equivalence,x.original_test),s.barcode,s.created_at,p.state,p.printer,p.error
             FROM planning.physical_prints p JOIN planning.physical_stickers s ON s.id=p.sticker_id
             JOIN planning.physical_runs r ON r.id=s.run_id JOIN planning.executions x ON x.id=r.execution_id JOIN planning.episodes e ON e.id=x.episode_id
-            WHERE p.state IN ('Queued','Failed','Reserved','Submitted') ORDER BY p.created_at,p.id LIMIT 2500
-            """);
+            WHERE p.state IN ('Queued','Failed','Reserved','Submitted') AND (NOT @scoped OR r.id=ANY(@runs)) ORDER BY p.created_at,p.id LIMIT 2500
+            """,("scoped",runIds is not null),("runs",runIds?.ToArray()??Array.Empty<Guid>()));
         var items=new List<PhysicalPrintRequest>();await using var reader=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while(await reader.ReadAsync(ct).ConfigureAwait(false))items.Add(new(reader.GetGuid(0),reader.GetInt64(1),reader.GetString(2),reader.GetString(3),reader.GetString(4),reader.GetFieldValue<DateTimeOffset>(5),reader.GetString(6),Text(reader,7),Text(reader,8)));return items;
     }

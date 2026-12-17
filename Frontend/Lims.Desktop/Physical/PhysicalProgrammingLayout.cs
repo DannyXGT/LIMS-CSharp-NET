@@ -66,7 +66,7 @@ public sealed partial class PhysicalProgrammingView
         foreach(var tab in Tabs)
         {
             rail.ColumnDefinitions.Add(new(){Width=GridLength.Auto});var key=tab;
-            var label=PlanningUi.Text(tab=="General"?"General":PhysicalStations.Label(tab),13);
+            var label=PlanningUi.Text(tab=="General"?"General":tab=="Unconfigured"?"Sin ruta":PhysicalStations.Label(tab),13);
             label.FontWeight=Microsoft.UI.Text.FontWeights.SemiBold;label.TextWrapping=TextWrapping.NoWrap;
             var count=PlanningUi.Text("—",11,true);_tabCounts.Add(key,count);
             var badge=new Border{Child=count,Padding=new Thickness(6,2,6,2),CornerRadius=new CornerRadius(4),Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush")};
@@ -81,7 +81,7 @@ public sealed partial class PhysicalProgrammingView
             cell.Children.Add(indicator);_tabIndicators.Add(key,indicator);_tabButtons.Add(key,button);
             Grid.SetColumn(cell,index++);rail.Children.Add(cell);
         }
-        _stationAction=PhysicalVisuals.Command("",()=>{if(_activeTab=="Cut")IdentifySelected();else if(_activeTab=="Prepare")BeginAction("Forms");return Task.CompletedTask;});
+        _stationAction=PhysicalVisuals.Command("",()=>{if(_activeTab=="Cut")IdentifySelected();else if(_activeTab=="Unconfigured")_ = OpenSelected();else if(_activeTab=="Prepare")BeginAction("Forms");return Task.CompletedTask;});
         var navigation=new ScrollViewer{Content=rail,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalAlignment=HorizontalAlignment.Left};
         PlanningUi.Place(_workPanel,PlanningUi.Split(navigation,_stationAction),0);
     }
@@ -143,10 +143,10 @@ public sealed partial class PhysicalProgrammingView
     private void ConfigureColumns()
     {
         _sheet.Model.Columns.Clear();
-        var extra=(int)Math.Floor(_sheet.ActualWidth)-2-(_activeTab=="General"?970:980);
+        var extra=(int)Math.Floor(_sheet.ActualWidth)-2-(_activeTab is "General" or "Unconfigured"?970:980);
         var testExtra=Math.Max(0,extra)/4;
         var columns=new List<SheetColumn>{new("Job","JOB",120),new("DueDate","ENTREGA",85),new("Test","PRUEBA",150+testExtra)};
-        if(_activeTab=="General")columns.AddRange([new("Priority","PRIORIDAD",90),new("Customer","CLIENTE",Math.Max(120,185+extra-testExtra)),new("Schedule","HORARIO",80),new("Admin","CONDICIÓN",115)]);
+        if(_activeTab is "General" or "Unconfigured")columns.AddRange([new("Priority","PRIORIDAD",90),new("Customer","CLIENTE",Math.Max(120,185+extra-testExtra)),new("Schedule","HORARIO",80),new("Admin","CONDICIÓN",115)]);
         else columns.AddRange([new("StationState","ESTADO",90),new("Actor","RESPONSABLE",Math.Max(120,155+extra-testExtra)),new("Date","FECHA",85),new("Time","HORA",75),new("Shift","TURNO",75)]);
         columns.Add(new("Progress","AVANCE",145));_sheet.Model.Columns.AddRange(columns);_sheet.RebuildColumns();
     }
@@ -166,8 +166,8 @@ public sealed partial class PhysicalProgrammingView
         }
         _clearFilters.Visibility=string.IsNullOrWhiteSpace(_search.Text+_test.Text+_customerFilter.Text+_priorityFilter.Text)&&!_includeInactive?Visibility.Collapsed:Visibility.Visible;
         _environment.Text="Turno "+(_shift.SelectedItem as string??"—");
-        _stationAction.Visibility=_activeTab=="Cut"&&Has(PhysicalPermissions.Cut)||_activeTab=="Prepare"&&Has(PhysicalPermissions.Forms)?Visibility.Visible:Visibility.Collapsed;
-        _stationAction.Content=_activeTab=="Cut"?"Identificar partes":"Generar hojas";_stationAction.IsEnabled=_trackingReady;
+        _stationAction.Visibility=_activeTab=="Cut"&&Has(PhysicalPermissions.Cut)||_activeTab=="Prepare"&&Has(PhysicalPermissions.Forms)||_activeTab=="Unconfigured"&&Has(PhysicalPermissions.Configure)?Visibility.Visible:Visibility.Collapsed;
+        _stationAction.Content=_activeTab=="Cut"?"Identificar partes":_activeTab=="Unconfigured"?"Configurar ruta":"Generar hojas";_stationAction.IsEnabled=_trackingReady;
         _previous.IsEnabled=!_loading&&_page>1;_next.IsEnabled=!_loading&&_page*500<_total;
         if(_popupCount==0)RefreshActions();
     }

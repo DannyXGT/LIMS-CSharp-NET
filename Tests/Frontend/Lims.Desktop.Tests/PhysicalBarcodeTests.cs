@@ -7,6 +7,8 @@ namespace Lims.Desktop.Tests;
 
 public sealed class PhysicalBarcodeTests
 {
+    [Theory][InlineData("GUAT26012345",true)][InlineData("LIMS1|JOB|GUAT26012345",true)][InlineData("LIMS1-JOB-GUBT26012345",true)][InlineData("CROCKING",false)][InlineData("PH1ZZ",false)][InlineData("AR12345",false)]
+    public void WorksheetCandidatesDoNotCaptureOrdinarySearchesOrOtherIdentityNamespaces(string code,bool expected)=>Assert.Equal(expected,PhysicalBarcode.IsWorksheet(code));
     [Theory][InlineData(1L)][InlineData(2100L)][InlineData(123456789L)][InlineData(9007199254740991L)]
     public void RealCode128LibraryRoundTripsStickerIdentity(long id)
     {

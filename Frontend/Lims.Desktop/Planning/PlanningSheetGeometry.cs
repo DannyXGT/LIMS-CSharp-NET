@@ -2,9 +2,9 @@ namespace Lims.Desktop.Planning;
 
 public static class PlanningSheetGeometry
 {
-    public static SheetCell HitTest(IReadOnlyList<SheetColumn> columns,double x,double y,double horizontal,double vertical,double frozenWidth,double viewportHeight)
+    public static SheetCell HitTest(IReadOnlyList<SheetColumn> columns,double x,double y,double horizontal,double vertical,double frozenWidth,double viewportHeight,double rowHeight=32)
     {
-        var row=(int)Math.Floor((Math.Clamp(y,0,Math.Max(0,viewportHeight-.01))+vertical)/32);
+        var row=(int)Math.Floor((Math.Clamp(y,0,Math.Max(0,viewportHeight-.01))+vertical)/rowHeight);
         var position=Math.Max(0,x)+(x<frozenWidth?0:horizontal);var column=0;
         while(column<columns.Count-1&&position>=columns[column].Width){position-=columns[column].Width;column++;}
         return new(row,column);

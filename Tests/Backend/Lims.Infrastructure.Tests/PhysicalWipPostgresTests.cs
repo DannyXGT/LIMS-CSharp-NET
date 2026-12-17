@@ -37,14 +37,61 @@ public sealed partial class PlanningPostgresTests
         Assert.Contains((await store.QueryAsync(new(Tab:"Prepare"),default)).Items,r=>r.RunId==wash.RunId);
         Assert.Single((await store.QueryAsync(new(Tab:"Laundry"),default)).Items);
     }
+    [PlanningDatabaseFact]public async Task PhysicalWorksheetLookupIsReadOnlyAndMissingRoutesAreVisibleWithoutInventingStations()
+    {
+        await using var db=await TestDatabase.Create();await SeedPhysical(db);
+        await db.Sql("INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin) SELECT gen_random_uuid(),episode_id,'OTHER PHYSICAL','OTHER PHYSICAL','OTHER PHYSICAL','PHYSICAL','Manual' FROM planning.executions LIMIT 1");
+        var store=new PhysicalStore(db._database,new(),new SyntheticPhysicalRenderer());
+        var worksheet=await store.WorksheetAsync("LIMS1|JOB|SYNTHETICPHYSICAL",default);
+        Assert.Equal(2,worksheet.Total);Assert.All(worksheet.Items,r=>Assert.Null(r.RunId));
+        Assert.Equal(0L,await db.Scalar("SELECT count(*) FROM planning.physical_stickers"));
+        var missing=await store.QueryAsync(new(Tab:"Unconfigured"),default);
+        Assert.Equal("OTHER PHYSICAL",Assert.Single(missing.Items).Test);Assert.Equal(1,missing.Counts!["Unconfigured"]);
+        Assert.Single((await store.QueryAsync(new(Tab:"Cut"),default)).Items);
+        await store.ConfigureRouteAsync(Guid.NewGuid(),new("OTHER PHYSICAL",null,1,["Laundry","Prepare","Verify"]),"Synthetic method requires laundry",1,default);
+        Assert.Empty((await store.QueryAsync(new(Tab:"Unconfigured"),default)).Items);
+        Assert.Single((await store.QueryAsync(new(Tab:"Laundry"),default)).Items);
+        Assert.Single((await store.QueryAsync(new(Tab:"Cut"),default)).Items);
+    }
+    [PlanningDatabaseFact]public async Task PhysicalWorksheetPrintingScopesReservationsAndSubmissionWithoutMarkingCutOrDuplicatingStickers()
+    {
+        await using var db=await TestDatabase.Create();await SeedPhysical(db);
+        await db.Sql("INSERT INTO planning.episodes(id,job) VALUES('14000000-0000-0000-0000-000000000001','GUAT26000002');INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin) VALUES(gen_random_uuid(),'14000000-0000-0000-0000-000000000001','CROCKING','CROCKING','CROCKING','PHYSICAL','Manual')");
+        var store=new PhysicalStore(db._database,new(),new SyntheticPhysicalRenderer());
+        var first=Assert.Single((await store.ScanAsync(Scan("Stickers","SYNTHETICPHYSICAL"),1,default)).Stickers);
+        var other=Assert.Single((await store.ScanAsync(Scan("Stickers","GUAT26000002"),1,default)).Stickers);
+        Assert.Empty(await store.PrintQueueAsync(default,[]));
+        var queued=Assert.Single(await store.PrintQueueAsync(default,[first.RunId]));Assert.Equal(first.Id,queued.StickerId);
+        await store.PrintActionAsync(new(Guid.NewGuid(),"Reserved",[queued.Id],"SYNTHETIC-STATION"),1,default);
+        await store.PrintActionAsync(new(Guid.NewGuid(),"Submitted",[queued.Id],"SYNTHETIC-STATION"),1,default);
+        Assert.Equal("Submitted",Assert.Single(await store.PrintQueueAsync(default,[first.RunId])).State);
+        Assert.Equal("Queued",Assert.Single(await store.PrintQueueAsync(default,[other.RunId])).State);
+        Assert.Empty((await store.ScanAsync(Scan("Stickers","SYNTHETICPHYSICAL"),1,default)).Stickers);
+        Assert.Equal("Pending",Assert.Single((await store.WorksheetAsync("SYNTHETICPHYSICAL",default)).Items).States["Cut"]);
+        await store.ScanAsync(Scan("Cut",first.Barcode),1,default);
+        Assert.Equal("Done",Assert.Single((await store.WorksheetAsync("SYNTHETICPHYSICAL",default)).Items).States["Cut"]);
+        Assert.Equal("Pending",Assert.Single((await store.WorksheetAsync("GUAT26000002",default)).Items).States["Cut"]);
+    }
+    [PlanningDatabaseFact]public async Task PhysicalJobsSortAscendingAcrossDeliveryDatesAndEmptyPagesKeepTotals()
+    {
+        await using var db=await TestDatabase.Create();await SeedPhysical(db);
+        await db.Sql("INSERT INTO planning.episodes(id,job,in_date,due_date) VALUES('13000000-0000-0000-0000-000000000001','GUAT26000001',current_date,current_date+10),('13000000-0000-0000-0000-000000000002','GUAT26000002',current_date,current_date-10);INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin) SELECT gen_random_uuid(),id,'CROCKING','CROCKING','CROCKING','PHYSICAL','Manual' FROM planning.episodes WHERE job LIKE 'GUAT2600000%'");
+        var store=new PhysicalStore(db._database,new(),new SyntheticPhysicalRenderer());
+        var page=await store.QueryAsync(new(Search:"GUAT2600000",PageSize:1),default);Assert.Equal("GUAT26000001",Assert.Single(page.Items).Job);Assert.Equal(2,page.Total);
+        Assert.Equal("GUAT26000002",Assert.Single((await store.QueryAsync(new(Search:"GUAT2600000",PageSize:1,Page:2),default)).Items).Job);
+        var empty=await store.QueryAsync(new(Search:"GUAT2600000",Page:5),default);Assert.Empty(empty.Items);Assert.Equal(2,empty.Total);Assert.Equal(3,empty.Counts!["General"]);
+    }
     [PlanningDatabaseFact]public async Task PhysicalWipCountsAndSearchUseTheWholeSourceBeyondFiveHundredVisibleRows()
     {
         await using var db=await TestDatabase.Create();await SeedPhysical(db);
-        await db.Sql("INSERT INTO planning.episodes(id,job,buyer,vendor,service,in_date,due_date) SELECT gen_random_uuid(),'SYNTHETICPAGING'||i,'Synthetic buyer','Synthetic vendor','Regular',current_date,current_date FROM generate_series(1,500) AS i;INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin) SELECT gen_random_uuid(),id,'CROCKING','CROCKING','CROCKING','PHYSICAL','Manual' FROM planning.episodes WHERE job LIKE 'SYNTHETICPAGING%';");
+        await db.Sql("INSERT INTO planning.episodes(id,job,buyer,vendor,service,in_date,due_date) SELECT gen_random_uuid(),'SYNTHETICPAGING'||i,'Synthetic buyer','Synthetic vendor','Regular',current_date,current_date FROM generate_series(1,5000) AS i;INSERT INTO planning.executions(id,episode_id,original_test,test_key,equivalence,laboratory,origin) SELECT gen_random_uuid(),id,'CROCKING','CROCKING','CROCKING','PHYSICAL','Manual' FROM planning.episodes WHERE job LIKE 'SYNTHETICPAGING%';");
         var store=new PhysicalStore(db._database,new(),new SyntheticPhysicalRenderer());
-        var first=await store.QueryAsync(new(Tab:"Cut"),default);Assert.Equal(500,first.Items.Count);Assert.Equal(501,first.Total);Assert.Equal(501,first.Counts!["General"]);Assert.Equal(501,first.Counts["Cut"]);Assert.DoesNotContain(first.Items,r=>r.Job=="SYNTHETICPHYSICAL");
-        Assert.Single((await store.QueryAsync(new(Page:2,Tab:"Cut"),default)).Items);
+        var timer=System.Diagnostics.Stopwatch.StartNew();
+        var first=await store.QueryAsync(new(Tab:"Cut"),default);Assert.Equal(500,first.Items.Count);Assert.Equal(5001,first.Total);Assert.Equal(5001,first.Counts!["General"]);Assert.Equal(5001,first.Counts["Cut"]);Assert.DoesNotContain(first.Items,r=>r.Job=="SYNTHETICPHYSICAL");
+        Assert.Equal(500,(await store.QueryAsync(new(Page:2,Tab:"Cut"),default)).Items.Count);
+        Assert.Single((await store.QueryAsync(new(Page:11,Tab:"Cut"),default)).Items);
         Assert.Equal("SYNTHETICPHYSICAL",Assert.Single((await store.QueryAsync(new(Search:"SYNTHETICPHYSICAL",Tab:"Cut"),default)).Items).Job);
-        var absent=await store.QueryAsync(new(Customer:"Missing client",Tab:"Cut"),default);Assert.Empty(absent.Items);Assert.Equal(501,absent.Counts!["Cut"]);
+        Console.WriteLine($"Physical local synthetic benchmark: 5,001 rows; initial page, page 2, last page and targeted search = {timer.ElapsedMilliseconds} ms total");
+        var absent=await store.QueryAsync(new(Customer:"Missing client",Tab:"Cut"),default);Assert.Empty(absent.Items);Assert.Equal(5001,absent.Counts!["Cut"]);
     }
 }

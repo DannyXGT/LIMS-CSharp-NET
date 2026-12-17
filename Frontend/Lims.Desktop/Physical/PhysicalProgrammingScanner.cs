@@ -1,4 +1,4 @@
-﻿using Lims.Contracts.Physical;
+using Lims.Contracts.Physical;
 using Lims.Desktop.Planning;
 using Lims.Contracts.Planning;
 using Microsoft.UI.Xaml.Automation;
@@ -23,7 +23,7 @@ public sealed partial class PhysicalProgrammingView
     private string? _readerPort,_reportedPortError;
     private int _receivedScans;
     private int _readerBaud=int.TryParse(Environment.GetEnvironmentVariable("LIMS_SCANNER_BAUD"),out var baud)&&baud>0?baud:9600;
-    private UIElement? _inputRoot;private DateTimeOffset _lastCharacter;
+    private UIElement? _inputRoot;private DateTimeOffset _lastCharacter,_keyboardStarted;
     private TypedEventHandler<UIElement,CharacterReceivedRoutedEventArgs> _characterHandler=null!;private KeyEventHandler _terminatorHandler=null!;
     private void ConfigureScanner()
     {
@@ -64,14 +64,14 @@ public sealed partial class PhysicalProgrammingView
     private void OnCharacter(UIElement sender,CharacterReceivedRoutedEventArgs e)
     {
         if(!_visible||_disposed||_windows.Count>0||_popupCount>0||e.Character<32||Modifier(VirtualKey.Control)||Modifier(VirtualKey.Menu))return;
-        var now=DateTimeOffset.UtcNow;if(now-_lastCharacter>TimeSpan.FromMilliseconds(650))_keyboard.Clear();_lastCharacter=now;
+        var now=DateTimeOffset.UtcNow;if(now-_lastCharacter>TimeSpan.FromMilliseconds(650)){_keyboard.Clear();_keyboardStarted=now;}if(_keyboardStarted==default)_keyboardStarted=now;_lastCharacter=now;
         _keyboard.Append(char.ConvertFromUtf32((int)e.Character));_keyboardIdle.Stop();_keyboardIdle.Start();
     }
     private void OnTerminator(object sender,KeyRoutedEventArgs e){if(e.Key is VirtualKey.Enter or VirtualKey.Tab&&FlushKeyboard())e.Handled=true;}
     private bool FlushKeyboard()
     {
-        _keyboardIdle.Stop();var code=_keyboard.Flush();if(code is null||!_visible||_disposed||_windows.Count>0||_popupCount>0)return false;
-        if(ScanMode!="Stickers"&&PhysicalBarcode.StickerId(code) is null&&!ReportBarcode.IsReportCandidate(code)&&!System.Text.RegularExpressions.Regex.IsMatch(code,@"^(?:\][A-Za-z][0-9])?PH[0-9]",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return false;
+        _keyboardIdle.Stop();var code=_keyboard.Flush();var fastWorksheet=_keyboardStarted!=default&&_lastCharacter-_keyboardStarted<TimeSpan.FromMilliseconds(300);_keyboardStarted=default;if(code is null||!_visible||_disposed||_windows.Count>0||_popupCount>0)return false;
+        if(ScanMode!="Stickers"&&!(PhysicalBarcode.IsWorksheet(code)&&(FocusManager.GetFocusedElement(XamlRoot) is not TextBox||fastWorksheet))&&PhysicalBarcode.StickerId(code) is null&&!ReportBarcode.IsReportCandidate(code)&&!System.Text.RegularExpressions.Regex.IsMatch(code,@"^(?:\][A-Za-z][0-9])?PH[0-9]",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return false;
         if(FocusManager.GetFocusedElement(XamlRoot) is TextBox field&&field.Text.EndsWith(code,StringComparison.OrdinalIgnoreCase))field.Text=field.Text[..^code.Length];
         SetReaderConnection("USB teclado activo",true);Receive(code);return true;
     }
@@ -79,14 +79,15 @@ public sealed partial class PhysicalProgrammingView
     private void Receive(string code)
     {
         if(!_visible||_disposed||string.IsNullOrWhiteSpace(code))return;
-        _receivedScans++;var received=DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6));
+        _searchDelay.Stop();_receivedScans++;var received=DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6));
         var printable=new string(code.Where(c=>!char.IsControl(c)).Take(100).ToArray());
         _readerActivity.Text=$"{_receivedScans:N0} lecturas recibidas · última {received:HH:mm:ss}\n{printable}";
         ToolTipService.SetToolTip(_readerButton,_reader.Text+"\n"+_readerActivity.Text);
-        string? blocked=!_trackingReady?"El servidor aún no tiene habilitado el seguimiento físico.":_scannerPaused?"El lector está pausado. Pulse F8 para reactivar y vuelva a escanear.":_windows.Count>0?"La lectura no se registró. Cierre la ventana del ensayo antes de escanear en otra estación.":ScanMode is null?"General es de consulta. Seleccione Corte, Lavandería, Preparación o Verificación. Para una worksheet, use Acciones → Generar stickers.":!CanScan?"No tiene permiso para registrar lecturas en esta estación.":null;
+        if((ScanMode=="Stickers"||PhysicalBarcode.IsWorksheet(code))&&_windows.Count==0&&_popupCount==0&&!_scannerPaused){if(_activeTab is "General" or "Cut"||ScanMode=="Stickers")OpenWorksheet(code);else Notify(printable,"Worksheet","Escanee la worksheet en Corte para generar e imprimir sus stickers.",InfoBarSeverity.Warning);return;}
+        string? blocked=!_trackingReady?"El servidor aún no tiene habilitado el seguimiento físico.":_scannerPaused?"El lector está pausado. Pulse F8 para reactivar y vuelva a escanear.":_windows.Count>0?"La lectura no se registró. Cierre la ventana del ensayo antes de escanear en otra estación.":ScanMode is null?"General es de consulta. Seleccione Corte, Lavandería, Preparación o Verificación. En Corte, escanee la worksheet para generar e imprimir sus stickers.":!CanScan?"No tiene permiso para registrar lecturas en esta estación.":null;
         if(blocked is not null){Notify(printable,"Lectura recibida",blocked,InfoBarSeverity.Warning);return;}
         if(ScanMode!="Stickers"&&PhysicalBarcode.StickerId(code) is null)
-        {Notify(printable,"Lectura recibida","Código no válido para esta estación. Escanee el sticker físico completo; para una worksheet use Acciones → Generar stickers.",InfoBarSeverity.Warning);return;}
+        {Notify(printable,"Lectura recibida","Código no válido para esta estación. Escanee el sticker físico completo; para una worksheet vuelva a Corte y escanéela directamente.",InfoBarSeverity.Warning);return;}
         if(_queue.Count>=100){Notify(code,PhysicalStations.Label(ScanMode!),"Espere: hay 100 lecturas pendientes de confirmar.",InfoBarSeverity.Warning);return;}
         _queue.Enqueue(new(Guid.NewGuid(),ScanMode!,code,Environment.MachineName,Shift:_shift.SelectedItem as string));_ = Drain();
         if(_popupCount>0)Notify(printable,PhysicalStations.Label(ScanMode!),"Lectura en cola. Se confirmará al cerrar el menú.",InfoBarSeverity.Informational);

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Lims.Contracts.Physical;
 using Lims.Desktop.Planning;
 using Lims.DesignSystem.Controls;
@@ -29,7 +29,7 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
     private readonly Dictionary<string,Func<string>> _values=new(StringComparer.Ordinal);private IReadOnlyList<PhysicalTemplate> _templates=[];private IReadOnlyList<PhysicalForm> _items=[];private PhysicalForm? _selected;private bool _dirty,_selecting;
     public PhysicalWorkWindow(PlanningApiClient api,PhysicalRow row,Func<IReadOnlyList<string>> permissions,Action<PhysicalRow> updated,bool startWithNewForm=false)
     {
-        _api=api;_row=row;_viewRun=row.RunId!.Value;_permissions=permissions;_updated=updated;Title=$"CROCKING · {row.Job}";ConsultationVisuals.FitWindow(this,1240,780);
+        _api=api;_row=row;_viewRun=row.RunId!.Value;_permissions=permissions;_updated=updated;Title=$"{row.Test} · {row.Job}";ConsultationVisuals.FitWindow(this,1240,780);
         var layout=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);layout.Padding=new Thickness(14);layout.RowSpacing=10;layout.Background=PlanningUi.Brush("LimsBackgroundBrush");
         _runSelector.Header=null;_runSelector.MinWidth=180;
         var heading=PlanningUi.Rows(GridLength.Auto,GridLength.Auto);heading.RowSpacing=5;PlanningUi.Place(heading,PlanningUi.Split(PhysicalVisuals.Identity($"{row.Job} · {row.Test}"),_runSelector),0);PlanningUi.Place(heading,_summary,1);PlanningUi.Place(layout,PhysicalVisuals.Panel(heading),0);

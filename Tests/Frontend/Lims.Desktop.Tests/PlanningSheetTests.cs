@@ -1,4 +1,4 @@
-﻿using Lims.Contracts.Planning;
+using Lims.Contracts.Planning;
 using Lims.Desktop.Planning;
 
 namespace Lims.Desktop.Tests;
@@ -77,6 +77,13 @@ public sealed class PlanningSheetTests
         Assert.Equal(new SheetCell(11,2),PlanningSheetGeometry.HitTest(columns,220,31.75,130.5,320.25,220,400));
         Assert.Equal(new SheetCell(10,1),PlanningSheetGeometry.HitTest(columns,100,0,130.5,320.25,220,400));
         Assert.Equal(0,PlanningSheetGeometry.EdgeStep(200,400));Assert.True(PlanningSheetGeometry.EdgeStep(-20,400)<PlanningSheetGeometry.EdgeStep(10,400));
+    }
+    [Fact]
+    public void PhysicalRowsUseTheirActualHeightForSelectionAfterScrolling()
+    {
+        SheetColumn[] columns=[new("Job","JOB",120),new("Test","Prueba",160)];
+        Assert.Equal(new SheetCell(100,0),PlanningSheetGeometry.HitTest(columns,20,14.5,0,2900,120,500,29));
+        Assert.Equal(new SheetCell(101,1),PlanningSheetGeometry.HitTest(columns,150,29,0,2900,120,500,29));
     }
     [Fact]
     public void ReloadUsesOneCollectionNotificationAndGroupedSourcesCannotBecomeAnArbitraryWrite()

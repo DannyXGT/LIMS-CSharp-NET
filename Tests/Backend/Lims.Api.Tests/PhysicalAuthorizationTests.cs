@@ -17,7 +17,7 @@ public sealed partial class PlanningAuthorizationTests
         Assert.All(templates,t=>{Assert.Empty(t.File);Assert.Null(t.PdfFile);Assert.Empty(t.Cells);Assert.Null(t.PdfPlacements);Assert.NotEmpty(t.Fields!);});
     }
     [Theory]
-    [InlineData("programming")][InlineData("templates")][InlineData("prints")][InlineData("status")]
+    [InlineData("worksheet?code=GUAT26000001")][InlineData("programming")][InlineData("templates")][InlineData("prints")][InlineData("status")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/specimens")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/forms")][InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/stickers")]
     [InlineData("runs/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/history")][InlineData("forms/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/reports")]
