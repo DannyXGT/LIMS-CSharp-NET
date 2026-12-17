@@ -15,7 +15,7 @@ if(-not $SkipBuild){
     if($LASTEXITCODE -ne 0){throw 'No se pudo compilar la validación nativa de Biblioteca.'}
 }
 $result=Join-Path $evidence 'biblioteca.json'
-foreach($file in @($result,(Join-Path $evidence 'window.json'))){if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file -Force}}
+foreach($file in @($result,(Join-Path $evidence 'window.json'),(Join-Path $evidence 'error.txt'),(Join-Path $evidence 'crash.txt'))){if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file -Force}}
 & $runner -Action Start -SkipBuild -IsolatedIdentity -EvidenceFolder $folder
 $deadline=[DateTime]::UtcNow.AddSeconds(30)
 while(-not(Test-Path -LiteralPath (Join-Path $evidence 'window.json'))){if([DateTime]::UtcNow -gt $deadline){throw 'No arrancó la ventana aislada de Biblioteca; revise launch.err.log.'};Start-Sleep -Milliseconds 100}
