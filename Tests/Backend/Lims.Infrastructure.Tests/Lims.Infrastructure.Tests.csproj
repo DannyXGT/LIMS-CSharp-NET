@@ -28,6 +28,7 @@
   <ItemGroup>
     <Content Include="../../../Backend/Lims.Api/Templates/Physical/*" Link="PhysicalTemplates/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../scripts/planning/*-cierres-gestiones.sql" Link="DeploymentSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../scripts/planning/upgrade-biblioteca*.sql" Link="DeploymentSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../scripts/users/*.sql" Link="UserDeploymentSql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

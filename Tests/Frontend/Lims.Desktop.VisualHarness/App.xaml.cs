@@ -153,6 +153,7 @@ public partial class App : Microsoft.UI.Xaml.Application
                 case "reportReaderBatch": await ValidateReportReaderBatchAsync(); break;
                 case "closures": await ValidateClosuresAsync(); break;
                 case "planningWorkflows": await ValidateWorkflowsAsync(); break;
+                case "biblioteca": await ValidateBibliotecaAsync(); break;
                 case "closuresSelectionCapture": await SaveClosureImage((FrameworkElement)_window!.Content,"cierres-seleccion-celdas.png"); break;
                 case "reportScannerMessageBox": await ShowReportScannerMessageBoxAsync(); break;
                 case "alerts":

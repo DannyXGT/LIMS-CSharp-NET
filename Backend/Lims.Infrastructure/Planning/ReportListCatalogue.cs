@@ -12,6 +12,8 @@ public sealed partial class PostgresPlanningStore
     }
     private static async Task<ReportCatalogue> ReadReportCatalogue(NpgsqlConnection c,NpgsqlTransaction tx,CancellationToken ct)
     {
+        // Biblioteca assignments are persisted snapshots. Reads must never reclassify them.
+        if(await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false))return new("",[],new Dictionary<string,PlanningEquivalence>());
         if(!await HasReactCatalogue(c,tx,ct).ConfigureAwait(false))return new("",[],new Dictionary<string,PlanningEquivalence>());
         var maps=await ReactMappings(c,tx,ct).ConfigureAwait(false);
         var items=maps.ToDictionary(x=>PlanningReconciler.TestKey(x.OriginalTest),StringComparer.Ordinal);

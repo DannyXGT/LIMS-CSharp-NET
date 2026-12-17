@@ -9,7 +9,7 @@ public static class PlanningLimits
 }
 public sealed record PlanningSourceRow(string File, string Sheet, int Row, string Job, string? Test, WipValues? Wip, string Fields,PlanningOfficialState? Official=null,string? SourceLaboratory=null,string? SourceEquivalence=null,long? ReactRowId=null);
 public sealed record PlanningImportInput(ImportCut Cut, byte[] Summary, byte[] Report, string SummaryName, string ReportName,
-    string Fingerprint, IReadOnlyList<FileCoverage> Files, IReadOnlyList<PlanningSourceRow> Rows, IReadOnlyList<ImportIssue> Issues,string? SourceSnapshotToken=null);
+    string Fingerprint, IReadOnlyList<FileCoverage> Files, IReadOnlyList<PlanningSourceRow> Rows, IReadOnlyList<ImportIssue> Issues,string? SourceSnapshotToken=null,bool BibliotecaActive=false);
 public sealed record StoredEpisode(Guid Id, string Job, WipValues Wip, long Version, IReadOnlyList<string> ManualFields, DateOnly? SourceInDate = null,PlanningOfficialState? Official=null,bool HasSummarySource=false);
 public sealed record StoredExecution(Guid Id, Guid EpisodeId, string OriginalTest, string? Equivalence, string? Laboratory, string Origin,string? ExecutionType=null,bool NoProgram=false,bool HasReportSource=false);
 public sealed record StoredSourceIdentity(string ReportHash,int Row,string Sheet,Guid ExecutionId);
@@ -18,7 +18,7 @@ public sealed record ProposedExecution(Guid Id, Guid EpisodeId, string Job, stri
     string? Laboratory, bool NoProgram, string Action, IReadOnlyList<int> SourceRows,string? Rule=null,Guid? ParentExecutionId=null,string Origin="ReportList",long? ReactRowId=null);
 public sealed record PlanningPlan(IReadOnlyList<ProposedEpisode> Episodes, IReadOnlyList<ProposedExecution> Executions,
     IReadOnlyList<ImportChange> Changes, IReadOnlyList<ImportReview> Reviews, IReadOnlyList<ImportIssue> Issues,
-    IReadOnlyList<PlanningAdmission>? Admissions=null,string? ReactStateToken=null,string? RulesVersion=null);
+    IReadOnlyList<PlanningAdmission>? Admissions=null,string? ReactStateToken=null,string? RulesVersion=null,long? BibliotecaVersion=null,IReadOnlyDictionary<Guid,BibliotecaResolution>? BibliotecaResolutions=null,string? BibliotecaStateToken=null);
 public sealed class PlanningConflictException(string message) : Exception(message);
 public sealed class PlanningValidationException(string message) : Exception(message);
 

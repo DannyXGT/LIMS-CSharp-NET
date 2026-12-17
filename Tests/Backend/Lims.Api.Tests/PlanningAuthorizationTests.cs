@@ -27,6 +27,9 @@ public sealed partial class PlanningAuthorizationTests : IDisposable
     [InlineData("/api/planning/report-list/closures")]
     [InlineData("/api/planning/closures")]
     [InlineData("/api/planning/workflows")]
+    [InlineData("/api/planning/biblioteca/")]
+    [InlineData("/api/planning/biblioteca/jobs/J1")]
+    [InlineData("/api/planning/biblioteca/issues")]
     [InlineData("/api/planning/closures/detail?job=J1&fingerprint=00000000000000000000000000000000")]
     [InlineData("/api/planning/closures/export")]
     [InlineData("/api/planning/imports")]
@@ -60,6 +63,14 @@ public sealed partial class PlanningAuthorizationTests : IDisposable
     [InlineData("/api/planning/report-list/scan","POST")]
     [InlineData("/api/planning/reviews/decision","PUT")]
     [InlineData("/api/planning/access/users/42","PUT")]
+    [InlineData("/api/planning/biblioteca/entries/LIMS-00001","PUT")]
+    [InlineData("/api/planning/biblioteca/aliases","POST")]
+    [InlineData("/api/planning/biblioteca/panels","POST")]
+    [InlineData("/api/planning/biblioteca/rules","POST")]
+    [InlineData("/api/planning/biblioteca/recalculate-open","POST")]
+    [InlineData("/api/planning/biblioteca/activation","PUT")]
+    [InlineData("/api/planning/biblioteca/import","POST")]
+    [InlineData("/api/planning/biblioteca/import-preview","POST")]
     public async Task ReadPermissionDoesNotAuthorizeDirectWritesEvenWithOldAdministratorToken(string path,string method)
     {
         _factory.SetIdentity("Analista",PlanningPermissions.View);_client.DefaultRequestHeaders.Authorization=Token();

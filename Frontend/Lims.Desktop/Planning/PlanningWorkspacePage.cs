@@ -62,6 +62,7 @@ public sealed class PlanningWorkspacePage : Page, IDisposable
                 Tab("Report List / Digitación",_reportList,()=>_reportList.OpenDigitization());
                 Tab("Cierres",_closures,()=>_closures.Load());
                 Tab("Gestiones de pruebas",_workflows,()=>_workflows.Load());
+                var library=new BibliotecaView(_api,()=>_current?.Permissions??[],()=>_current?.Administration==true);Tab("Biblioteca Maestra",library,()=>library.Load());
                 if(access.Permissions.Contains(Lims.Contracts.Physical.PhysicalPermissions.View,StringComparer.Ordinal))Tab("Programación Física",_physical,()=>_physical.Load());
                 if(access.Permissions.Contains(PlanningPermissions.Import,StringComparer.Ordinal))Tab("Importaciones",_imports,()=>_imports.Load());
                 Tab("Bandejas de revisión",_imports,()=>_imports.OpenReviewWorkspace());

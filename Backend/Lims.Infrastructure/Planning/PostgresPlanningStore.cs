@@ -74,7 +74,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         return result;
     }
     public async Task<IReadOnlyList<PlanningEquivalence>> EquivalencesAsync(CancellationToken ct)
-    { await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false); return await HasReactCatalogue(c,null,ct).ConfigureAwait(false)?await ReactMappings(c,null,ct).ConfigureAwait(false):await Mappings(c,null,ct).ConfigureAwait(false); }
+    { await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false); return await PostgresBiblioteca.Enabled(c,null,ct).ConfigureAwait(false)||await HasReactCatalogue(c,null,ct).ConfigureAwait(false)?await ReactMappings(c,null,ct).ConfigureAwait(false):await Mappings(c,null,ct).ConfigureAwait(false); }
     private static async Task<List<PlanningEquivalence>> Mappings(NpgsqlConnection c,NpgsqlTransaction? tx,CancellationToken ct)
     {
         // Legacy HTML also stores the explicit NO PROGRAMAR decision in the laboratory field. Preserve its original values.
@@ -96,7 +96,9 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
             await RequireReactSchema(c,tx,ct).ConfigureAwait(false);reactToken=await ReadReactStateToken(c,tx,ct).ConfigureAwait(false);
             if(input.SourceSnapshotToken is not null&&input.SourceSnapshotToken!=reactToken)throw new PlanningConflictException("Las tablas de React cambiaron al preparar la revisión. Actualice la instantánea.");
         }
-        await using(var find=Command(c,tx,"SELECT preview::text,status FROM planning.batches WHERE fingerprint=@hash AND (status='Applied' OR (actor_id=@actor AND base_revision=@revision AND (@react::text IS NULL OR plan->>'reactStateToken'=@react) AND (@rules::text IS NULL OR plan->>'rulesVersion'=@rules)))",("hash",input.Fingerprint),("actor",actor),("revision",revision),("react",reactToken),("rules",input.Cut.Policy=="HtmlReact"?PlanningImportRules.Version:null)))
+        var libraryToken=await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false)?await PostgresBiblioteca.StateToken(c,tx,ct).ConfigureAwait(false):"";
+        if(libraryToken.Length>0){await PostgresBiblioteca.Run(c,tx,"SELECT pg_advisory_xact_lock(17122026)",ct).ConfigureAwait(false);libraryToken=await PostgresBiblioteca.StateToken(c,tx,ct).ConfigureAwait(false);}
+        await using(var find=Command(c,tx,"SELECT preview::text,status FROM planning.batches WHERE fingerprint=@hash AND (status='Applied' OR (actor_id=@actor AND base_revision=@revision AND coalesce(plan->>'bibliotecaStateToken','')=@biblioteca AND (@react::text IS NULL OR plan->>'reactStateToken'=@react) AND (@rules::text IS NULL OR plan->>'rulesVersion'=@rules)))",("hash",input.Fingerprint),("actor",actor),("revision",revision),("react",reactToken),("biblioteca",libraryToken),("rules",input.Cut.Policy=="HtmlReact"?PlanningImportRules.Version:null)))
         await using(var r=await find.ExecuteReaderAsync(ct).ConfigureAwait(false))
             if(await r.ReadAsync(ct).ConfigureAwait(false)) return Read<PlanningImportPreview>(r.GetString(0)) with { Status=r.GetString(1) };
         var jobs=input.Rows.Select(r=>r.Job).Distinct(StringComparer.Ordinal).ToArray();
@@ -106,8 +108,11 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         await using(var cmd=Command(c,tx,"SELECT DISTINCT b.report_sha256,s.row_number,s.sheet,s.execution_id FROM planning.source_rows s JOIN planning.batches b ON b.id=s.batch_id WHERE b.status='Applied' AND b.report_sha256=@hash AND s.file IN ('Report List','Side2','React Active') AND s.execution_id IS NOT NULL",("hash",PlanningImportReader.Hash(input.Report))))
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
             while(await r.ReadAsync(ct).ConfigureAwait(false))links.Add(new(r.GetString(0),r.GetInt32(1),r.GetString(2),r.GetGuid(3)));
-        var maps=input.Cut.Policy=="ReactTable"?ReactSnapshotMappings(input,await ReactMappings(c,tx,ct).ConfigureAwait(false)):input.Cut.Policy=="HtmlReactSide2"?PlanningImportReader.SupplementMappings(input):input.Cut.Policy=="HtmlReact"?await ReactMappings(c,tx,ct).ConfigureAwait(false):await Mappings(c,tx,ct).ConfigureAwait(false);
+        var libraryEnabled=await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false);
+        input=input with{BibliotecaActive=libraryEnabled};
+        var maps=libraryEnabled?await ReactMappings(c,tx,ct).ConfigureAwait(false):input.Cut.Policy=="ReactTable"?ReactSnapshotMappings(input,await ReactMappings(c,tx,ct).ConfigureAwait(false)):input.Cut.Policy=="HtmlReactSide2"?PlanningImportReader.SupplementMappings(input):input.Cut.Policy=="HtmlReact"?await ReactMappings(c,tx,ct).ConfigureAwait(false):await Mappings(c,tx,ct).ConfigureAwait(false);
         var plan=PlanningReconciler.Plan(input,episodes,executions,maps,links);
+        if(libraryEnabled)plan=await BibliotecaPlan(c,tx,input,plan,episodes,executions,ct).ConfigureAwait(false);
         if(input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable")plan=(await PrepareReactPlan(c,tx,plan,ct).ConfigureAwait(false)) with{ReactStateToken=reactToken};
         var assignedJobs=await AssignedTestJobs(c,tx,jobs,ct).ConfigureAwait(false);
         plan=plan with{Reviews=plan.Reviews.Where(r=>r.Category!="SummaryWithoutReport"||!assignedJobs.Contains(r.Job)).ToArray()};
@@ -128,7 +133,7 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         await Execute(c,tx,"""
             INSERT INTO planning.batches(id,fingerprint,status,actor_id,base_revision,cut_window,day,summary_name,report_name,summary_sha256,report_sha256,summary_data,report_data,input,plan,preview)
             VALUES(@id,@hash,'Preview',@actor,@revision,@window,@day,@summary,@report,@sha,@rsha,@sbytes,@rbytes,@input::jsonb,@plan::jsonb,@preview::jsonb)
-            ON CONFLICT(fingerprint) DO UPDATE SET base_revision=EXCLUDED.base_revision,plan=EXCLUDED.plan,preview=EXCLUDED.preview,created_at=now()
+            ON CONFLICT(fingerprint) DO UPDATE SET base_revision=EXCLUDED.base_revision,input=EXCLUDED.input,plan=EXCLUDED.plan,preview=EXCLUDED.preview,created_at=now()
             RETURNING id
             """,ct,("id",id),("hash",input.Fingerprint),("actor",actor),("revision",revision),("window",input.Cut.Window),("day",input.Cut.Day),
             ("summary",input.SummaryName),("report",input.ReportName),("sha",PlanningImportReader.Hash(input.Summary)),("rsha",PlanningImportReader.Hash(input.Report)),
@@ -164,6 +169,13 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
             await Execute(c,tx,"LOCK TABLE public.planificacion_activa,public.planificacion_archivada,public.planificacion_test_map IN SHARE ROW EXCLUSIVE MODE",ct).ConfigureAwait(false);
             if(plan.ReactStateToken!=await ReadReactStateToken(c,tx,ct).ConfigureAwait(false))throw new PlanningConflictException("Las tablas de React cambiaron después de la revisión. Valide de nuevo antes de confirmar.");
         }
+        var libraryNow=await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false);
+        if(libraryNow!=input.BibliotecaActive)throw new PlanningConflictException("Cambió el clasificador activo; prepare nuevamente el lote.");
+        if(plan.BibliotecaVersion is not null)
+        {
+            var current=await PostgresBiblioteca.Load(c,tx,ct,[]).ConfigureAwait(false);
+            if(!libraryNow||current.Version!=plan.BibliotecaVersion||plan.BibliotecaStateToken!=await PostgresBiblioteca.StateToken(c,tx,ct).ConfigureAwait(false))throw new PlanningConflictException("Biblioteca cambió; vuelva a preparar el lote.");
+        }
         var audit=new List<ImportAudit>();
         if(input.Cut.Policy=="HtmlReactSide2")await Execute(c,tx,"UPDATE planning.episodes SET manual_fields=array_remove(array_remove(manual_fields,'InDate'),'DueDate') WHERE id=ANY(@ids)",ct,("ids",plan.Episodes.Select(e=>e.Id).ToArray())).ConfigureAwait(false);
         await CopyEpisodes(c,tx,id,plan.Episodes,ct).ConfigureAwait(false);
@@ -177,6 +189,9 @@ public sealed partial class PostgresPlanningStore(PlanningDatabase database, Pla
         foreach(var change in plan.Changes.Where(c=>c.Entity=="Classification"&&c.EpisodeId is not null))
             audit.Add(new(change.EpisodeId!.Value,"ClassificationSourceObserved",new{BatchId=id,change.OriginalTest,Before=JsonSerializer.Deserialize<JsonElement>(change.Before),After=JsonSerializer.Deserialize<JsonElement>(change.After),input.Cut.Policy}));
         await CopyExecutions(c,plan.Executions,ct).ConfigureAwait(false);
+        if(plan.BibliotecaResolutions is not null)
+            foreach(var (execution,resolution) in plan.BibliotecaResolutions)
+                await PostgresBiblioteca.Run(c,tx,"INSERT INTO biblioteca.snapshots(execution_id,data,actor,reason) VALUES(@id,@data::jsonb,@actor,'Importación normal Report List')",ct,("id",execution),("data",PostgresBiblioteca.Encode(resolution)),("actor",actor)).ConfigureAwait(false);
         if(input.Cut.Policy is "HtmlReact" or "HtmlReactSide2" or "ReactTable")
             await Execute(c,tx,"""
                 UPDATE planning.executions e SET equivalence=r.equivalence,laboratory=r.laboratory,no_program=r.no_program,

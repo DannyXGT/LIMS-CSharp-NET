@@ -91,6 +91,7 @@ public sealed partial class PostgresPlanningStore
         ArgumentNullException.ThrowIfNull(request);var reason=Reason(request.Reason);var test=Required(request.OriginalTest,2048,"Prueba original");
         var equivalent=request.NoProgram?null:Required(request.Equivalence,512,"Equivalencia");var lab=request.NoProgram?null:Required(request.Laboratory,200,"Laboratorio");var key=PlanningReconciler.TestKey(test);
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+        if(await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false))throw new PlanningValidationException("Biblioteca es la autoridad activa. Publique la clasificación desde Biblioteca Maestra.");
         await Revision(c,tx,true,ct).ConfigureAwait(false);
         if(await HasReactCatalogue(c,tx,ct).ConfigureAwait(false))
         {

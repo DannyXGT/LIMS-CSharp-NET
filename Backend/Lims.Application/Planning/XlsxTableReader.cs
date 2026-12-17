@@ -20,13 +20,16 @@ public static class XlsxTableReader
     { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 64L * 1024 * 1024 };
 
     public static SpreadsheetTable Read(byte[] bytes, IReadOnlyList<string> requiredHeaders, CancellationToken ct = default)=>ReadWithHeaderKey(bytes,requiredHeaders,null,ct);
-    public static SpreadsheetTable ReadWithHeaderKey(byte[] bytes,IReadOnlyList<string> requiredHeaders,Func<string,string>? headerKey,CancellationToken ct=default)
+    public static SpreadsheetTable ReadWithHeaderKey(byte[] bytes,IReadOnlyList<string> requiredHeaders,Func<string,string>? headerKey,CancellationToken ct=default)=>ReadWithHeaderKey(bytes,requiredHeaders,headerKey,false,ct);
+    public static SpreadsheetTable ReadWithHeaderKey(byte[] bytes,IReadOnlyList<string> requiredHeaders,Func<string,string>? headerKey,bool evidence,CancellationToken ct=default)
     {
-        if (bytes.Length == 0 || bytes.Length > PlanningLimits.MaxFileBytes) throw new InvalidDataException("Tamaño XLSX inválido (máximo 5 MiB).");
+        if (bytes.Length == 0 || bytes.Length > (evidence?32*1024*1024:PlanningLimits.MaxFileBytes)) throw new InvalidDataException("Tamaño XLSX inválido.");
+        var maxRows=evidence?500000:MaxRows;var maxPart=evidence?512L*1024*1024:64L*1024*1024;
+        var settings=Settings.Clone();settings.MaxCharactersInDocument=maxPart;
         using var stream = new MemoryStream(bytes, false);
         using var zip = new ZipArchive(stream, ZipArchiveMode.Read);
         if (zip.Entries.Count > 200 || zip.Entries.Select(e => e.FullName).Distinct(StringComparer.Ordinal).Count() != zip.Entries.Count ||
-            zip.Entries.Any(e => e.Length > 64L * 1024 * 1024) || zip.Entries.Sum(e => e.Length) > 100L * 1024 * 1024)
+            zip.Entries.Any(e => e.Length > maxPart) || zip.Entries.Sum(e => e.Length) > (evidence?768L*1024*1024:100L*1024*1024))
             throw new InvalidDataException("El contenido expandido del XLSX excede los límites o tiene partes duplicadas.");
         if (zip.Entries.Any(e => e.FullName.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException("No se admiten macros.");
@@ -36,7 +39,7 @@ public static class XlsxTableReader
         var strings = new List<string>();
         if (zip.GetEntry("xl/sharedStrings.xml") is { } shared)
         {
-            using var input = shared.Open(); using var reader = XmlReader.Create(input, Settings);
+            using var input = shared.Open(); using var reader = XmlReader.Create(input, settings);
             while (reader.Read())
             {
                 ct.ThrowIfCancellationRequested();
@@ -59,13 +62,13 @@ public static class XlsxTableReader
             var part = target.StartsWith('/') ? target.TrimStart('/') : "xl/" + target;
             if (part.Split('/').Any(s => s is "." or "..") || part.Contains('\\') || !part.StartsWith("xl/worksheets/", StringComparison.Ordinal))
                 throw new InvalidDataException("Ruta de hoja no admitida.");
-            using var input = Entry(zip, part).Open(); using var reader = XmlReader.Create(input, Settings);
+            using var input = Entry(zip, part).Open(); using var reader = XmlReader.Create(input, settings);
             string[]? headers = null; var rows = new List<SpreadsheetRow>(); var previousRow = 0; var scanned = 0;
             while (reader.Read())
             {
                 ct.ThrowIfCancellationRequested();
                 if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "row" || reader.NamespaceURI != Ns.NamespaceName) continue;
-                if (++scanned > MaxRows + 20) throw new InvalidDataException("Máximo 50000 registros por hoja.");
+                if (++scanned > maxRows + 20) throw new InvalidDataException("La hoja excede el límite de registros.");
                 using var subtree = reader.ReadSubtree(); var row = XElement.Load(subtree);
                 if (!int.TryParse((string?)row.Attribute("r"), out var number) || number <= previousRow || number > 1048576)
                     throw new InvalidDataException("Coordenadas de fila inválidas o repetidas.");
@@ -103,7 +106,7 @@ public static class XlsxTableReader
                 }
                 else
                 {
-                    if (rows.Count >= MaxRows) throw new InvalidDataException("Máximo 50000 registros por hoja.");
+                    if (rows.Count >= maxRows) throw new InvalidDataException("La hoja excede el límite de registros.");
                     rows.Add(new(number, cells));
                 }
             }

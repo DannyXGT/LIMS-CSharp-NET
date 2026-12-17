@@ -14,6 +14,7 @@ public sealed partial class PostgresPlanningStore
     }
     private async Task<(string Sql,(string,object?)[] Args,string Notice)> ConsultationSources(NpgsqlConnection c,NpgsqlTransaction tx,bool includeReviews,CancellationToken ct)
     {
+        var biblioteca=await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false);
         var names=ConsultationReactTables.Concat(database.ReportTrackingTables).Distinct(StringComparer.Ordinal).ToArray();
         var schemas=new Dictionary<string,Dictionary<string,string>>(StringComparer.Ordinal);var unavailable=new HashSet<string>(StringComparer.Ordinal);
         await using(var cmd=Command(c,tx,"SELECT table_schema||'.'||table_name,column_name,data_type,has_table_privilege(table_schema||'.'||table_name,'SELECT') FROM information_schema.columns WHERE (table_schema||'.'||table_name)=ANY(@tables)",("tables",names)))
@@ -61,7 +62,7 @@ public sealed partial class PostgresPlanningStore
                 var col="s.\""+name+"\"";var type=columns[name];
                 return type=="date"?col:type.Contains("timestamp",StringComparison.Ordinal)?"("+col+(type=="timestamp with time zone"?" AT TIME ZONE 'America/Guatemala'":"")+")::date":$"CASE WHEN {col}::text ~ '^\\d{{4}}-\\d{{2}}-\\d{{2}}' THEN left({col}::text,10)::date END";
             }
-            var job=Text(track?["job","jobs","report_no"]:["jobs","job","report_no"]);var test=Text("prueba","nombre_prueba_plan","test_name_tecnico");
+            var job=Text(track?["job","jobs","report_no"]:["jobs","job","report_no"]);var test=biblioteca&&!track&&!archived?Text("nombre_prueba_plan","prueba"):Text("prueba","nombre_prueba_plan","test_name_tecnico");
             var sourceKind=track?"Tracking":archived?"ReactArchived":"ReactActive";
             var report=Flag("reportado","reporte_completo");var equipment=Flag("equipos","prueba_completa");
             var digitizedAt=columns.TryGetValue("report_completado_at",out var atType)&&atType.Contains("timestamp",StringComparison.Ordinal)?Column("report_completado_at"):"NULL::timestamptz";

@@ -15,7 +15,9 @@ internal static class PlanningEndpoints
         services.AddSingleton(provider=>new PlanningDatabase(connectionString,provider.GetRequiredService<IConfiguration>()["Planning:ReportTrackingTable"]));
         services.AddSingleton(new PlanningIdentityDatabase(identityConnectionString));
         services.AddScoped<IPlanningStore,PostgresPlanningStore>();
-        services.Configure<FormOptions>(options=>options.MultipartBodyLengthLimit=12*1024*1024);
+        services.AddScoped<PostgresBiblioteca>();
+        services.AddScoped<IBibliotecaResolver>(p=>p.GetRequiredService<PostgresBiblioteca>());
+        services.Configure<FormOptions>(options=>options.MultipartBodyLengthLimit=34*1024*1024);
         foreach(var permission in PlanningPermissions.All)
             services.AddAuthorizationBuilder().AddPolicy(permission,p=>p.RequireAuthenticatedUser().RequireAssertion(c=>c.User.IsInRole("Administrador")
                 || c.User.HasClaim("permission",permission) && (!Lims.Contracts.Physical.PhysicalDepartmentAccess.IsScopedPermission(permission)
@@ -49,7 +51,9 @@ internal static class PlanningEndpoints
             }
             catch(PlanningConflictException e){return Results.Problem(statusCode:409,title:"Conflicto de revisión",detail:e.Message);}
             catch(PlanningValidationException e){return Results.Problem(statusCode:400,title:"Validación de Planificación",detail:e.Message);}
+            catch(InvalidDataException e){return Results.Problem(statusCode:400,title:"Archivo inválido",detail:e.Message);}
         });
+        BibliotecaEndpoints.Map(group);
         group.MapGet("/jobs",async([AsParameters]PlanningQuery query,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.QueryAsync(query,ct).ConfigureAwait(false)));
         group.MapPost("/workflows/preview",async(PlanningWorkflowSelection request,IPlanningStore store,CancellationToken ct)=>Results.Ok(await store.PreviewWorkflowAsync(request,ct).ConfigureAwait(false))).RequireAuthorization(PlanningPermissions.EditWip);
         group.MapPost("/workflows",async(PlanningWorkflowCreate request,IPlanningStore store,HttpContext context,CancellationToken ct)=>Results.Ok(await store.CreateWorkflowAsync(request,Actor(context),ct).ConfigureAwait(false))).RequireAuthorization(PlanningPermissions.EditWip);

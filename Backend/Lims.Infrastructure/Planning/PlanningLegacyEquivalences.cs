@@ -48,6 +48,7 @@ public sealed partial class PostgresPlanningStore
     {
         ArgumentNullException.ThrowIfNull(request);var reason=Reason(request.Reason);
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
+        if(await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false))throw new PlanningValidationException("El mapa anterior es solo comparativo mientras Biblioteca está activa.");
         await Revision(c,tx,true,ct).ConfigureAwait(false);var snapshot=await ReadLegacyEquivalences(c,tx,ct).ConfigureAwait(false);
         if(request.Fingerprint!=snapshot.Fingerprint)throw new PlanningConflictException("El catálogo de origen cambió después de la revisión. Actualice la vista previa.");
         foreach(var item in snapshot.Items)

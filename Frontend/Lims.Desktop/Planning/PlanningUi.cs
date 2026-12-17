@@ -29,7 +29,7 @@ internal static class PlanningUi
     public static Grid Rows(params GridLength[] heights)
     {var grid=new Grid{RowSpacing=12};foreach(var height in heights)grid.RowDefinitions.Add(new(){Height=height});return grid;}
     public static void Place(Grid grid,FrameworkElement child,int row){Grid.SetRow(child,row);grid.Children.Add(child);}
-    public static async Task<string?> PickFile(XamlRoot root,bool save=false,string suggestedName="Consulta de Jobs")
+    public static async Task<string?> PickFile(XamlRoot root,bool save=false,string suggestedName="Consulta de Jobs",IReadOnlyList<string>? extensions=null)
     {
         var window=WindowFor(root);if(window is null)throw new InvalidOperationException("La ventana no está disponible.");
         var handle=WinRT.Interop.WindowNative.GetWindowHandle(window);
@@ -40,7 +40,7 @@ internal static class PlanningUi
         }
         else
         {
-            var picker=new FileOpenPicker();picker.FileTypeFilter.Add(".xlsx");WinRT.Interop.InitializeWithWindow.Initialize(picker,handle);
+            var picker=new FileOpenPicker();foreach(var extension in extensions??[".xlsx"])picker.FileTypeFilter.Add(extension);WinRT.Interop.InitializeWithWindow.Initialize(picker,handle);
             return (await picker.PickSingleFileAsync())?.Path;
         }
     }

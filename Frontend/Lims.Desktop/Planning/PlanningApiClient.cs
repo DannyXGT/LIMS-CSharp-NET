@@ -141,7 +141,7 @@ public sealed partial class PlanningApiClient(IHttpClientFactory clients)
             request.Content=body is HttpContent content?content:body is null?null:JsonContent.Create(body,options:Json);
             // Workbooks and persisted inspection can take longer than a small interactive query.
             // Keep the same session and authorization pipeline, with an import-specific budget.
-            var importing=path.StartsWith("/api/planning/imports/",StringComparison.Ordinal)&&
+            var importing=path.StartsWith("/api/planning/biblioteca/recalculate",StringComparison.Ordinal)||path.StartsWith("/api/planning/imports/",StringComparison.Ordinal)&&
                 (path.EndsWith("/preview",StringComparison.Ordinal)||path.EndsWith("/inspection",StringComparison.Ordinal)||path.EndsWith("/confirm",StringComparison.Ordinal));
             using var response=await clients.CreateClient(importing||(path.StartsWith("/api/physical/forms/",StringComparison.Ordinal)&&path.EndsWith("/issue",StringComparison.Ordinal))?ApiClientNames.PlanningImport:ApiClientNames.Authorized).SendAsync(request,ct).ConfigureAwait(false);
             if(!response.IsSuccessStatusCode)

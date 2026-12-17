@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace Lims.Api.Tests;
 
@@ -40,6 +41,8 @@ public sealed class AuthenticationApiFactory : WebApplicationFactory<Program>
             }));
         builder.ConfigureServices(services =>
         {
+            // Tests must not depend on another Windows user's persisted DPAPI keys.
+            services.AddDataProtection().UseEphemeralDataProtectionProvider();
             services.RemoveAll<IAuthenticationService>();
             services.RemoveAll<IAuthenticationSessionStore>();
             services.RemoveAll<IReferenceMaterialService>();

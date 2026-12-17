@@ -47,6 +47,14 @@ public sealed partial class PostgresPlanningStore
     }
     private static async Task<List<PlanningEquivalence>> ReactMappings(NpgsqlConnection c,NpgsqlTransaction? tx,CancellationToken ct)
     {
+        if(await PostgresBiblioteca.Enabled(c,tx,ct).ConfigureAwait(false))
+        {
+            var library=await PostgresBiblioteca.Load(c,tx,ct,[]).ConfigureAwait(false);
+            await using var cmd=Command(c,tx,"SELECT data::text FROM biblioteca.entries WHERE version=@v",("v",library.Version));
+            await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);var entries=new List<PlanningEquivalence>();
+            while(await r.ReadAsync(ct).ConfigureAwait(false)){var e=PostgresBiblioteca.Decode<BibliotecaEntry>(r.GetString(0));entries.Add(new(e.TestName,BibliotecaEngine.Operative(e)?e.PlanningName:null,e.Laboratory,BibliotecaEngine.Operative(e)&&e.Laboratory=="NO PROGRAMAR",e.Version));}
+            return entries;
+        }
         var source=new List<(string Test,string? Eq,string? Lab,bool No,string Json)>();
         var blacklist=new HashSet<string>();
         await using(var check=Command(c,tx,"SELECT to_regclass('public.planificacion_no_programar') IS NOT NULL"))

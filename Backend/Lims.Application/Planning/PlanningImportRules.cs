@@ -18,7 +18,7 @@ public static class PlanningImportRules
     public static bool IsClosed(PlanningOfficialState? state)=>state?.CloseDate is not null ||
         Token(state?.SampleStatus).Contains("REPORT CLOSED",StringComparison.Ordinal)||Token(state?.SampleStatus).Contains("INVOICE GENERATED",StringComparison.Ordinal);
     public static bool IsRevision(string job)=>job.Contains('-')||job.Contains("REV",StringComparison.OrdinalIgnoreCase);
-    public static string Laboratory(string? value)=>Token(value).Replace("/ ","/",StringComparison.Ordinal) switch
+    public static string Laboratory(string? value)=>Token(value).Replace("/ ","/",StringComparison.Ordinal).Replace(" /","/",StringComparison.Ordinal) switch
     {
         "ORGANIC" or "ORGANICO" or "ANALYTICAL/ORGANICO"=>"ANALYTICAL/ORGANIC",
         "INORGANIC" or "INORGANICO" or "ANALYTICAL/INORGANICO"=>"ANALYTICAL/INORGANIC",
@@ -65,13 +65,13 @@ public static class PlanningImportRules
             executions.Add(x);admissions[x.Id]=new(x.Id,x.Job,x.OriginalTest,"Active",DispositionLabel("Active")+" · "+rule,rule);
             changes.Add(new("BusinessRule",previous is null?"CreateDerived":"ObserveDerived",parent.Job,parent.EpisodeId,name,parent.Id.ToString(),rule));
         }
-        foreach(var x in plan.Executions.Where(x=>!side2&&x.Origin!="Manual"&&x.Rule!="ReactSide2:v1"&&admissions[x.Id].State=="Active"&&Token(x.Equivalence)=="RF"))
+        foreach(var x in plan.Executions.Where(x=>!input.BibliotecaActive&&!side2&&x.Origin!="Manual"&&x.Rule!="ReactSide2:v1"&&admissions[x.Id].State=="Active"&&Token(x.Equivalence)=="RF"))
         {
             if(!Token(episodes[x.EpisodeId].Source.Buyer).Contains("DISNEY",StringComparison.Ordinal))continue;
             if(executions.Any(e=>e.EpisodeId==x.EpisodeId&&Token(e.Equivalence)=="SCCP"))continue;
             Derived(x,"SCCP","DisneyRfSccp:v1");
         }
-        foreach(var group in plan.Executions.Where(x=>!side2&&x.Origin!="Manual"&&x.Rule!="ReactSide2:v1"&&admissions[x.Id].State=="Active").GroupBy(x=>x.EpisodeId))
+        foreach(var group in plan.Executions.Where(x=>!input.BibliotecaActive&&!side2&&x.Origin!="Manual"&&x.Rule!="ReactSide2:v1"&&admissions[x.Id].State=="Active").GroupBy(x=>x.EpisodeId))
         {
             var components=group.Where(x=>Components(x.Equivalence).Count>0).ToArray();
             var covered=components.SelectMany(x=>Components(x.Equivalence)).ToHashSet();

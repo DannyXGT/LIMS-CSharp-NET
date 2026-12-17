@@ -52,7 +52,8 @@ public sealed partial class PlanningDossierWindow
         var history=new ListView{SelectionMode=ListViewSelectionMode.None};
         foreach(var h in dossier.History)history.Items.Add(PlanningUi.Surface(PlanningUi.Stack(PlanningUi.Text($"{h.At.ToOffset(TimeSpan.FromHours(-6)):g} · {h.ActorName??"Usuario no informado"} · {PlanningStatusText.Action(h.Action)}",13),PlanningUi.Text(h.Reason,12,true),Selectable(PlanningStatusText.Changes(h.Details)))));
         var historyContent=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));PlanningUi.Place(historyContent,PlanningUi.Text("Historial · últimos 1000 eventos · más recientes primero",12,true),0);PlanningUi.Place(historyContent,history,1);
-        pivot.Items.Add(new PivotItem{Header="Historial",Content=historyContent});PlanningUi.Place(body,pivot,0);
+        pivot.Items.Add(new PivotItem{Header="Historial",Content=historyContent});
+        pivot.Items.Add(new PivotItem{Header="Analitos · Biblioteca",Content=new BibliotecaJobView(_api,dossier.Job)});PlanningUi.Place(body,pivot,0);
         var copy=ConsultationVisuals.Action("Copiar estado para Teams",LimsIconKind.Reports,()=>{try{var data=new DataPackage();data.SetText(PlanningStatusText.Teams(dossier));Clipboard.SetContent(data);Clipboard.Flush();_message.Text=dossier.Job+" · Estado copiado para Teams";}catch(System.Runtime.InteropServices.COMException){_message.Text="El portapapeles está ocupado; vuelva a copiar.";}return Task.CompletedTask;});
         PlanningUi.Place(body,ConsultationVisuals.Split(PlanningUi.Text($"Estado TIPS: {dossier.Official?.SampleStatus??dossier.Official?.JobStatus??"No informado"}",12,true),copy),1);
         pivot.SelectedIndex=Math.Clamp(_selectedTab,0,pivot.Items.Count-1);pivot.SelectionChanged+=(_,_)=>_selectedTab=pivot.SelectedIndex;_body.Content=body;

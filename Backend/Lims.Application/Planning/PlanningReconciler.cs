@@ -8,6 +8,11 @@ public static class PlanningReconciler
     public static string TestKey(string value) => string.Join(' ',new string(value.Where(c=>!char.IsControl(c)).ToArray()).Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
     public static bool IsTestSource(string file)=>file is "Report List" or "Side2" or "React Active";
     private static bool ManualClassification(StoredExecution? execution)=>execution?.Origin=="Manual"||execution?.ExecutionType=="ReactSide2:v1";
+    private static string SourceGroup(PlanningSourceRow row,bool biblioteca)
+    {
+        var key=TestKey(row.Test!);if(!biblioteca)return key;var request=BibliotecaFiles.Request(row.Job,"",row.Test!,row.Fields);
+        return string.Join('\u001f',key,request.LineId,BibliotecaEngine.Method(request.TestMethod),BibliotecaEngine.Key(request.Preparation),BibliotecaEngine.Key(request.MethodEdition),BibliotecaEngine.Key(request.Matrix),BibliotecaEngine.Key(request.PackageCode));
+    }
 
     public static PlanningPlan Plan(PlanningImportInput input, IReadOnlyList<StoredEpisode> existing,
         IReadOnlyList<StoredExecution> tests, IReadOnlyList<PlanningEquivalence> mappings,
@@ -74,20 +79,20 @@ public static class PlanningReconciler
             if (incoming.Length == 0) reviews.Add(new("ReportWithoutSummary", jobGroup.Key, id, null, id is null ? "Report List sin Summary ni episodio inequívoco. Se conservan filas para conciliación." : "Fuera de cobertura Summary; se usa el episodio previamente conocido sin inventar WIP."));
             foreach(var unnamed in jobGroup.Where(r=>string.IsNullOrWhiteSpace(r.Test)))
                 reviews.Add(new("MissingTestName",unnamed.Job,id,null,"Falta el nombre en la fuente; conservar sin crear una ejecución inventada.",unnamed.Row));
-            foreach (var group in jobGroup.Where(r=>!string.IsNullOrWhiteSpace(r.Test)).GroupBy(r => TestKey(r.Test!)))
+            foreach (var group in jobGroup.Where(r=>!string.IsNullOrWhiteSpace(r.Test)).GroupBy(r => SourceGroup(r,input.BibliotecaActive)))
             {
-                var row = group.First();
+                var row = group.First();var testKey=TestKey(row.Test!);
                 // A byte-identical source document plus its persisted, reviewed row link is evidence.
                 // Row order in a different document is never used as execution identity.
                 var linked=group.Select(source=>(Source:source,Ids:documentLinks[(source.Sheet,source.Row)]
                     .Select(s=>s.ExecutionId).Distinct().ToArray())).ToArray();
-                if(id is not null && linked.All(l=>l.Ids.Length==1 && testsByEpisode[id.Value].Any(t=>t.Id==l.Ids[0]&&TestKey(t.OriginalTest)==group.Key)))
+                if(id is not null && linked.All(l=>l.Ids.Length==1 && testsByEpisode[id.Value].Any(t=>t.Id==l.Ids[0]&&TestKey(t.OriginalTest)==testKey)))
                 {
                     foreach(var identity in linked.GroupBy(l=>l.Ids[0]))
                     {
                         var link=identity.First();
                         var linkedExecution=testsByEpisode[id.Value].Single(t=>t.Id==link.Ids[0]);
-                        map.TryGetValue(group.Key,out var current);
+                        map.TryGetValue(testKey,out var current);
                         var reactAuthority=side2||(input.Cut.Policy is "HtmlReact" or "ReactTable")&&!ManualClassification(linkedExecution);
                         executions.Add(new(linkedExecution.Id,id.Value,row.Job,linkedExecution.OriginalTest,
                             reactAuthority?current?.Equivalence:ManualClassification(linkedExecution)?linkedExecution.Equivalence:current?.Equivalence??linkedExecution.Equivalence,
@@ -98,12 +103,12 @@ public static class PlanningReconciler
                     }
                     continue;
                 }
-                if (id is null || group.Count() > 1&&input.Cut.Policy!="HtmlReact")
+                if (id is null || group.Count() > 1&&(input.BibliotecaActive||input.Cut.Policy!="HtmlReact"))
                 { foreach (var source in group) reviews.Add(new("ExecutionIdentity", row.Job, id, source.Test, "La fuente no distingue episodios/repeticiones. Vincule explícitamente o cree una ejecución autorizada.", source.Row)); continue; }
-                var candidates = testsByEpisode[id.Value].Where(t => TestKey(t.OriginalTest) == group.Key).ToArray();
+                var candidates = testsByEpisode[id.Value].Where(t => TestKey(t.OriginalTest) == testKey).ToArray();
                 if (candidates.Length > 1)
                 { reviews.Add(new("ExecutionIdentity", row.Job, id, row.Test, "Hay varias ejecuciones posibles. No se deduplican por JOB y nombre de prueba.", row.Row)); continue; }
-                map.TryGetValue(group.Key, out var equivalence);
+                map.TryGetValue(testKey, out var equivalence);
                 var previous = candidates.SingleOrDefault();
                 var reactClassification=side2||(input.Cut.Policy is "HtmlReact" or "ReactTable")&&!ManualClassification(previous);
                 var action = previous is null ? "Create" : previous.Origin == "Manual" ? "LinkManual" : "Observe";
