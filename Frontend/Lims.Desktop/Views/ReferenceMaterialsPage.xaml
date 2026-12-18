@@ -188,7 +188,8 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource LimsCaptionStyle}" Text="{x:Bind ViewModel.PaginationText, Mode=OneWay}" />
-                            <TextBlock Style="{StaticResource LimsCaptionStyle}" Text="Doble clic o Enter para ver la ficha" />
+                            <Button Content="Editar" Click="OnEditRow" IsEnabled="{x:Bind CanEditRow(ViewModel.SelectedMaterial, ViewModel.CanEdit), Mode=OneWay}" Style="{StaticResource LimsSecondaryButtonStyle}"/>
+                            <Button Content="Borrar" Click="OnArchiveRow" IsEnabled="{x:Bind CanArchiveRow(ViewModel.SelectedMaterial, ViewModel.CanArchive), Mode=OneWay}" Style="{StaticResource LimsDangerButtonStyle}"/>
                         </StackPanel>
                         <Button Grid.Column="1" Style="{StaticResource LimsIconButtonStyle}" Click="OnPreviousPageClick" IsEnabled="{x:Bind ViewModel.CanGoToPreviousPage, Mode=OneWay}" ToolTipService.ToolTip="Página anterior" AutomationProperties.Name="Página anterior">
                             <design:LimsIcon Icon="ChevronLeft" Size="{StaticResource IconSizeSmall}" />

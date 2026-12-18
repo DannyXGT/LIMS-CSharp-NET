@@ -12,12 +12,14 @@ public sealed partial class StockPage : Page
 {
     private readonly ICommercialPreparationApiClient? _commercialApi;
     public CommercialPreparationDetailDialog? CommercialDetail { get; private set; }
+    private readonly PreparationManagementActions? _management;
     private bool _dialogOpen;
     private bool _resetting;
     private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    public StockPage(StockViewModel viewModel, ICommercialPreparationApiClient? commercialApi = null)
+    public StockPage(StockViewModel viewModel, ICommercialPreparationApiClient? commercialApi = null, PreparationManagementActions? management = null)
     {
         _commercialApi = commercialApi;
+        _management = management;
         ViewModel = viewModel;
         InitializeComponent();
         _searchTimer.Tick += async (_, _) => { _searchTimer.Stop(); await SearchAsync(); };
@@ -136,5 +138,26 @@ public sealed partial class StockPage : Page
             await CommercialDetail.ShowAsync();
         }
         finally { CommercialDetail = null; }
+    }
+
+    public bool CanEditSelection(StockSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage("Stock", false, selected.IsCommercial) == true;
+    public bool CanArchiveSelection(StockSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage("Stock", true, selected.IsCommercial) == true;
+    private async void OnEditSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(false);
+    private async void OnArchiveSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(true);
+    private async Task ManageSelectedAsync(bool archive)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !ViewModel.CanView) return;
+        _dialogOpen = true;
+        try { if (await _management.ShowAsync(this, "Stock", selected.Id, archive, selected.IsCommercial)) await LoadAsync(); }
+        finally { _dialogOpen = false; }
+    }
+
+    public bool CanReadHistory(StockSummary? selected) => _management is not null && ViewModel.CanView && selected is not null && !selected.IsCommercial;
+    private async void OnHistorySelected(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !CanReadHistory(selected)) return;
+        _dialogOpen = true;
+        try { await _management.ShowHistoryAsync(this, "Stock", selected.Id); }
+        finally { _dialogOpen = false; }
     }
 }

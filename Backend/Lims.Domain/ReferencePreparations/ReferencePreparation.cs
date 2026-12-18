@@ -182,6 +182,29 @@ public sealed class ReferencePreparation
         Version = Guid.NewGuid();
     }
 
+    public void UpdateMetadata(string name, DateOnly date, DateOnly expiration, string? notes, string? temperature,
+        int actor, DateTimeOffset now, bool enforceDateValidation = true)
+    {
+        if (Status != "Active") throw new InvalidOperationException("La preparación está archivada.");
+        if (actor <= 0 || now < CreatedAt) throw new ArgumentException("Revise el usuario y la fecha del cambio.");
+        var cleanName = Text(name, 200);
+        if (notes?.Trim().Length > 2000 || temperature?.Trim().Length > 200)
+            throw new ArgumentException("Revise la longitud de las observaciones y temperatura.");
+        if (date == default || expiration == default) throw new ArgumentException("Registre las fechas de preparación y vencimiento.");
+        if (enforceDateValidation && expiration < date) throw new ArgumentException("La expiración debe ser posterior a la preparación.");
+        Name = cleanName; PreparationDate = date; ExpirationDate = expiration;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        StorageTemperature = string.IsNullOrWhiteSpace(temperature) ? null : temperature.Trim();
+        UpdatedByUserId = actor; UpdatedAt = now; Version = Guid.NewGuid();
+    }
+
+    public void Archive(int actor, DateTimeOffset now)
+    {
+        if (Status != "Active") throw new InvalidOperationException("La preparación ya está archivada.");
+        if (actor <= 0 || now < CreatedAt) throw new ArgumentException("Revise el usuario y la fecha del cambio.");
+        Status = "Archived"; UpdatedByUserId = actor; UpdatedAt = now; Version = Guid.NewGuid();
+    }
+
     private static string Text(string value, int maximum)
     {
         var text = value?.Trim() ?? string.Empty;

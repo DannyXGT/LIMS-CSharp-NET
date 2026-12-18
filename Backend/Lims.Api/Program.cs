@@ -90,6 +90,7 @@ try
     builder.Services.AddSingleton(builder.Configuration.GetSection("Dashboard").Get<DashboardOptions>() ?? new DashboardOptions());
     builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
     builder.Services.AddScoped<IStockRepository, StockRepository>();
+    builder.Services.AddScoped<PreparationManagementService>();
     builder.Services.AddScoped<IStockService, StockService>();
     builder.Services.AddScoped<ICommercialPreparationService, CommercialPreparationService>();
     builder.Services.AddScoped<IIntermediateRepository, IntermediateRepository>();
@@ -217,6 +218,7 @@ try
     app.MapReferenceMaterialEndpoints();
     app.MapChemicalSupplyEndpoints();
     app.MapStockEndpoints();
+    app.MapPreparationManagementEndpoints();
     app.MapIntermediateEndpoints();
     app.MapSolutionGroupEndpoints();
     app.MapPlanningEndpoints();

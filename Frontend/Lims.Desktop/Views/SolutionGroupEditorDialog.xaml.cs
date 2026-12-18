@@ -90,6 +90,14 @@ public sealed partial class SolutionGroupEditorDialog : ContentDialog
     {
         if (ViewModel.InputsEnabled && sender is Button { Tag: SolutionPartViewModel row }) row.ClearInternalStandard();
     }
+    private void OnAddInternal(object sender, RoutedEventArgs args)
+    {
+        if (sender is Button { Tag: SolutionPartViewModel row } && row.CanAddInternalStandard) row.AddInternalStandard();
+    }
+    private void OnRemoveInternal(object sender, RoutedEventArgs args)
+    {
+        if (ViewModel.InputsEnabled && sender is Button { Tag: SolutionInternalStandardViewModel row }) row.Owner.RemoveInternalStandard(row);
+    }
     private void OnSelectResult(object sender, RoutedEventArgs args)
     {
         if (sender is Button { Tag: SolutionPartViewModel row }) { ViewModel.SelectedComponent = row; if (EditorRoot.Width < 880) ResultPanel.StartBringIntoView(); }

@@ -9,14 +9,21 @@ public static class SolutionKinds
 }
 public sealed record SolutionPartRequest(Guid SourceId, Guid SourceVersion, decimal VolumeTaken, string VolumeUnit,
     decimal FinalVolume, string FinalVolumeUnit, bool IsInternalStandard = false, int? SolventId = null,
-    IntermediateComponentRequest? InternalStandard = null);
+    IntermediateComponentRequest? InternalStandard = null, IReadOnlyList<IntermediateComponentRequest>? AdditionalInternalStandards = null)
+{
+    [JsonIgnore] public IReadOnlyList<IntermediateComponentRequest> AllInternalStandards =>
+        (InternalStandard is { } first ? new[] { first } : []).Concat(AdditionalInternalStandards ?? []).ToArray();
+}
 public sealed record SolutionCalculationRequest(int MethodId, IReadOnlyList<SolutionPartRequest> Parts);
 public sealed record CreateSolutionGroupRequest(Guid RequestId, string Code, string? Name, SolutionCalculationRequest Calculation,
     DateOnly PreparationDate, DateOnly ExpirationDate, string? Notes, string? StorageTemperature = null);
 public sealed record SolutionPart(int Position, IntermediateSource Source, decimal VolumeTaken, string VolumeUnit,
     decimal FinalVolume, string FinalVolumeUnit, bool IsInternalStandard, IReadOnlyList<IntermediateAnalyte> Results,
-    SolventOption? Solvent = null, SolutionInternalStandard? InternalStandard = null)
+    SolventOption? Solvent = null, SolutionInternalStandard? InternalStandard = null,
+    IReadOnlyList<SolutionInternalStandard>? AdditionalInternalStandards = null)
 {
+    [JsonIgnore] public IReadOnlyList<SolutionInternalStandard> AllInternalStandards =>
+        (InternalStandard is { } first ? new[] { first } : []).Concat(AdditionalInternalStandards ?? []).ToArray();
     [JsonIgnore] public string Label => $"Solución {Position + 1}" + (IsInternalStandard ? " · Estándar interno" : string.Empty);
     [JsonIgnore] public string TakenDisplay => StockPresentation.Quantity(VolumeTaken, VolumeUnit);
     [JsonIgnore] public string FinalDisplay => StockPresentation.Quantity(FinalVolume, FinalVolumeUnit);

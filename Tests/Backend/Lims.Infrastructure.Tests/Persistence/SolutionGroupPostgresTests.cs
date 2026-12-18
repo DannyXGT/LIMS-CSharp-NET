@@ -10,6 +10,26 @@ namespace Lims.Infrastructure.Tests.Persistence;
 public sealed class SolutionGroupPostgresTests
 {
     [StockPostgresFact]
+    public async Task AdditionalInternalStandardsRoundTripAndRetryWithoutDuplicatingPhysicalDebits()
+    {
+        await using var f = await StockPostgresTests.Fixture.CreateAsync(10000);
+        var source = await Source(f);
+        await using var db = f.Context(); var service = Service(db);
+        var request = Request(source, "MULTIPLE-INTERNALS", 10);
+        request = request with { Calculation = request.Calculation with { Parts = [request.Calculation.Parts[0] with {
+            InternalStandard = new(source.Id, source.Version, 2, "mL"),
+            AdditionalInternalStandards = [new(source.Id, source.Version, .003m, "L")] }] } };
+        var saved = await service.CreateAsync("Curva", request, 42, default);
+        Assert.True(saved.IsSuccess, saved.Error?.Message);
+        Assert.Equal(15, Assert.Single(saved.Value!.Consumptions).Quantity);
+        Assert.True((await service.CreateAsync("Curva", request, 42, default)).IsSuccess);
+        await using var reread = f.Context();
+        var detail = (await Service(reread).GetAsync("Curva", request.RequestId, default)).Value!;
+        Assert.Equal(2, detail.Calculation.Parts[0].AllInternalStandards.Count);
+        Assert.Equal(85, (await Fresh(Service(reread), source.Id)).AvailableVolume);
+        Assert.Single(await reread.ReferenceMaterialMovements.Where(m => m.PreparationId == request.RequestId).ToArrayAsync());
+    }
+    [StockPostgresFact]
     public async Task SolventAndInternalStandardPersistTogetherWithIdempotentSharedDebit()
     {
         await using var f = await StockPostgresTests.Fixture.CreateAsync(10000);
@@ -104,7 +124,7 @@ public sealed class SolutionGroupPostgresTests
         await db.Database.ExecuteSqlRawAsync(script); await db.Database.ExecuteSqlRawAsync(script);
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Empty(await db.Set<Lims.Domain.Identity.UserPermissionAssignment>().ToArrayAsync());
-        Assert.Equal(4, await db.Set<Lims.Domain.Identity.PermissionCode>().CountAsync(p => p.Code.StartsWith("curva.") || p.Code.StartsWith("aqs.")));
+        Assert.Equal(4, await db.Set<Lims.Domain.Identity.PermissionCode>().CountAsync(p => p.Code == "curva.view" || p.Code == "curva.create" || p.Code == "aqs.view" || p.Code == "aqs.create"));
         Assert.True((await Service(db).CreateAsync("AQS", Request(source, "MIGRATION-AQS", 10), 42, default)).IsSuccess);
         Assert.Single(await db.ReferencePreparations.Where(p => p.Kind == "Stock").ToArrayAsync());
     }

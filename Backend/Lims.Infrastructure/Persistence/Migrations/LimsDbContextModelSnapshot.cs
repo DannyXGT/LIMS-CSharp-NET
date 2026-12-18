@@ -660,6 +660,38 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Code = "stock.edit"
+                        },
+                        new
+                        {
+                            Code = "stock.archive"
+                        },
+                        new
+                        {
+                            Code = "intermedia.edit"
+                        },
+                        new
+                        {
+                            Code = "intermedia.archive"
+                        },
+                        new
+                        {
+                            Code = "curva.edit"
+                        },
+                        new
+                        {
+                            Code = "curva.archive"
+                        },
+                        new
+                        {
+                            Code = "aqs.edit"
+                        },
+                        new
+                        {
+                            Code = "aqs.archive"
+                        },
+                        new
+                        {
                             Code = "alerts.view"
                         },
                         new
@@ -1561,6 +1593,55 @@ namespace Lims.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Lims.Domain.ReferencePreparations.PreparationAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("action");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("after_json");
+
+                    b.Property<string>("BeforeJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("before_json");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid>("PreparationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("preparation_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("PreparationId", "OccurredAt");
+
+                    b.ToTable("reference_preparation_audit", (string)null);
+                });
+
             modelBuilder.Entity("Lims.Domain.ReferencePreparations.ReferenceMaterialMovement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1905,7 +1986,7 @@ namespace Lims.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_reference_preparations_identity", "length(trim(code)) > 0 AND length(trim(name)) > 0 AND length(request_fingerprint) = 64");
 
-                            t.HasCheckConstraint("ck_reference_preparations_kind_status", "kind IN ('Stock','Intermedia','Curva','AQS') AND status = 'Active' AND (kind <> 'Stock' OR source_material_id IS NOT NULL) AND (kind = 'Stock' OR (source_material_id IS NULL AND method_id IS NOT NULL)) AND (kind NOT IN ('Curva','AQS') OR available_volume = 0)");
+                            t.HasCheckConstraint("ck_reference_preparations_kind_status", "kind IN ('Stock','Intermedia','Curva','AQS') AND status IN ('Active','Archived') AND (kind <> 'Stock' OR source_material_id IS NOT NULL) AND (kind = 'Stock' OR (source_material_id IS NULL AND method_id IS NOT NULL)) AND (kind NOT IN ('Curva','AQS') OR available_volume = 0)");
 
                             t.HasCheckConstraint("ck_reference_preparations_purity", "kind <> 'Stock' OR (purity_percent_used > 0 AND purity_percent_used <= 100)");
 
@@ -2511,6 +2592,21 @@ namespace Lims.Infrastructure.Persistence.Migrations
                     b.HasOne("Lims.Domain.ReferenceMaterials.ReferenceMaterial", null)
                         .WithMany("OpeningHistory")
                         .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Lims.Domain.ReferencePreparations.PreparationAudit", b =>
+                {
+                    b.HasOne("Lims.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lims.Domain.ReferencePreparations.ReferencePreparation", null)
+                        .WithMany()
+                        .HasForeignKey("PreparationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

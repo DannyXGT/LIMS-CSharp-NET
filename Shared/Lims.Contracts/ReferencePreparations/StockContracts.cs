@@ -9,6 +9,7 @@ public sealed record StockSource(
     string Unit, DateOnly ExpirationDate, string Location, Guid Version, DateOnly? ReceivedDate = null)
 {
     [JsonIgnore] public string SearchDisplay => $"{Name} · CAS {ReferenceMaterialPresentation.Optional(CasNumber)} · {Lot} · {ReferenceMaterialPresentation.Optional(CatalogNumber)}";
+    [JsonIgnore] public string SelectionContext => $"CAS {ReferenceMaterialPresentation.Optional(CasNumber)} · Lote {Lot} · Disponible {AvailableDisplay}";
     [JsonIgnore] public string AvailableDisplay => StockPresentation.Quantity(AvailableQuantity, Unit);
     [JsonIgnore] public string PurityDisplay => ReferenceMaterialPresentation.Purity(PurityPercent);
     [JsonIgnore] public string ExpirationDisplay => ReferenceMaterialPresentation.Date(ExpirationDate);

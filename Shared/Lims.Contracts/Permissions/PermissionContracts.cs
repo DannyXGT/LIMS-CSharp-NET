@@ -18,6 +18,16 @@ public static class PermissionCatalog
     public const string CurveCreate = "curva.create";
     public const string AqsView = "aqs.view";
     public const string AqsCreate = "aqs.create";
+    public static string PreparationEdit(string kind) => kind switch
+    {
+        "Stock" => "stock.edit", "Intermedia" => "intermedia.edit", "Curva" => "curva.edit", "AQS" => "aqs.edit",
+        _ => throw new ArgumentException("Tipo de preparación inválido.", nameof(kind))
+    };
+    public static string PreparationArchive(string kind) => kind switch
+    {
+        "Stock" => "stock.archive", "Intermedia" => "intermedia.archive", "Curva" => "curva.archive", "AQS" => "aqs.archive",
+        _ => throw new ArgumentException("Tipo de preparación inválido.", nameof(kind))
+    };
     public const string AlertsView = "alerts.view";
     public const string AlertsManage = "alerts.manage";
     public const string NotificationsConfigure = "notifications.configure";
@@ -37,6 +47,10 @@ public static class PermissionCatalog
         new(IntermediateView, "Intermedia", "Consultar Intermedia"), new(IntermediateCreate, "Intermedia", "Registrar Intermedia"),
         new(CurveView, "Curva", "Consultar Curva"), new(CurveCreate, "Curva", "Registrar Curva"),
         new(AqsView, "AQS", "Consultar AQS"), new(AqsCreate, "AQS", "Registrar AQS"),
+        new("stock.edit", "Stock", "Editar Stock"), new("stock.archive", "Stock", "Borrar Stock (archivar)"),
+        new("intermedia.edit", "Intermedia", "Editar Intermedia"), new("intermedia.archive", "Intermedia", "Borrar Intermedia (archivar)"),
+        new("curva.edit", "Curva", "Editar Curva"), new("curva.archive", "Curva", "Borrar Curva (archivar)"),
+        new("aqs.edit", "AQS", "Editar AQS"), new("aqs.archive", "AQS", "Borrar AQS (archivar)"),
         new(AlertsView, "Alertas", "Consultar alertas"), new(AlertsManage, "Alertas", "Gestionar alertas"),
         new(NotificationsConfigure, "Alertas", "Configurar notificaciones"), new(DeliveryHistory, "Alertas", "Consultar historial de envíos")]);
 }

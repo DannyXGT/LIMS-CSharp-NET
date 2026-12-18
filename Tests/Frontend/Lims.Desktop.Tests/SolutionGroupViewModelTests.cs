@@ -9,6 +9,50 @@ namespace Lims.Desktop.Tests;
 
 public sealed class SolutionGroupViewModelTests
 {
+    [Fact]
+    public void CompactSelectionStillSearchesEveryAnalyteCasAndLot()
+    {
+        var source = new FakeApi().Source;
+        var option = new Lims.Desktop.Presentation.SolutionSourceOption(source);
+        var filter = new Lims.DesignSystem.Presentation.LocalSelectFilter();
+        filter.Load(new[] { option }, o => ((Lims.Desktop.Presentation.SolutionSourceOption)o).SearchText);
+        filter.Apply("50-00-0"); Assert.Single(filter.Visible);
+        filter.Apply("LOTE-2"); Assert.Single(filter.Visible);
+        Assert.DoesNotContain("Segundo analito", option.Label, StringComparison.Ordinal);
+        Assert.Contains("2 analitos", option.Context, StringComparison.Ordinal);
+    }
+    [Theory]
+    [InlineData("Curva")]
+    [InlineData("AQS")]
+    public async Task AdditionalStandardsRecalculateBlockIncompleteRowsAndPersistEveryAliquot(string kind)
+    {
+        var api = new FakeApi(); var vm = await Ready(kind, api); vm.CommonFinalVolume = "25";
+        var row = vm.AddComponent(); row.Source = api.Source; row.Volume = "10";
+        row.InternalStandardSource = api.Source; row.InternalStandardVolume = "2";
+        Assert.True(row.CanAddInternalStandard);
+        row.AddInternalStandard(); Assert.False(vm.CanSave);
+        var extra = Assert.Single(row.AdditionalInternalStandards);
+        extra.Source = api.Source; extra.Volume = "0.003"; extra.Unit = "L";
+        Assert.True(vm.CanSave); Assert.Equal(15, row.VolumePreview!.Taken);
+        Assert.Equal(15, Assert.Single(vm.Calculation!.Debits).Quantity);
+        extra.Volume = "0.020"; Assert.False(vm.CanSave); Assert.True(row.VolumePreview.Exceeds);
+        extra.Volume = "0.003";
+        row.RemoveInternalStandard(extra); Assert.True(vm.CanSave); Assert.Equal(12, row.VolumePreview.Taken);
+        row.AddInternalStandard(); extra = Assert.Single(row.AdditionalInternalStandards);
+        extra.Source = api.Source; extra.Volume = "3";
+        Assert.True(await vm.SaveAsync(default));
+        Assert.Equal(2, Assert.Single(Assert.Single(api.Requests).Calculation.Parts).AllInternalStandards.Count);
+    }
+
+    [Fact]
+    public async Task OlderApiCannotSilentlyDiscardAdditionalStandards()
+    {
+        var api = new FakeApi { MultipleStandards = false }; var vm = await Ready("Curva", api);
+        var row = Add(vm, api.Source, "1", "25"); Assert.False(row.CanAddInternalStandard);
+        row.AddInternalStandard(); var extra = Assert.Single(row.AdditionalInternalStandards);
+        extra.Source = api.Source; extra.Volume = "1";
+        Assert.False(vm.CanSave); Assert.False(await vm.SaveAsync(default)); Assert.Empty(api.Requests);
+    }
     [Theory]
     [InlineData("Curva")]
     [InlineData("AQS")]
@@ -308,12 +352,13 @@ public sealed class SolutionGroupViewModelTests
         public bool LoseResponse { get; init; }
         public bool FailList { get; set; }
         public bool HideSource { get; set; }
+        public bool MultipleStandards { get; init; } = true;
         public int OptionCalls { get; private set; }
         public int Writes { get; private set; }
         public List<CreateSolutionGroupRequest> Requests { get; } = [];
         private SolutionGroupDetail? _created;
         public Task<ApiCallResult<IntermediateOptions>> OptionsAsync(string kind, CancellationToken cancellationToken)
-        { OptionCalls++; return Task.FromResult(Ok(new IntermediateOptions([new(1, "Ensayo")], HideSource ? [] : [Source], [new(4, "Metanol", "MeOH", true, 0)], true))); }
+        { OptionCalls++; return Task.FromResult(Ok(new IntermediateOptions([new(1, "Ensayo")], HideSource ? [] : [Source], [new(4, "Metanol", "MeOH", true, 0)], true, MultipleStandards))); }
         public Task<ApiCallResult<SolutionCalculation>> PreviewAsync(string kind, SolutionCalculationRequest request, CancellationToken cancellationToken) => Task.FromResult(Ok(SolutionGroupCalculator.Calculate(request, [Source])));
         public async Task<ApiCallResult<SolutionGroupDetail>> CreateAsync(string kind, CreateSolutionGroupRequest request, CancellationToken cancellationToken)
         {

@@ -20,8 +20,10 @@ public static class SolutionGroupCalculator
             IntermediateCalculator.ValidateVolume(part.VolumeTaken);
             IntermediateCalculator.ValidateVolume(part.FinalVolume);
             var taken = StockUnits.ConvertVolume(part.VolumeTaken, part.VolumeUnit, part.FinalVolumeUnit);
-            SolutionInternalStandard? internalStandard = null;
-            if (part.InternalStandard is { } standard)
+            if (part.AllInternalStandards.Count > 20 || part.AllInternalStandards.Any(s => s is null))
+                throw new ArgumentException("Agregue hasta 20 estándares internos completos por solución.");
+            var internalStandards = new List<SolutionInternalStandard>();
+            foreach (var standard in part.AllInternalStandards)
             {
                 var origin = sources.SingleOrDefault(s => s.Id == standard.SourceId)
                     ?? throw new ArgumentException("Seleccione una Intermedia disponible como estándar interno.");
@@ -32,7 +34,8 @@ public static class SolutionGroupCalculator
                 var standardTaken = StockUnits.ConvertVolume(standard.VolumeTaken, standard.VolumeUnit, part.FinalVolumeUnit);
                 taken += standardTaken;
                 var standardResults = origin.Analytes.Select(a => Dilute(a, standardTaken, part.FinalVolume)).ToArray();
-                internalStandard = new(origin, standard.VolumeTaken, standard.VolumeUnit, standardResults);
+                IntermediateCalculator.ValidateVolume(StockUnits.ConvertVolume(standard.VolumeTaken, standard.VolumeUnit, origin.VolumeUnit));
+                internalStandards.Add(new(origin, standard.VolumeTaken, standard.VolumeUnit, standardResults));
             }
             if (taken > part.FinalVolume) throw new ArgumentException("La suma del origen y el estándar interno no puede superar el aforo.");
             SolventOption? solvent = null;
@@ -43,12 +46,12 @@ public static class SolutionGroupCalculator
             if (source.Analytes.Count == 0) throw new ArgumentException("El origen no tiene concentraciones trazables.");
             var mainTaken = StockUnits.ConvertVolume(part.VolumeTaken, part.VolumeUnit, part.FinalVolumeUnit);
             var results = source.Analytes.Select(a => Dilute(a, mainTaken, part.FinalVolume)).ToArray();
-            parts.Add(new(parts.Count, source, part.VolumeTaken, part.VolumeUnit, part.FinalVolume, part.FinalVolumeUnit, part.IsInternalStandard, results, solvent, internalStandard));
+            parts.Add(new(parts.Count, source, part.VolumeTaken, part.VolumeUnit, part.FinalVolume, part.FinalVolumeUnit, part.IsInternalStandard, results, solvent,
+                internalStandards.FirstOrDefault(), internalStandards.Skip(1).ToArray()));
         }
         // A multianalyte source is one physical aliquot, irrespective of its number of analytes.
-        var aliquots = parts.SelectMany(p => p.InternalStandard is { } s
-            ? new[] { (p.Source, p.VolumeTaken, p.VolumeUnit), (s.Source, s.VolumeTaken, s.VolumeUnit) }
-            : new[] { (p.Source, p.VolumeTaken, p.VolumeUnit) });
+        var aliquots = parts.SelectMany(p => new[] { (p.Source, p.VolumeTaken, p.VolumeUnit) }
+            .Concat(p.AllInternalStandards.Select(s => (s.Source, s.VolumeTaken, s.VolumeUnit))));
         var debits = aliquots.GroupBy(p => p.Source.Id).Select(g =>
         {
             var source = g.First().Source;

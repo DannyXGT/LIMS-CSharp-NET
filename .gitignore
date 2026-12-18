@@ -21,6 +21,8 @@ artifacts/sql/*
 !artifacts/sql/reference_curve_aqs.sql
 !artifacts/sql/pause_preparation_date_validation.sql
 !artifacts/sql/preflight_preparation_date_validation.sql
+!artifacts/sql/preflight-preparation-management.sql
+!artifacts/sql/upgrade-preparation-management.sql
 !artifacts/validation/
 artifacts/validation/*
 !artifacts/validation/intermedia-workspace/

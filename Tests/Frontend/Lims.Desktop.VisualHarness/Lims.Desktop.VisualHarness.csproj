@@ -14,6 +14,7 @@
     <ApplicationManifest>../../../Frontend/Lims.Desktop/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../Frontend/Lims.Desktop/Views/PreparationManagementActions.cs;../../../Frontend/Lims.Desktop/Http/PreparationManagementApiClient.cs;../../../Frontend/Lims.Desktop/Http/ApiErrorResponse.cs" Link="Preparations/%(Filename)%(Extension)" />
     <Compile Include="../../../Frontend/Lims.Desktop/Planning/PlanningJobWorkflows.cs;../../../Frontend/Lims.Desktop/Planning/PlanningWorkflowDialog.cs;../../../Frontend/Lims.Desktop/Planning/PlanningWorkflowsView.cs" Link="Planning/%(Filename)%(Extension)" />
     <Compile Include="../../../Frontend/Lims.Desktop/Planning/PlanningImport*.cs;../../../Frontend/Lims.Desktop/Planning/PlanningReviewDetail.cs;../../../Frontend/Lims.Desktop/Planning/PlanningManualTestWindow.cs" Link="Planning/%(Filename)%(Extension)" />
     <Compile Include="../../../Frontend/Lims.Desktop/Planning/PlanningClosuresView.cs;../../../Frontend/Lims.Desktop/Planning/PlanningClosureLoadState.cs;../../../Frontend/Lims.Desktop/Planning/PlanningClosureFilters.cs;../../../Frontend/Lims.Desktop/Planning/ReportClosureGrid.cs;../../../Frontend/Lims.Desktop/Planning/ReportClosureSelection.cs;../../../Frontend/Lims.Desktop/Planning/PlanningClosuresPage.cs" Link="Planning/%(Filename)%(Extension)" />

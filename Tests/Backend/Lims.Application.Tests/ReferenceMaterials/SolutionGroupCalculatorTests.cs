@@ -5,6 +5,28 @@ namespace Lims.Application.Tests.ReferenceMaterials;
 public sealed class SolutionGroupCalculatorTests
 {
     [Fact]
+    public void MultipleStandardsShareAforoKeepSeparateResultsAndAggregateRepeatedPhysicalOrigins()
+    {
+        var source = Source(); var standard = Source();
+        var part = Part(source, 10, 20) with { InternalStandard = new(standard.Id, standard.Version, 2, "mL"),
+            AdditionalInternalStandards = [new(source.Id, source.Version, .003m, "L"), new(standard.Id, standard.Version, 1, "mL")] };
+        var result = SolutionGroupCalculator.Calculate(new(1, [part]), [source, standard]);
+        var solution = Assert.Single(result.Parts);
+        Assert.Equal(3, solution.AllInternalStandards.Count);
+        Assert.Equal(50, solution.Results[0].Concentration);
+        Assert.Collection(solution.AllInternalStandards,
+            s => Assert.Equal(10m, s.Results[0].Concentration),
+            s => Assert.Equal(15m, s.Results[0].Concentration),
+            s => Assert.Equal(5m, s.Results[0].Concentration));
+        Assert.Equal(13, result.Debits.Single(d => d.Source.Id == source.Id).Quantity);
+        Assert.Equal(3, result.Debits.Single(d => d.Source.Id == standard.Id).Quantity);
+        Assert.Throws<ArgumentException>(() => SolutionGroupCalculator.Calculate(new(1, [part with { FinalVolume = 15 }]), [source, standard]));
+        var json = System.Text.Json.JsonSerializer.Serialize(result);
+        Assert.Equal(3, System.Text.Json.JsonSerializer.Deserialize<SolutionCalculation>(json)!.Parts[0].AllInternalStandards.Count);
+        Assert.Throws<ArgumentException>(() => SolutionGroupCalculator.Calculate(new(1, [part with {
+            AdditionalInternalStandards = [new(source.Id, Guid.NewGuid(), 1, "mL")] }]), [source, standard]));
+    }
+    [Fact]
     public void InternalStandardSharesAforoButKeepsItsConcentrationAndPhysicalDebit()
     {
         var source = Source(); var standard = Source();

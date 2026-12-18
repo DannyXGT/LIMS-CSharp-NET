@@ -41,6 +41,12 @@ public class LimsSelect : LimsPopupField
     public static readonly DependencyProperty DisplayMemberPathProperty = DependencyProperty.Register(
         nameof(DisplayMemberPath), typeof(string), typeof(LimsSelect), new PropertyMetadata("", OnPathChanged));
     public string DisplayMemberPath { get => (string)GetValue(DisplayMemberPathProperty); set => SetValue(DisplayMemberPathProperty, value); }
+    public static readonly DependencyProperty SearchMemberPathProperty = DependencyProperty.Register(
+        nameof(SearchMemberPath), typeof(string), typeof(LimsSelect), new PropertyMetadata("", OnPathChanged));
+    public string SearchMemberPath { get => (string)GetValue(SearchMemberPathProperty); set => SetValue(SearchMemberPathProperty, value); }
+    public static readonly DependencyProperty ItemTemplateProperty = DependencyProperty.Register(
+        nameof(ItemTemplate), typeof(DataTemplate), typeof(LimsSelect), new PropertyMetadata(null, OnPathChanged));
+    public DataTemplate? ItemTemplate { get => (DataTemplate?)GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
     public static readonly DependencyProperty SearchPlaceholderProperty = DependencyProperty.Register(
         nameof(SearchPlaceholder), typeof(string), typeof(LimsSelect), new PropertyMetadata("Buscar..."));
     public string SearchPlaceholder { get => (string)GetValue(SearchPlaceholderProperty); set => SetValue(SearchPlaceholderProperty, value); }
@@ -96,8 +102,9 @@ public class LimsSelect : LimsPopupField
     private static void OnPathChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) => ((LimsSelect)sender).Reload();
     private void Reload()
     {
-        _list.DisplayMemberPath = DisplayMemberPath;
-        _filter.Load(ItemsSource, Label);
+        _list.DisplayMemberPath = ItemTemplate is null ? DisplayMemberPath : string.Empty;
+        _list.ItemTemplate = ItemTemplate;
+        _filter.Load(ItemsSource, item => string.IsNullOrEmpty(SearchMemberPath) ? Label(item) : Read(item, SearchMemberPath)?.ToString() ?? Label(item));
         UpdateEmpty();
         if (SelectedValue is not null && !_syncing) SelectValue();
         UpdateLabel();

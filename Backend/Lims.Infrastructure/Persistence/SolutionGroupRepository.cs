@@ -31,10 +31,11 @@ public sealed class SolutionGroupRepository(LimsDbContext db) : ISolutionGroupRe
                 if (existing is not null) return await Existing(kind, existing, fingerprint, today, cancellationToken).ConfigureAwait(false);
                 if (request.Calculation.Parts is null || request.Calculation.Parts.Count is < 1 or > 100 || request.Calculation.Parts.Any(p => p is null))
                     return Fail("Agregue entre 1 y 100 soluciones completas.", ErrorCodes.ValidationError);
+                if (request.Calculation.Parts.Any(p => p.AllInternalStandards.Count > 20 || p.AllInternalStandards.Any(s => s is null)))
+                    return Fail("Agregue hasta 20 estándares internos completos por solución.", ErrorCodes.ValidationError);
                 var method = await db.ReferenceMethods.AsNoTracking().SingleOrDefaultAsync(m => m.Id == request.Calculation.MethodId && m.IsActive, cancellationToken).ConfigureAwait(false);
                 if (method is null) return Fail("Seleccione un método activo.", ErrorCodes.ValidationError);
-                var ids = request.Calculation.Parts.SelectMany(p => p.InternalStandard is { } s
-                    ? new[] { p.SourceId, s.SourceId } : new[] { p.SourceId }).Distinct().ToArray();
+                var ids = request.Calculation.Parts.SelectMany(p => p.AllInternalStandards.Select(s => s.SourceId).Prepend(p.SourceId)).Distinct().ToArray();
                 var sources = await db.ReferencePreparations.Where(p => ids.Contains(p.Id) && p.Kind == "Intermedia").OrderBy(p => p.Id).ToArrayAsync(cancellationToken).ConfigureAwait(false);
                 var materials = await PreparationSources.Commercial(db).Where(m => ids.Contains(m.Id)).OrderBy(m => m.Id).ToArrayAsync(cancellationToken).ConfigureAwait(false);
                 var options = sources.Select(Source).Concat(materials.Select(PreparationSources.TrySource).OfType<IntermediateSource>()).ToArray();

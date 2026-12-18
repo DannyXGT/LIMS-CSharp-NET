@@ -59,7 +59,12 @@
   <Grid Grid.Row="2" Visibility="{x:Bind ViewModel.ShowFooter, Mode=OneWay}" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <TextBlock Text="{x:Bind ViewModel.PageDisplay, Mode=OneWay}" Style="{StaticResource LimsCaptionStyle}" VerticalAlignment="Center" TextWrapping="Wrap"/>
    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.HasMultiplePages, Mode=OneWay}"><Button Style="{StaticResource LimsSecondaryButtonStyle}" Content="‹" AutomationProperties.Name="Página anterior" IsEnabled="{x:Bind ViewModel.HasPreviousPage, Mode=OneWay}" Click="OnPreviousPage"/><Button Style="{StaticResource LimsSecondaryButtonStyle}" Content="›" AutomationProperties.Name="Página siguiente" IsEnabled="{x:Bind ViewModel.HasNextPage, Mode=OneWay}" Click="OnNextPage"/></StackPanel>
-   <Button Grid.Column="2" Style="{StaticResource LimsSecondaryButtonStyle}" x:Name="ViewPreparationButton" Visibility="{x:Bind ViewModel.ShowSelectionAction, Mode=OneWay}" Content="Ver preparación" Command="{x:Bind ViewModel.OpenSelectedPreparationCommand}"/>
+   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.ShowSelectionAction, Mode=OneWay}">
+   <Button Style="{StaticResource LimsSecondaryButtonStyle}" x:Name="ViewPreparationButton" Visibility="{x:Bind ViewModel.ShowSelectionAction, Mode=OneWay}" Content="Ver preparación" Command="{x:Bind ViewModel.OpenSelectedPreparationCommand}"/>
+    <Button Content="Historial" Click="OnHistorySelected" IsEnabled="{x:Bind CanReadHistory(ViewModel.SelectedPreparation), Mode=OneWay}" Style="{StaticResource LimsSecondaryButtonStyle}"/>
+    <Button Content="Editar" Click="OnEditSelected" IsEnabled="{x:Bind CanEditSelection(ViewModel.SelectedPreparation), Mode=OneWay}" Style="{StaticResource LimsSecondaryButtonStyle}"/>
+    <Button Content="Borrar" Click="OnArchiveSelected" IsEnabled="{x:Bind CanArchiveSelection(ViewModel.SelectedPreparation), Mode=OneWay}" Style="{StaticResource LimsDangerButtonStyle}"/>
+   </StackPanel>
   </Grid>
  </Grid>
 </Page>

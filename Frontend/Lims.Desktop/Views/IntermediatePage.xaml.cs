@@ -12,13 +12,15 @@ public sealed partial class IntermediatePage : Page
 {
     private readonly ICommercialPreparationApiClient? _commercialApi;
     public CommercialPreparationDetailDialog? CommercialDetail { get; private set; }
+    private readonly PreparationManagementActions? _management;
     private bool _dialogOpen;
     private bool _resetting;
     private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     private readonly Lims.Desktop.Http.IStockApiClient? _stockApi;
-    public IntermediatePage(IntermediateViewModel viewModel, Lims.Desktop.Http.IStockApiClient? stockApi = null, ICommercialPreparationApiClient? commercialApi = null)
+    public IntermediatePage(IntermediateViewModel viewModel, Lims.Desktop.Http.IStockApiClient? stockApi = null, ICommercialPreparationApiClient? commercialApi = null, PreparationManagementActions? management = null)
     {
         _commercialApi = commercialApi;
+        _management = management;
         ViewModel = viewModel;
         _stockApi = stockApi;
         InitializeComponent();
@@ -196,5 +198,26 @@ public sealed partial class IntermediatePage : Page
             await CommercialDetail.ShowAsync();
         }
         finally { CommercialDetail = null; }
+    }
+
+    public bool CanEditSelection(IntermediateSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage("Intermedia", false, selected.IsCommercial) == true;
+    public bool CanArchiveSelection(IntermediateSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage("Intermedia", true, selected.IsCommercial) == true;
+    private async void OnEditSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(false);
+    private async void OnArchiveSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(true);
+    private async Task ManageSelectedAsync(bool archive)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !ViewModel.CanView) return;
+        _dialogOpen = true;
+        try { if (await _management.ShowAsync(this, "Intermedia", selected.Id, archive, selected.IsCommercial)) await LoadAsync(); }
+        finally { _dialogOpen = false; }
+    }
+
+    public bool CanReadHistory(IntermediateSummary? selected) => _management is not null && ViewModel.CanView && selected is not null && !selected.IsCommercial;
+    private async void OnHistorySelected(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !CanReadHistory(selected)) return;
+        _dialogOpen = true;
+        try { await _management.ShowHistoryAsync(this, "Intermedia", selected.Id); }
+        finally { _dialogOpen = false; }
     }
 }

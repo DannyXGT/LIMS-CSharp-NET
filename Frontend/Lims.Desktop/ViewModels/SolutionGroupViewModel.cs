@@ -12,8 +12,41 @@ using Lims.Desktop.Validation;
 
 namespace Lims.Desktop.ViewModels;
 
+public sealed partial class SolutionInternalStandardViewModel : ObservableObject
+{
+    public required SolutionPartViewModel Owner { get; init; }
+    public ObservableCollection<IntermediateSource> Sources => Owner.InternalStandardSources;
+    public IReadOnlyList<string> Units => Owner.Units;
+    [ObservableProperty] public partial IntermediateSource? Source { get; set; }
+    [ObservableProperty] public partial string Volume { get; set; } = string.Empty;
+    [ObservableProperty] public partial string Unit { get; set; } = "mL";
+    public IntermediateComponentRequest? Request => Source is { } s &&
+        ReferenceMaterialInput.TryParseDecimal(Volume, 6, out var volume) && volume > 0
+        ? new(s.Id, s.Version, volume, Unit) : null;
+}
+
 public sealed partial class SolutionPartViewModel : ObservableObject
 {
+    public ObservableCollection<SolutionInternalStandardViewModel> AdditionalInternalStandards { get; } = [];
+    [ObservableProperty] public partial bool CanAddInternalStandard { get; set; }
+    public void AddInternalStandard()
+    {
+        var row = new SolutionInternalStandardViewModel { Owner = this };
+        row.PropertyChanged += OnAdditionalStandardChanged;
+        AdditionalInternalStandards.Add(row);
+        OnPropertyChanged(nameof(AdditionalInternalStandards));
+    }
+    public void RemoveInternalStandard(SolutionInternalStandardViewModel row)
+    {
+        row.PropertyChanged -= OnAdditionalStandardChanged;
+        AdditionalInternalStandards.Remove(row);
+        OnPropertyChanged(nameof(AdditionalInternalStandards));
+    }
+    private void OnAdditionalStandardChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(AdditionalInternalStandards));
+    public IReadOnlyList<IntermediateComponentRequest> StandardRequests =>
+        (StandardRequest is { } first ? new[] { first } : []).Concat(AdditionalInternalStandards.Select(s => s.Request).OfType<IntermediateComponentRequest>()).ToArray();
+    public bool HasIncompleteStandards => ((InternalStandardSource is not null || InternalStandardVolume.Length > 0) && StandardRequest is null)
+        || AdditionalInternalStandards.Any(s => s.Request is null);
     public ObservableCollection<IntermediateSource> Sources { get; } = [];
     public ObservableCollection<SolutionSourceOption> SourceOptions { get; } = [];
     public ObservableCollection<SolventOption> Solvents { get; } = [];
@@ -75,6 +108,7 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
     private readonly List<IntermediateSource> _sources = [];
     private readonly List<SolventOption> _solvents = [];
     [ObservableProperty] public partial bool SupportsDilutionAdditives { get; set; }
+    public bool SupportsMultipleInternalStandards { get; private set; }
     public string AdditivesMessage => !SupportsDilutionAdditives
         ? "Actualice la API del servidor para seleccionar solvente y agregar una Intermedia como estándar interno."
         : _solvents.Count == 0 ? "No hay solventes activos. Revise el catálogo compartido del servidor y pulse Actualizar orígenes." : string.Empty;
@@ -201,6 +235,7 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
             _updating = true; var methodId = Method?.Id;
             _sources.Clear(); _sources.AddRange(result.Value.Sources);
             SupportsDilutionAdditives = result.Value.SupportsDilutionAdditives;
+            SupportsMultipleInternalStandards = result.Value.SupportsMultipleInternalStandards;
             _solvents.Clear(); _solvents.AddRange(SupportsDilutionAdditives ? (result.Value.Solvents ?? []).Where(s => s.IsActive) : []);
             OnPropertyChanged(nameof(AdditivesMessage));
             Replace(Methods, result.Value.Methods); Method = Methods.FirstOrDefault(m => m.Id == methodId);
@@ -208,6 +243,8 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
             {
                 if (row.Source is { } previous) row.Source = _sources.Find(s => s.Id == previous.Id);
                 if (row.InternalStandardSource is { } standard) row.InternalStandardSource = _sources.Find(s => s.Id == standard.Id);
+                foreach (var extra in row.AdditionalInternalStandards)
+                    if (extra.Source is { } previousExtra) extra.Source = _sources.Find(s => s.Id == previousExtra.Id);
                 if (row.Solvent is { } solvent) row.Solvent = _solvents.Find(s => s.Id == solvent.Id);
             }
             _updating = false; UpdateSources(); Recalculate(); Message = string.Empty;
@@ -246,7 +283,7 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
             Recalculate(); return;
         }
         if (e.PropertyName is nameof(SolutionPartViewModel.Source) or nameof(SolutionPartViewModel.Volume) or nameof(SolutionPartViewModel.Unit) or nameof(SolutionPartViewModel.FinalVolume) or nameof(SolutionPartViewModel.FinalUnit) or nameof(SolutionPartViewModel.IsInternalStandard)
-            or nameof(SolutionPartViewModel.Solvent) or nameof(SolutionPartViewModel.InternalStandardSource) or nameof(SolutionPartViewModel.InternalStandardVolume) or nameof(SolutionPartViewModel.InternalStandardUnit))
+            or nameof(SolutionPartViewModel.Solvent) or nameof(SolutionPartViewModel.InternalStandardSource) or nameof(SolutionPartViewModel.InternalStandardVolume) or nameof(SolutionPartViewModel.InternalStandardUnit) or nameof(SolutionPartViewModel.AdditionalInternalStandards))
         { SelectedComponent = sender as SolutionPartViewModel; Recalculate(); }
     }
     public void Recalculate()
@@ -263,19 +300,18 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
             {
                 try
                 {
-                    var standardVolume = row.StandardRequest is { } standard
-                        ? StockUnits.ConvertVolume(standard.VolumeTaken, standard.VolumeUnit, row.FinalUnit) : 0;
+                    var standardVolume = row.StandardRequests.Sum(standard => StockUnits.ConvertVolume(standard.VolumeTaken, standard.VolumeUnit, row.FinalUnit));
                     row.VolumePreview = new(StockUnits.ConvertVolume(taken, row.Unit, row.FinalUnit) + standardVolume, final, row.FinalUnit);
                     row.FieldError = row.VolumePreview.Error;
                     if (row.Source is not null && Method is not null && !row.VolumePreview.Exceeds)
-                        row.Preview = SolutionGroupCalculator.Calculate(new(Method.Id, [new(row.Source.Id, row.Source.Version, taken, row.Unit, final, row.FinalUnit, row.IsInternalStandard, row.Solvent?.Id, row.StandardRequest)]), _sources, _solvents).Parts[0] with { Position = row.Position };
+                        row.Preview = SolutionGroupCalculator.Calculate(new(Method.Id, [new(row.Source.Id, row.Source.Version, taken, row.Unit, final, row.FinalUnit, row.IsInternalStandard, row.Solvent?.Id, row.StandardRequest, row.AdditionalInternalStandards.Select(s => s.Request).OfType<IntermediateComponentRequest>().ToArray())]), _sources, _solvents).Parts[0] with { Position = row.Position };
                 }
                 catch (ArgumentException e) { row.FieldError = e.Message; }
                 catch (OverflowException) { row.FieldError = "Las cantidades exceden el rango admitido."; }
             }
             else if ((row.Volume.Length > 0 && !Parse(row.Volume, out _)) || (row.FinalVolume.Length > 0 && !Parse(row.FinalVolume, out _)))
                 row.FieldError = "Ingrese volúmenes positivos, con hasta 6 decimales.";
-            if ((row.InternalStandardSource is not null || row.InternalStandardVolume.Length > 0) && row.StandardRequest is null)
+            if (row.HasIncompleteStandards)
                 row.FieldError = "Seleccione la Intermedia del estándar interno e ingrese su volumen positivo.";
         }
         var today = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(-6)).Date;
@@ -314,9 +350,10 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
         foreach (var row in Components)
         {
             if (row.Source is null || !Parse(row.Volume, out var taken) || !Parse(row.FinalVolume, out var final)) return false;
-            if ((row.InternalStandardSource is not null || row.InternalStandardVolume.Length > 0) && row.StandardRequest is null) return false;
-            if (!SupportsDilutionAdditives && (row.Solvent is not null || row.StandardRequest is not null)) return false;
-            parts.Add(new(row.Source.Id, row.Source.Version, taken, row.Unit, final, row.FinalUnit, row.IsInternalStandard, row.Solvent?.Id, row.StandardRequest));
+            if (row.HasIncompleteStandards || row.StandardRequests.Count > 20 || (!SupportsMultipleInternalStandards && row.AdditionalInternalStandards.Count > 0)) return false;
+            if (!SupportsDilutionAdditives && (row.Solvent is not null || row.StandardRequests.Count > 0)) return false;
+            parts.Add(new(row.Source.Id, row.Source.Version, taken, row.Unit, final, row.FinalUnit, row.IsInternalStandard, row.Solvent?.Id, row.StandardRequest,
+                row.AdditionalInternalStandards.Select(s => s.Request!).ToArray()));
         }
         request = new(Method.Id, parts); return true;
     }
@@ -381,6 +418,7 @@ public sealed partial class SolutionGroupViewModel(string kind, ISolutionGroupAp
     private static void Replace<T>(ObservableCollection<T> target, IEnumerable<T> values) { target.Clear(); foreach (var item in values) target.Add(item); }
     private void Notify()
     {
+        foreach (var row in Components) row.CanAddInternalStandard = InputsEnabled && SupportsMultipleInternalStandards && row.AdditionalInternalStandards.Count < 19;
         foreach (var property in new[] { nameof(CanSave), nameof(VisibleValidation), nameof(HasVisibleValidation), nameof(InputsEnabled), nameof(CanAddComponent), nameof(ResultDisplay), nameof(BalanceDisplay), nameof(HasResults), nameof(HasListMessage), nameof(IsEmpty), nameof(EmptyTitle), nameof(EmptyDescription), nameof(HasMultiplePages), nameof(HasPreviousPage), nameof(HasNextPage), nameof(ShowFooter), nameof(ShowSelectionAction), nameof(PageDisplay) }) OnPropertyChanged(property);
         OpenSelectedPreparationCommand.NotifyCanExecuteChanged();
     }

@@ -30,6 +30,42 @@ public sealed class SolutionGroupEndpointsTests : IDisposable
         _client = _factory.CreateClient();
     }
     [Theory]
+    [InlineData("stock", "stock.view")]
+    [InlineData("intermediate", "intermedia.view")]
+    [InlineData("curve", "curva.view")]
+    [InlineData("aqs", "aqs.view")]
+    public async Task ViewAndCreatePermissionsDoNotAuthorizeEditingOrArchiving(string route, string view)
+    {
+        var path = "/api/reference-materials/preparations/" + route + "/" + Guid.NewGuid();
+        var today = new DateOnly(2026, 12, 18);
+        var update = new UpdatePreparationRequest(new("Nombre", today, today, null, null), "Corrección", Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PutAsJsonAsync(path + "/metadata", update)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync(path + "/archive", new ArchivePreparationRequest("Retiro", update.Version))).StatusCode);
+        _client.DefaultRequestHeaders.Authorization = Bearer("Analista", view, view.Replace(".view", ".create", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PutAsJsonAsync(path + "/metadata", update)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync(path + "/archive", new ArchivePreparationRequest("Retiro", update.Version))).StatusCode);
+        _client.DefaultRequestHeaders.Authorization = Bearer("Analista", view, view.Replace(".view", ".edit", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync(path + "/metadata", update with { Version = Guid.Empty })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync(path + "/archive", new ArchivePreparationRequest("Retiro", update.Version))).StatusCode);
+        _client.DefaultRequestHeaders.Authorization = Bearer("Analista", view, view.Replace(".view", ".archive", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(path + "/archive", new ArchivePreparationRequest("Retiro", Guid.Empty))).StatusCode);
+    }
+
+    [Fact]
+    public async Task MultipleInternalStandardsSurviveThePreviewAndSaveHttpContract()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        var request = Request(); var source = _repository.Source;
+        request = request with { Calculation = request.Calculation with { Parts = [request.Calculation.Parts[0] with {
+            InternalStandard = new(source.Id, source.Version, 2, "mL"), AdditionalInternalStandards = [new(source.Id, source.Version, 3, "mL")] }] } };
+        using var preview = await _client.PostAsJsonAsync(Path + "/preview", request.Calculation);
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.Equal(2, (await preview.Content.ReadFromJsonAsync<SolutionCalculation>())!.Parts[0].AllInternalStandards.Count);
+        using var saved = await _client.PostAsJsonAsync(Path, request);
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        Assert.Equal(2, (await saved.Content.ReadFromJsonAsync<SolutionGroupDetail>())!.Calculation.Parts[0].AllInternalStandards.Count);
+    }
+    [Theory]
     [InlineData("curve", "curva.view")]
     [InlineData("aqs", "aqs.view")]
     public async Task AnonymousAndViewerCannotCreateButViewerCanReadListAndDetail(string route, string view)

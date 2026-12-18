@@ -14,7 +14,7 @@ internal static class StockModel
         var preparation = modelBuilder.Entity<ReferencePreparation>();
         preparation.ToTable("reference_preparations", table =>
         {
-            table.HasCheckConstraint("ck_reference_preparations_kind_status", "kind IN ('Stock','Intermedia','Curva','AQS') AND status = 'Active' AND (kind <> 'Stock' OR source_material_id IS NOT NULL) AND (kind = 'Stock' OR (source_material_id IS NULL AND method_id IS NOT NULL)) AND (kind NOT IN ('Curva','AQS') OR available_volume = 0)");
+            table.HasCheckConstraint("ck_reference_preparations_kind_status", "kind IN ('Stock','Intermedia','Curva','AQS') AND status IN ('Active','Archived') AND (kind <> 'Stock' OR source_material_id IS NOT NULL) AND (kind = 'Stock' OR (source_material_id IS NULL AND method_id IS NOT NULL)) AND (kind NOT IN ('Curva','AQS') OR available_volume = 0)");
             table.HasCheckConstraint("ck_reference_preparations_quantities", "final_volume > 0 AND available_volume >= 0 AND available_volume <= final_volume AND (kind <> 'Stock' OR (target_concentration > 0 AND actual_concentration > 0 AND calculated_weight > 0 AND actual_weight > 0 AND source_total_quantity >= COALESCE(source_volume_taken, actual_weight)))");
             table.HasCheckConstraint("ck_reference_preparations_purity", "kind <> 'Stock' OR (purity_percent_used > 0 AND purity_percent_used <= 100)");
             table.HasCheckConstraint("ck_reference_preparations_units", "final_volume_unit IN ('mL','L') AND (kind <> 'Stock' OR (concentration_unit IN ('mg/L','g/L','µg/L','µg/mL') AND actual_concentration_unit = concentration_unit AND ((source_unit IN ('g','mg','µg','μg','ug') AND source_volume_taken IS NULL AND calculated_weight_unit = source_unit AND actual_weight_unit = source_unit) OR (source_unit IN ('mL','L') AND source_volume_taken IS NOT NULL AND source_volume_taken > 0 AND calculated_weight_unit = 'mg' AND actual_weight_unit = 'mg'))))");
@@ -65,6 +65,19 @@ internal static class StockModel
         preparation.Property(item => item.Formula).HasMaxLength(240);
         preparation.Property(item => item.Notes).HasMaxLength(2000);
         preparation.Property(item => item.ResultsJson).HasColumnType("jsonb").Metadata.SetMaxLength(null);
+
+        var audit = modelBuilder.Entity<PreparationAudit>();
+        audit.ToTable("reference_preparation_audit");
+        audit.HasKey(a => a.Id);
+        audit.Property(a => a.Id).ValueGeneratedNever();
+        audit.HasOne<ReferencePreparation>().WithMany().HasForeignKey(a => a.PreparationId).OnDelete(DeleteBehavior.Restrict);
+        audit.HasOne<User>().WithMany().HasForeignKey(a => a.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        audit.HasIndex(a => new { a.PreparationId, a.OccurredAt });
+        foreach (var property in audit.Metadata.GetProperties()) audit.Property(property.Name).HasColumnName(Snake(property.Name));
+        audit.Property(a => a.Action).HasMaxLength(24);
+        audit.Property(a => a.Reason).HasMaxLength(500);
+        audit.Property(a => a.BeforeJson).HasColumnType("jsonb");
+        audit.Property(a => a.AfterJson).HasColumnType("jsonb");
 
         var movement = modelBuilder.Entity<ReferenceMaterialMovement>();
         movement.ToTable("reference_material_movements", table =>

@@ -109,8 +109,7 @@ internal static class SolutionGroupVisuals
         var color = Brush(owner, preview?.Tone switch { "Danger" => "LimsDangerBrush", "Warning" => "LimsWarningBrush", _ => "LimsInformationBrush" });
         graphic.Children.Add(new Border { BorderThickness = new(2), BorderBrush = Brush(owner, "LimsTextSecondaryBrush"), CornerRadius = new(3, 3, 15, 15) });
         var totalHeight = preview is null ? 0 : (double)Math.Clamp(preview.Percent, 0, 100) * 1.08;
-        var standardTaken = part?.InternalStandard is { } s
-            ? StockUnits.ConvertVolume(s.VolumeTaken, s.VolumeUnit, part.FinalVolumeUnit) : 0;
+        var standardTaken = part?.AllInternalStandards.Sum(s => StockUnits.ConvertVolume(s.VolumeTaken, s.VolumeUnit, part.FinalVolumeUnit)) ?? 0;
         var standardHeight = preview is { Final: > 0 }
             ? totalHeight * (double)(standardTaken / Math.Max(preview.Taken, 0.000001m)) : 0;
         var standardColor = Brush(owner, "LimsSuccessBrush");
@@ -124,7 +123,7 @@ internal static class SolutionGroupVisuals
         else
         {
             stats.Children.Add(Metric("Incorporado antes del aforo", preview.TakenDisplay));
-            if (part?.InternalStandard is { } standard)
+            foreach (var standard in part?.AllInternalStandards ?? [])
             {
                 var legend = Text("Estándar interno · " + standard.Source.Code + " · " + StockPresentation.Quantity(standard.VolumeTaken, standard.VolumeUnit), 11, true);
                 legend.Foreground = standardColor; stats.Children.Add(legend);
@@ -154,7 +153,7 @@ public sealed class SolutionResultView : UserControl
             stack.Children.Add(SolutionGroupVisuals.Text(part.IsInternalStandard ? "CONCENTRACIONES · ESTÁNDAR INTERNO" : "CONCENTRACIONES FINALES", 11, true));
             stack.Children.Add(SolutionGroupVisuals.Concentrations(part));
             stack.Children.Add(SolutionGroupVisuals.SourceDetails(part.Source));
-            if (part.InternalStandard is { } standard)
+            foreach (var standard in part.AllInternalStandards)
             {
                 stack.Children.Add(SolutionGroupVisuals.Text("ESTÁNDAR INTERNO · " + standard.Source.Code, 11, true));
                 foreach (var analyte in standard.Results) stack.Children.Add(SolutionGroupVisuals.Text(analyte.Display));

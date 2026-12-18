@@ -74,6 +74,8 @@ public partial class App : Application
         builder.Services.AddSingleton<IUserAdministrationApiClient, UserAdministrationApiClient>();
         builder.Services.AddSingleton<UsersPage>();
         builder.Services.AddSingleton<IStockApiClient, StockApiClient>();
+        builder.Services.AddSingleton<PreparationManagementApiClient>();
+        builder.Services.AddSingleton<PreparationManagementActions>();
         builder.Services.AddSingleton<IChemicalSuppliesApiClient, ChemicalSuppliesApiClient>();
         builder.Services.AddSingleton<ChemicalSuppliesPage>();
         builder.Services.AddSingleton<ICommercialPreparationApiClient, CommercialPreparationApiClient>();

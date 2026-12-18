@@ -192,6 +192,32 @@ public sealed partial class ReferenceMaterialsPage : Page
 
     private async void OnCreateClick(object sender, RoutedEventArgs e) => await OpenCreateDialogAsync();
 
+    private bool _openingRowAction;
+    public bool CanEditRow(ReferenceMaterialSummary? row, bool allowed) => !_dialogOpen && allowed && row is { Presentation: MaterialPresentations.Solid } && row.Status is not ("Archived" or "Replaced" or "Blocked" or "Retired");
+    public bool CanArchiveRow(ReferenceMaterialSummary? row, bool allowed) => !_dialogOpen && allowed && row is not null && row.Status is not ("Archived" or "Replaced" or "Blocked" or "Retired");
+    private async void OnEditRow(object sender, RoutedEventArgs e)
+    {
+        if (_openingRowAction || _dialogOpen || MaterialsList.SelectedItem is not ReferenceMaterialSummary row || !CanEditRow(row, ViewModel.CanEdit)) return;
+        _openingRowAction = true;
+        try
+        {
+            await ViewModel.SelectAsync(row, CancellationToken.None);
+            if (ViewModel.SelectedDetail?.Id == row.Id && ViewModel.SelectedMaterial?.Id == row.Id) await EditSelectedAsync();
+        }
+        finally { _openingRowAction = false; }
+    }
+    private async void OnArchiveRow(object sender, RoutedEventArgs e)
+    {
+        if (_openingRowAction || _dialogOpen || MaterialsList.SelectedItem is not ReferenceMaterialSummary row || !CanArchiveRow(row, ViewModel.CanArchive)) return;
+        _openingRowAction = true;
+        try
+        {
+            await ViewModel.SelectAsync(row, CancellationToken.None);
+            if (ViewModel.SelectedDetail?.Id == row.Id && ViewModel.SelectedMaterial?.Id == row.Id) await ArchiveSelectedAsync();
+        }
+        finally { _openingRowAction = false; }
+    }
+
     private async Task EditSelectedAsync()
     {
         if (!ViewModel.CanEditSelected || ViewModel.SelectedDetail is null)

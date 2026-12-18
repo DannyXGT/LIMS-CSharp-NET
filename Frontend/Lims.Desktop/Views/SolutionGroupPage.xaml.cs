@@ -9,11 +9,13 @@ namespace Lims.Desktop.Views;
 
 public sealed partial class SolutionGroupPage : Page
 {
+    private readonly PreparationManagementActions? _management;
     private bool _dialogOpen;
     private bool _resetting;
     private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    public SolutionGroupPage(SolutionGroupViewModel viewModel)
+    public SolutionGroupPage(SolutionGroupViewModel viewModel, PreparationManagementActions? management = null)
     {
+        _management = management;
         ViewModel = viewModel;
         InitializeComponent();
         _searchTimer.Tick += async (_, _) => { _searchTimer.Stop(); await SearchAsync(); };
@@ -115,5 +117,26 @@ public sealed partial class SolutionGroupPage : Page
             await DetailDialog.ShowAsync();
         }
         finally { DetailDialog = null; }
+    }
+
+    public bool CanEditSelection(SolutionGroupSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage(ViewModel.Kind, false, false) == true;
+    public bool CanArchiveSelection(SolutionGroupSummary? selected) => selected is not null && ViewModel.CanView && selected.Status != "Archived" && _management?.CanManage(ViewModel.Kind, true, false) == true;
+    private async void OnEditSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(false);
+    private async void OnArchiveSelected(object sender, RoutedEventArgs e) => await ManageSelectedAsync(true);
+    private async Task ManageSelectedAsync(bool archive)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !ViewModel.CanView) return;
+        _dialogOpen = true;
+        try { if (await _management.ShowAsync(this, ViewModel.Kind, selected.Id, archive, false)) await LoadAsync(); }
+        finally { _dialogOpen = false; }
+    }
+
+    public bool CanReadHistory(SolutionGroupSummary? selected) => _management is not null && ViewModel.CanView && selected is not null;
+    private async void OnHistorySelected(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen || _management is null || ViewModel.SelectedPreparation is not { } selected || !CanReadHistory(selected)) return;
+        _dialogOpen = true;
+        try { await _management.ShowHistoryAsync(this, ViewModel.Kind, selected.Id); }
+        finally { _dialogOpen = false; }
     }
 }

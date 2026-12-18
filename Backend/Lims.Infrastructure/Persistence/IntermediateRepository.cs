@@ -27,7 +27,7 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
             ((m.EffectiveExpirationDate ?? m.ExpirationDate) >= today && m.ReceivedDate <= today)) && ids.Contains(m.MethodId))
             .OrderBy(m => m.Name).ToArrayAsync(cancellationToken).ConfigureAwait(false);
         return new(methods, sources.Select(Source).Concat(materials.Select(PreparationSources.TrySource).OfType<IntermediateSource>()).ToArray(),
-            await DilutionSolvents.CatalogAsync(db, cancellationToken).ConfigureAwait(false), true);
+            await DilutionSolvents.CatalogAsync(db, cancellationToken).ConfigureAwait(false), true, true);
     }
 
     public Task<OperationResult<IntermediateDetail>> CreateAsync(CreateIntermediateRequest request, int actor, string fingerprint,

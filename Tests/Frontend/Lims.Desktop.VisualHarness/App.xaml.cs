@@ -236,6 +236,7 @@ public partial class App : Microsoft.UI.Xaml.Application
                 case "groupDetailScroll": ((ScrollViewer)GroupPage(data).DetailDialog!.FindName("DetailScroll")).ChangeView(null, data.GetProperty("offset").GetDouble(), null, true); break;
                 case "groupScroll": ((ScrollViewer)GroupPage(data).Editor!.FindName("EditorScroll")).ChangeView(null, data.GetProperty("offset").GetDouble(), null, true); break;
                 case "groupSave": await GroupPage(data).ViewModel.SaveAsync(default); break;
+                case "preparationRender": await RenderPreparationProbeAsync(data); break;
                 case "groupClose": GroupPage(data).Editor?.Hide(); break;
                 case "groupDetail": GroupPage(data).ViewModel.SelectedPreparation = GroupPage(data).ViewModel.Items[0]; _ = GroupPage(data).OpenDetailAsync(); break;
                 case "groupScene": _solutionApi!.Scene = data.GetProperty("scene").GetString()!; _ = GroupPage(data).LoadAsync(); break;

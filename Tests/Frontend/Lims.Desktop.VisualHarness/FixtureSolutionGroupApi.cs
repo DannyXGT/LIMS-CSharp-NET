@@ -23,7 +23,7 @@ internal sealed class FixtureSolutionGroupApi : ISolutionGroupApiClient
             new(1, 100, "mL", intermediate.Sources.Where(s => s.Kind == "Stock").Select(s => new IntermediateComponentRequest(s.Id, s.Version, 5, "mL")).ToArray()),
             today, today.AddDays(200), "Segundo origen exclusivamente fixture visual"), default).GetAwaiter().GetResult();
     }
-    public Task<ApiCallResult<IntermediateOptions>> OptionsAsync(string kind, CancellationToken cancellationToken) => Task.FromResult(Ok(new IntermediateOptions([new(1, "Aminas aromáticas")], _intermediate.Sources.Where(s => s.Kind == "Intermedia" && s.AvailableVolume > 0).ToArray(), FixtureIntermediateApi.Solvents, true)));
+    public Task<ApiCallResult<IntermediateOptions>> OptionsAsync(string kind, CancellationToken cancellationToken) => Task.FromResult(Ok(new IntermediateOptions([new(1, "Aminas aromáticas")], _intermediate.Sources.Where(s => s.Kind == "Intermedia" && s.AvailableVolume > 0).ToArray(), FixtureIntermediateApi.Solvents, true, true)));
     public Task<ApiCallResult<SolutionCalculation>> PreviewAsync(string kind, SolutionCalculationRequest request, CancellationToken cancellationToken) => Task.FromResult(Ok(SolutionGroupCalculator.Calculate(request, _intermediate.Sources, FixtureIntermediateApi.Solvents)));
     public Task<ApiCallResult<SolutionGroupDetail>> CreateAsync(string kind, CreateSolutionGroupRequest request, CancellationToken cancellationToken)
     {

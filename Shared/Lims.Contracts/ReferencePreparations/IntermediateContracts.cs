@@ -14,6 +14,8 @@ public sealed record IntermediateSource(Guid Id, string Kind, string Code, strin
     bool IsCommercialIntermediate = false)
 {
     [JsonIgnore] public bool CanBeInternalStandard => Kind == "Intermedia" || (MaterialPresentations.IsCommercial(Kind) && IsCommercialIntermediate);
+    [JsonIgnore] public string SelectionDisplay => $"{Code} · {Name}";
+    [JsonIgnore] public string SelectionContext => $"{KindLabel} · {Analytes.Count} analitos · Disponible {AvailableDisplay}";
     [JsonIgnore] public string KindLabel => Kind switch { "Stock" => "Stock interno", "Intermedia" => "Intermedia interna", _ => MaterialPresentations.Label(Kind) };
     [JsonIgnore] public string SearchDisplay => $"{Code} · {Name} · {string.Join(" · ", Analytes.Select(a => $"{(a.Name == Name ? "" : a.Name + " · ")}CAS {ReferenceMaterialPresentation.Optional(a.CasNumber)} · Lote {a.Lot}"))}";
     [JsonIgnore] public string AvailableDisplay => StockPresentation.Quantity(AvailableVolume, VolumeUnit);
@@ -34,7 +36,7 @@ public sealed record IntermediateSource(Guid Id, string Kind, string Code, strin
     public override string ToString() => SearchDisplay;
 }
 public sealed record IntermediateOptions(IReadOnlyList<IntermediateMethod> Methods, IReadOnlyList<IntermediateSource> Sources,
-    IReadOnlyList<SolventOption>? Solvents = null, bool SupportsDilutionAdditives = false);
+    IReadOnlyList<SolventOption>? Solvents = null, bool SupportsDilutionAdditives = false, bool SupportsMultipleInternalStandards = false);
 public sealed record IntermediateComponentRequest(Guid SourceId, Guid SourceVersion, decimal VolumeTaken, string VolumeUnit);
 public sealed record IntermediateCalculationRequest(int MethodId, decimal FinalVolume, string FinalVolumeUnit,
     IReadOnlyList<IntermediateComponentRequest> Components, Guid? DilutedPreparationId = null);
