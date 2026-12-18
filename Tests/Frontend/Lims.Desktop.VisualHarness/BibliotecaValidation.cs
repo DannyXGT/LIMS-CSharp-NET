@@ -26,16 +26,29 @@ public partial class App
         bool Has(string text)=>VisualDescendants<TextBlock>(root).Any(t=>t.Text.Contains(text,StringComparison.Ordinal));
         if(!Has("Publica tu Biblioteca Maestra")||Has("reversión explícita"))throw new InvalidOperationException("El catálogo ausente debe mostrar la guía de publicación, sin atribuir una reversión.");
         await SaveClosureImage(root,"biblioteca-sin-catalogo.png");
+        var zipPath=Path.Combine(_directory,"biblioteca-fixture.zip");using(var zip=System.IO.Compression.ZipFile.Open(zipPath,System.IO.Compression.ZipArchiveMode.Create)){}
+        void Invoke(Button button)=>((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
+        async Task Publish(bool fail)
+        {
+            http.RejectNextUpload=fail;var upload=(Task)typeof(BibliotecaView).GetMethod("ImportPath",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[zipPath])!;
+            await Wait(()=>Dialog() is not null);if(!Has("Revisando archivo"))throw new InvalidOperationException("Falta estado visible durante revisión de ZIP.");
+            Invoke(VisualDescendants<Button>(Dialog()!).Single(b=>b.Content as string=="Publicar versión revisada"));await upload;
+        }
+        await Publish(true);if(!Has("No se pudo publicar")||http.Mode!="empty")throw new InvalidOperationException("La publicación fallida no debe simular un catálogo publicado.");
+        await Publish(false);if(!Has("Carga completada")||!Has("pendiente de activación")||http.PublishedToken!="reviewed-fixture-token")throw new InvalidOperationException("Publicar debe enviar token, refrescar catálogo y mostrar resumen, sin activación automática.");
+        File.Delete(zipPath);
         http.Mode="inactive";await view.Load();await Task.Delay(200);if(!Has("pendiente de activación"))throw new InvalidOperationException("No se diferencia el catálogo inactivo.");await SaveClosureImage(root,"biblioteca-inactiva.png");
         http.Mode="active";await view.Load();await Task.Delay(200);
+        foreach(var header in new[]{"MÉTODOS / EDICIONES","ANALITOS / CAS INDIVIDUALES","ESTADO DE EVIDENCIA","FUENTES / REPORTES","OBSERVACIONES","VALIDACIÓN TÉCNICA","PERFILES OBSERVADOS","VERSIÓN"})if(!Has(header))throw new InvalidOperationException("Falta columna: "+header);
+        if(!Has("7440-02-0")||!Has("EN 1811:2023"))throw new InvalidOperationException("Métodos y CAS deben ser datos de la tabla, no solo del modal.");
         await SaveClosureImage(root,"biblioteca-tabla.png");
+        var sheetScroll=VisualDescendants<ScrollViewer>(root).Single(s=>AutomationProperties.GetName(s)=="Columnas del catálogo de Biblioteca");sheetScroll.ChangeView(sheetScroll.ScrollableWidth,null,null,true);await Task.Delay(200);await SaveClosureImage(root,"biblioteca-columnas-evidencia.png");sheetScroll.ChangeView(0,null,null,true);
         if(!VisualDescendants<TextBlock>(root).Any(t=>t.Text.Contains("2,443",StringComparison.Ordinal)||t.Text.Contains("2443",StringComparison.Ordinal)))throw new InvalidOperationException("No se muestra la paginación de Biblioteca.");
         http.Mode="nomatches";await view.Load();await Task.Delay(150);if(!Has("Sin coincidencias")||Has("Publica tu Biblioteca Maestra"))throw new InvalidOperationException("Una búsqueda vacía no debe confundirse con un catálogo sin publicar.");
         http.Mode="active";await view.Load();http.Mode="error";await view.Load();await Task.Delay(150);if(!Has("se conserva la consulta anterior")||VisualDescendants<ListView>(root).Single().Items.Count!=8)throw new InvalidOperationException("El error de actualización debe conservar los datos anteriores.");
         http.Mode="active";await view.Load();await Task.Delay(150);
         VisualDescendants<InfoBar>(root).Single().IsOpen=false;
         var pageSize=VisualDescendants<ComboBox>(root).Single();pageSize.SelectedItem=500;await Wait(()=>http.LastPageSize==500);await Task.Delay(150);
-        void Invoke(Button button)=>((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)).Invoke();
         Invoke(VisualDescendants<Button>(root).Single(b=>AutomationProperties.GetName(b)=="Siguiente"));await Wait(()=>http.LastPage==2);
         Invoke(VisualDescendants<Button>(root).Single(b=>AutomationProperties.GetName(b)=="Anterior"));await Wait(()=>http.LastPage==1);
         _window.AppWindow.MoveAndResize(new RectInt32(30,30,1280,800));await Task.Delay(200);await SaveClosureImage(root,"biblioteca-1280.png");_window.AppWindow.MoveAndResize(new RectInt32(30,30,1366,850));await Task.Delay(150);
@@ -51,20 +64,38 @@ public partial class App
         if(http.Edit?.PlanningName!="NICKEL RELEASE REVISADO")throw new InvalidOperationException("La UI no envió la edición al API.");
         http.Mode="error";var unavailable=new BibliotecaView(new PlanningApiClient(http),()=>[PlanningPermissions.View],()=>false);PlanningUi.Place(root,unavailable,1);root.Children.Remove(view);await unavailable.Load();await Task.Delay(150);if(!Has("No pudimos cargar la Biblioteca")||Has("Sin catálogo"))throw new InvalidOperationException("Un error inicial no debe afirmar que el catálogo está ausente.");
         http.Mode="active";await unavailable.Load();await Task.Delay(150);if(VisualDescendants<Button>(unavailable).Single(b=>AutomationProperties.GetName(b)=="Publicar catálogo").IsEnabled)throw new InvalidOperationException("Una cuenta de consulta no puede publicar el catálogo.");
-        File.WriteAllText(Path.Combine(_directory,"biblioteca.json"),JsonSerializer.Serialize(new{Passed=true,Boundary="WinUI real con cliente HTTP de fixture; persistencia PostgreSQL validada por separado.",Table=true,ServerPaging=true,Tabs=6,EditSent=true,EmptyCatalogue=true,InactiveCatalogue=true,EmptySearch=true,StaleDataPreserved=true,InitialError=true,PageSize500=true,EditorRetainedOnError=true,ReadOnlyPermissions=true,Width=1366,MinimumWidth=1280},ReportOptions));
+        var actualPath=Path.Combine(_directory,"real-catalogue-page.json");
+        if(File.Exists(actualPath))
+        {
+            http.RealPage=JsonSerializer.Deserialize<BibliotecaPage>(await File.ReadAllTextAsync(actualPath),JsonSerializerOptions.Web);http.Mode="real";
+            await unavailable.Load();await Task.Delay(200);await SaveClosureImage(root,"biblioteca-datos-reales.png");
+            var realScroll=VisualDescendants<ScrollViewer>(root).Single(s=>AutomationProperties.GetName(s)=="Columnas del catálogo de Biblioteca");realScroll.ChangeView(950,null,null,true);await Task.Delay(200);await SaveClosureImage(root,"biblioteca-cas-reales.png");
+        }
+        File.WriteAllText(Path.Combine(_directory,"biblioteca.json"),JsonSerializer.Serialize(new{Passed=true,Boundary="WinUI real con cliente HTTP de fixture; persistencia PostgreSQL validada por separado.",Table=true,Columns=12,MethodsAndIndividualCas=true,HorizontalScroll=true,ReviewedZipPublished=true,UploadErrorAndRetry=true,ServerPaging=true,Tabs=6,EditSent=true,EmptyCatalogue=true,InactiveCatalogue=true,EmptySearch=true,StaleDataPreserved=true,InitialError=true,PageSize500=true,EditorRetainedOnError=true,ReadOnlyPermissions=true,Width=1366,MinimumWidth=1280},ReportOptions));
     }
     private sealed class BibliotecaHttp : HttpMessageHandler,IHttpClientFactory
     {
-        public BibliotecaEntry Entry{get;private set;}=new("LIMS-01360","Nickel Release","NICKEL RELEASE","CHEMICAL",1,"VALIDACION_TECNICA_PENDIENTE","ACTIVO_DESARROLLO","{}");
+        public BibliotecaEntry Entry{get;private set;}=new("LIMS-01360","Nickel Release","NICKEL RELEASE","CHEMICAL",1,"VALIDACION_TECNICA_PENDIENTE","ACTIVO_DESARROLLO","{\"estado_evidencia\":\"HISTORICO_SIN_APROBAR\",\"fuente_evidencia\":\"Histórico sintético para QA\",\"observaciones\":\"Conservar edición y fuente. Validar alcance por muestra.\",\"aprobado\":\"NO\"}",new(["EN 1811:2023"],[new("7440-02-0","Nickel","Fuente sintética","IDENTIDAD_SOLO")],["AFIRM-synthetic.xlsx"],2,6));
         public BibliotecaEdit? Edit{get;private set;}
         public string Mode{get;set;}="active";
         public bool RejectNextEdit{get;set;}
+        public bool RejectNextUpload{get;set;}
+        public string? PublishedToken{get;private set;}
+        public BibliotecaPage? RealPage{get;set;}
         public int LastPageSize{get;private set;}
         public int LastPage{get;private set;}
         public HttpClient CreateClient(string name)=>new(this,false){BaseAddress=new Uri("http://fixture.invalid/")};
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct)
         {
+            if(Mode=="real"&&RealPage is{} actual)return new(HttpStatusCode.OK){Content=JsonContent.Create(actual)};
             if(Mode=="error")return new(HttpStatusCode.ServiceUnavailable){Content=JsonContent.Create(new{message="Fallo sintético de conexión durante la consulta",code="server.unavailable",correlationId="synthetic-only"})};
+            if(request.Method==HttpMethod.Post)
+            {
+                if(request.RequestUri!.AbsolutePath.EndsWith("import-preview",StringComparison.Ordinal))return new(HttpStatusCode.OK){Content=JsonContent.Create(new BibliotecaBundlePreview("reviewed-fixture-token",0,2443,2443,0,0,[new(Entry.Code,Entry.TestName,null,null,Entry.PlanningName,Entry.Laboratory)]))};
+                if(RejectNextUpload){RejectNextUpload=false;return new(HttpStatusCode.BadRequest){Content=JsonContent.Create(new{message="Rechazo sintético de carga; no se publicó el lote."})};}
+                var form=(MultipartFormDataContent)request.Content!;PublishedToken=await form.Single(p=>p.Headers.ContentDisposition?.Name?.Trim('"')=="previewToken").ReadAsStringAsync(ct);Mode="inactive";
+                return new(HttpStatusCode.OK){Content=JsonContent.Create(new BibliotecaImportResult(1,2443,2517,1874,123,9,0,false))};
+            }
             if(request.Method==HttpMethod.Put){var edit=await request.Content!.ReadFromJsonAsync<BibliotecaEdit>(cancellationToken:ct);if(RejectNextEdit){RejectNextEdit=false;return new(HttpStatusCode.BadRequest){Content=JsonContent.Create(new{message="Rechazo sintético de validación; se conservan los campos."})};}Edit=edit;Entry=Entry with{PlanningName=Edit!.PlanningName,Version=2};return new(HttpStatusCode.NoContent);}
             if(request.RequestUri!.AbsolutePath.Contains("/entries/",StringComparison.Ordinal))return new(HttpStatusCode.OK){Content=JsonContent.Create(new BibliotecaDetail(Entry,["{\"metodo_literal\":\"EN 1811:2023\"}"],[new("7440-02-0","Nickel","{}","IDENTIDAD")],[new(new("SYNTH-001","A",Entry.TestName,"EN 1811:2023","Synthetic Buyer"),[new("7440-02-0","Nickel","Fuente sintética")],"RESULTADO_AFIRM")],[],[]))};
             var query=request.RequestUri.Query.TrimStart('?').Split('&').Select(s=>s.Split('=',2)).ToDictionary(p=>p[0],p=>p.Length>1?p[1]:"");LastPageSize=query.TryGetValue("pageSize",out var size)?int.Parse(size,System.Globalization.CultureInfo.InvariantCulture):100;LastPage=query.TryGetValue("page",out var page)?int.Parse(page,System.Globalization.CultureInfo.InvariantCulture):1;

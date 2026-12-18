@@ -76,7 +76,7 @@ public sealed class PhysicalScannerWindow:Window,IDisposable
                     _updated(row);
                     if(value.Outcome=="Open")
                     {
-                        var window=new PhysicalWorkWindow(_api,row,_permissions,_updated);_children.Add(window);window.Closed+=(_,_)=>_children.Remove(window);PlanningUi.Track(window);window.Activate();
+                        PlanningUi.ShowWindow("physical:work:"+row.ExecutionId,()=>new PhysicalWorkWindow(_api,row,_permissions,_updated,initialFormId:value.FormId),window=>{_children.Add(window);window.Closed+=(_,_)=>_children.Remove(window);PlanningUi.Track(window);},window=>_ = ((PhysicalWorkWindow)window).Reopen(row,value.FormId));
                     }
                 }
             }

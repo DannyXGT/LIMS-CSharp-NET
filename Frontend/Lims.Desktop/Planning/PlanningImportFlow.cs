@@ -177,7 +177,7 @@ public sealed partial class PlanningImportsView
         if(_preview is not{} preview)return;
         var result=await _api.InspectImport(preview.Id,CancellationToken.None);
         if(result.Value is not{} data){Message(result.Error??"No se pudo abrir la revisión.");return;}
-        TrackImportWindow(new PlanningImportReviewWindow(_api,data,_permissions().Contains(PlanningPermissions.Equivalences,StringComparer.Ordinal),ReloadInspection,ConfirmReviewed,_open));
+        PlanningUi.ShowWindow("import:review:"+preview.Id,()=>new PlanningImportReviewWindow(_api,data,_permissions().Contains(PlanningPermissions.Equivalences,StringComparer.Ordinal),ReloadInspection,ConfirmReviewed,_open),TrackImportWindow);
     }
     private ImportCut CurrentCut(DateTimeOffset day)=>new(_window.SelectedIndex switch{1=>"Noon",2=>"Last",_=>"First"},
         DateOnly.FromDateTime(day.DateTime),"HtmlReact",_targetInDate.Date is{} target?DateOnly.FromDateTime(target.DateTime):null);

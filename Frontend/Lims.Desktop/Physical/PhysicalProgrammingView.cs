@@ -38,7 +38,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         _sheet.ProgressColor=i=>i<_rows.Count?(_rows[i].States.GetValueOrDefault("Verify")=="Done"?"#249c65":_rows[i].States.GetValueOrDefault("Prepare")=="Done"?"#7960dc":_rows[i].States.GetValueOrDefault("Cut")=="Done"?"#ed971d":"#2496cf"):null;
         _sheet.OpenRequested+=OpenSelected;
         _sheet.CellMenu.Items.Clear();
-        var open=new MenuFlyoutItem{Text="Abrir ensayo / worksheet"};open.Click+=async(_,_)=>await OpenSelected();_sheet.CellMenu.Items.Add(open);
+        _openStation=new MenuFlyoutItem{Text="Abrir preparación"};_openStation.Click+=async(_,_)=>await OpenSelected();_sheet.CellMenu.Items.Add(_openStation);
         var copy=new MenuFlyoutItem{Text="Copiar selección"};copy.Click+=(_,_)=>{var data=new Windows.ApplicationModel.DataTransfer.DataPackage();data.SetText(_sheet.Model.Copy());Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(data);};_sheet.CellMenu.Items.Add(copy);
         _search.TextChanged+=(_,_)=>{_searchDelay.Stop();if(_visible&&!_disposed&&_actionMode!="Stickers")_searchDelay.Start();};
         _searchDelay.Tick+=async(_,_)=>{_searchDelay.Stop();_page=1;await Load();};
@@ -110,29 +110,30 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         var index=_sheet.Model.Active.Row;if(index<0||index>=_rows.Count)return Task.CompletedTask;
         var row=_rows[index];
         if(_activeTab=="Unconfigured")ConfigureRoute(row);
-        else if(row.RunId is null)OpenWorksheet(row.Job);
-        else if(_activeTab=="Cut"&&Has(PhysicalPermissions.Cut))IdentifySelected();
-        else if(_activeTab=="Prepare")Track(new PhysicalPreparationWindow(_api,row,_permissions,Track));
-        else OpenWork(row,false);
+        else if(_activeTab=="Prepare"&&row.RunId is not null&&Has(PhysicalPermissions.Prepare))
+            Notify(row.DisplayJob,"Preparación","Escanee el sticker de la muestra para abrir la preparación y elegir cuántas hojas necesita.",InfoBarSeverity.Informational);
+        else if(_activeTab=="Verify"&&row.RunId is not null)OpenWork(row,false);
         return Task.CompletedTask;
     }
     private void OpenWorksheet(string code)
     {
         if(!Has(PhysicalPermissions.Stickers)){Notify(code,"Worksheet","Su usuario necesita permiso para generar e imprimir stickers físicos.",InfoBarSeverity.Warning);return;}
         _actionMode=null;if(_activeTab!="Cut")_ = SelectTab("Cut");
-        Track(new PhysicalWorksheetWindow(_api,code,_permissions,Track,()=>Load(),_worksheetTransport));
+        Show("worksheet:"+code.Trim().ToUpperInvariant(),()=>new PhysicalWorksheetWindow(_api,code,_permissions,Track,()=>Load(),_worksheetTransport));
     }
     private void ConfigureRoute(PhysicalRow row)
     {
         if(!Has(PhysicalPermissions.Configure)){Notify(row.Job,row.Test,"Esta prueba requiere configurar su ruta. Solicite a un administrador las estaciones que corresponden.",InfoBarSeverity.Warning);return;}
-        Track(new PhysicalRouteWindow(_api,row.Test,()=>Load()));
+        Show("route:"+row.Test,()=>new PhysicalRouteWindow(_api,row.Test,()=>Load()));
     }
-    private void IdentifySelected(){var index=_sheet.Model.Active.Row;if(index>=0&&index<_rows.Count){if(_rows[index].RunId is not null)Track(new PhysicalSpecimensWindow(_api,_rows[index],_permissions,Updated));else OpenWorksheet(_rows[index].Job);}}
+    private void OpenPreparation(PhysicalRow row)=>Show("prepare:"+row.RunId,()=>new PhysicalPreparationWindow(_api,row,_permissions,Track));
+    private void Show(string key,Func<Window> create)=>PlanningUi.ShowWindow("physical:"+key,create,Track);
     private void OpenWork(PhysicalRow row,bool create,Guid? formId=null)
     {
-        var window=new PhysicalWorkWindow(_api,row,_permissions,Updated,create,formId);Track(window);
+        PlanningUi.ShowWindow("physical:work:"+row.ExecutionId,()=>new PhysicalWorkWindow(_api,row,_permissions,Updated,create,formId),Track,
+            window=>_ = ((PhysicalWorkWindow)window).Reopen(row,formId));
     }
-    private void Track(Window window){_windows.Add(window);_keyboard.Clear();UpdateCommands();PlanningUi.Track(window);window.Closed+=(_,_)=>{_windows.Remove(window);if(!_disposed){UpdateCommands();FocusScanner();}};window.Activate();}
+    private void Track(Window window){_windows.Add(window);_keyboard.Clear();UpdateCommands();PlanningUi.Track(window);window.Closed+=(_,_)=>{_windows.Remove(window);if(!_disposed){UpdateCommands();if(_windows.Count==0)FocusScanner();}};PlanningUi.Activate(window);}
     public void Clear()
     {
         _searchDelay.Stop();_query?.Cancel();_trackingReady=false;_actions.Hide();_filterFlyout.Hide();_readerFlyout.Hide();StopReader();_queue.Clear();_failed=null;_notifications.ClearMessages();_rows.Clear();_sheet.Model.Rows.Clear();_counts=null;_total=0;

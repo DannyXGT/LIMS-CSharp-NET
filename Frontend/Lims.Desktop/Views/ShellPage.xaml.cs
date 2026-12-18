@@ -102,6 +102,8 @@ public sealed partial class ShellPage : Page
         if (_usersPage is not null && UsersHost.Visibility == Visibility.Visible && tag != "users" && !_usersPage.CanLeave()) { RestoreWorkspaceSelection(); return; }
         if (tag is "planning" or "planning-section" && args.SelectedItemContainer is NavigationViewItem planningItem && !CanUsePlanningNavigationItem(planningItem))
         { RestoreWorkspaceSelection(); return; }
+        // Planning owns its asynchronous routing in AttachPlanningWorkspace.
+        if(tag is "planning" or "planning-section")return;
         _workspaceSelection = args.SelectedItemContainer as NavigationViewItem;
         if (_dashboardNavigationTag == tag) { _dashboardNavigationTag = null; return; }
         var revision = ++_navigationRevision;

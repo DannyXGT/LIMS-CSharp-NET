@@ -33,9 +33,63 @@ public partial class App
         if(_window!.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)presenter.Restore();
         _window.AppWindow.MoveAndResize(new RectInt32(0,0,data.TryGetProperty("width",out var width)?width.GetInt32():1366,data.TryGetProperty("height",out var height)?height.GetInt32():768));
         await Task.Delay(100);await view.Load();
-        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan" or "paper-deliver"=>"Prepare","verify" or "verify-open" or "parts-editor" or "paper-verify"=>"Verify",_=>"General"};
+        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan" or "paper-deliver" or "prepare-window-reopen" or "form-preview-reopen"=>"Prepare","verify" or "verify-open" or "parts-editor" or "paper-verify" or "window-reopen" or "window-run-reopen" or "window-dirty-reopen"=>"Verify",_=>"General"};
         if(tab!="General")await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[tab])!;
+        if(scenario.StartsWith("prepare-quantity",StringComparison.Ordinal))await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,["Prepare"])!;
         var beforeQueries=http.PageQueries;var beforePrepare=http.Counts()["Prepare"];
+        if(scenario=="form-batch-preview")
+        {
+            var bytes=await File.ReadAllBytesAsync(data.GetProperty("pdf").GetString()!);
+            var preview=new PhysicalFormPrintWindow(new[]{bytes,bytes,bytes},"Validación local · tres hojas",false);
+            typeof(PhysicalProgrammingView).GetMethod("Track",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[preview]);
+            var pagesField=typeof(PhysicalFormPrintWindow).GetField("_pages",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            for(var i=0;i<160&&((System.Collections.ICollection)pagesField.GetValue(preview)!).Count!=3;i++)await Task.Delay(25);
+            if(((System.Collections.ICollection)pagesField.GetValue(preview)!).Count!=3)throw new InvalidOperationException("Batch preview did not render all three PDFs.");
+            await CaptureImportWindow(preview,"physical-form-batch-preview-child.png");
+            File.WriteAllText(Path.Combine(_directory,"physical-form-batch-preview-workflow.json"),JsonSerializer.Serialize(new{Passed=true,Pages=3,Boundary="Three real PDF pages rendered in WinUI. Native print dialog disabled for this fixture; no physical output."}));
+        }
+        if(scenario=="cut")
+        {
+            var stationAction=(Button)Field("_stationAction");var menu=(MenuFlyoutItem)Field("_openStation");
+            if(stationAction.Visibility!=Visibility.Collapsed||menu.Visibility!=Visibility.Collapsed)throw new InvalidOperationException("Cut exposes preparation actions.");
+            await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;
+            if(((List<Window>)Field("_windows")).Count!=0)throw new InvalidOperationException("Cut opened an editor instead of remaining ready to scan.");
+        }
+        if(scenario.StartsWith("prepare-quantity",StringComparison.Ordinal))
+        {
+            var target=http.Rows.First(r=>r.Test=="CROCKING"&&PhysicalWipPresentation.Contains(r,"Prepare")&&r.States["Prepare"]!="Done");
+            reader.Emit(PhysicalBarcode.Sticker(http.Rows.IndexOf(target)+1));var windows=(List<Window>)Field("_windows");
+            for(var i=0;i<80&&windows.Count==0;i++)await Task.Delay(25);
+            var preparation=windows.OfType<PhysicalPreparationWindow>().Single();
+            object PrepField(string name)=>typeof(PhysicalPreparationWindow).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(preparation)!;
+            for(var i=0;i<80&&!(bool)PrepField("_loaded");i++)await Task.Delay(25);
+            if(!(bool)PrepField("_loaded"))throw new InvalidOperationException("Preparation did not load.");
+            ((ComboBox)PrepField("_format")).SelectedIndex=0;var quantity=(NumberBox)PrepField("_quantity");quantity.Value=2.5;
+            var generate=(Button)PrepField("_generate");if(generate.IsEnabled)throw new InvalidOperationException("A fractional sheet count was accepted.");
+            quantity.Value=3;if(!generate.IsEnabled)throw new InvalidOperationException("Quantity alone with the chosen format should allow preparation without cut identification.");
+            var create=typeof(PhysicalPreparationWindow).GetMethod("CreateAndPrint",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            async Task ClickGenerate()
+            {
+                var countBefore=http.FormRequests.Count;
+                var peer=new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(generate);
+                ((Microsoft.UI.Xaml.Automation.Provider.IInvokeProvider)peer.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.Invoke)).Invoke();
+                for(var i=0;i<120&&(http.FormRequests.Count==countBefore||(bool)PrepField("_busy"));i++)await Task.Delay(25);
+                await Task.Delay(50);
+                if(http.FormRequests.Count!=countBefore+1)throw new InvalidOperationException("The real generate button did not submit exactly one request.");
+            }
+            await ClickGenerate();
+            if(scenario=="prepare-quantity-timeout")
+            {
+                if(PrepField("_pendingRequest") is not PhysicalFormRequest)throw new InvalidOperationException("A response lost after save discarded its request identity.");
+                if(!generate.IsEnabled)throw new InvalidOperationException("The real generate button disabled its pending retry.");
+                await ClickGenerate();
+                if(http.FormRequests.Count!=2||http.FormRequests[0]!=http.FormRequests[1])throw new InvalidOperationException("Retry changed the form request.");
+            }
+            if(http.CreatedForms.Count!=3||http.CreatedForms.Select(f=>f.Id).Distinct().Count()!=3||target.States["Prepare"]=="Done")throw new InvalidOperationException("Quantity did not generate three separate pending sheets.");
+            var count=http.FormRequests.Count;await (Task)create.Invoke(preparation,null)!;if(http.FormRequests.Count!=count)throw new InvalidOperationException("The same preparation was duplicated.");
+            await CaptureImportWindow(preparation,"physical-"+scenario+"-window.png");
+            File.WriteAllText(Path.Combine(_directory,"physical-"+scenario+"-quantity.json"),JsonSerializer.Serialize(new{Passed=true,Quantity=3,Forms=http.CreatedForms.Select(f=>f.Id),Requests=http.FormRequests.Select(r=>r.RequestId),Boundary="Real WinUI preparation; synthetic HTTP. Deliberate print-file failure; no printer invoked."}));
+        }
         if(scenario=="search-auto")
         {
             var search=(TextBox)Field("_search");search.Text="SYNTHETIC000";search.Text="SYNTHETIC00042";
@@ -45,8 +99,7 @@ public partial class App
         }
         if(scenario.StartsWith("worksheet-",StringComparison.Ordinal))
         {
-            if(scenario=="worksheet-open")await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;
-            else reader.Emit("GUAT26000001");
+            reader.Emit("GUAT26000001");
             for(var i=0;i<120&&printTransport!.Calls==0;i++)await Task.Delay(25);
             await Task.Delay(150);
             if(http.ScanCalls!=1||printTransport!.Calls!=1||printTransport.LastItems.Count!=2||printTransport.LastItems.Any(p=>p.Job!="GUAT26000001"))throw new InvalidOperationException("Worksheet did not automatically generate and send exactly its two stickers.");
@@ -140,7 +193,7 @@ public partial class App
         {
             var print=new PhysicalPrintWindow(new PlanningApiClient(http));typeof(PhysicalProgrammingView).GetMethod("Track",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[print]);await Task.Delay(600);await CaptureImportWindow(print,"physical-print-empty.png");
         }
-        if(scenario=="identify-parts"){typeof(PhysicalProgrammingView).GetMethod("IdentifySelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null);await Task.Delay(500);var child=((List<Window>)Field("_windows")).Single();await CaptureImportWindow(child,"physical-identification.png");}
+        if(scenario=="identify-parts"){await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;if(((List<Window>)Field("_windows")).Count!=0)throw new InvalidOperationException("Cut still opens identification.");}
         if(scenario=="toast-expiry"){reader.Emit(PhysicalBarcode.Sticker(1));reader.Emit(PhysicalBarcode.Sticker(2));for(var i=0;i<60&&http.ScanCalls<2;i++)await Task.Delay(30);await Task.Delay(100);var bubbles=(StackPanel)Field("_notifications");if(bubbles.Children.Count!=2)throw new InvalidOperationException("Expected one independent bubble per read.");await Task.Delay(500);await CaptureImportWindow(_window,"physical-toast-bubbles.png");await Task.Delay(5400);if(bubbles.Children.Count!=0)throw new InvalidOperationException("Scan bubbles did not expire.");}
         if(scenario is "verify-open" or "prepare-scan" or "parts-editor" or "paper-deliver" or "paper-verify")
         {
@@ -153,6 +206,9 @@ public partial class App
                 for(var i=0;i<80&&selected is null;i++){await Task.Delay(50);if(scenario=="parts-editor"){var list=(ListView)typeof(PhysicalWorkWindow).GetField("_forms",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;if(list.Items.Count>0&&list.SelectedIndex<0)list.SelectedIndex=0;}selected=(PhysicalForm?)typeof(PhysicalWorkWindow).GetField("_selected",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor);}
                 if(selected is null||selected.RunId!=target.RunId||!selected.Prepared||http.Rows.Single(r=>r.ExecutionId==target.ExecutionId).States["Verify"]=="Done")throw new InvalidOperationException("Verification did not open the prepared assay or completed prematurely.");
                 var scansBefore=http.ScanCalls;reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);if(http.ScanCalls!=scansBefore)throw new InvalidOperationException("A background scan was registered while the assay editor was open.");
+                var witnessValues=(Dictionary<string,Func<string>>)typeof(PhysicalWorkWindow).GetField("_values",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
+                if(!witnessValues.ContainsKey("referenceMaterial"))throw new InvalidOperationException("Verification lost the witness reference field.");
+                if(typeof(PhysicalWorkWindow).GetField("_add",BindingFlags.Instance|BindingFlags.NonPublic) is not null)throw new InvalidOperationException("Verification still owns the form generator.");
                 await Task.Delay(400);await CaptureImportWindow(editor,"physical-verify-editor.png");
             }
             else if(scenario=="prepare-scan")
@@ -165,6 +221,80 @@ public partial class App
             }
             else if(http.Rows.Single(r=>r.ExecutionId==target.ExecutionId).States["Prepare"]!="Done")throw new InvalidOperationException("Paper delivery did not confirm.");
             if(http.PrintCalls!=0)throw new InvalidOperationException("An ordinary station scan caused printing.");
+        }
+        if(scenario is "window-run-reopen" or "window-dirty-reopen")
+        {
+            var table=(PlanningSheetGrid)Field("_sheet");table.Select(0,0);
+            await (Task)typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null)!;
+            var windows=(List<Window>)Field("_windows");var editor=windows.OfType<PhysicalWorkWindow>().Single();
+            object EditorField(string name)=>typeof(PhysicalWorkWindow).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor)!;
+            var forms=(ListView)EditorField("_forms");
+            for(var i=0;i<80&&forms.Items.Count!=3;i++)await Task.Delay(25);
+            if(forms.Items.Count!=3)throw new InvalidOperationException("Expected three separate forms in the assay window.");
+            forms.SelectedIndex=0;await Task.Delay(100);
+            var items=(IReadOnlyList<PhysicalForm>)EditorField("_items");var row=((List<PhysicalRow>)Field("_rows"))[0];
+            var open=typeof(PhysicalProgrammingView).GetMethod("OpenWork",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            open.Invoke(view,[row,false,items[1].Id]);await Task.Delay(100);
+            if(((PhysicalForm)EditorField("_selected")).Id!=items[1].Id)throw new InvalidOperationException("Reopening did not select the requested existing form.");
+            var oldRun=row.RunId;var next=row with{RunId=Guid.NewGuid(),Version=row.Version+1};
+            if(scenario=="window-dirty-reopen")
+            {
+                var grade=VisualDescendants<ComboBox>((StackPanel)EditorField("_editor")).First();grade.SelectedItem="4";
+                if(!(bool)EditorField("_dirty"))throw new InvalidOperationException("Editing a real result did not mark the form dirty.");
+                var values=(Dictionary<string,Func<string>>)EditorField("_values");var before=values.ToDictionary(v=>v.Key,v=>v.Value());
+                open.Invoke(view,[row,false,items[2].Id]);await Task.Delay(100);
+                http.Rows[http.Rows.FindIndex(r=>r.ExecutionId==row.ExecutionId)]=next;
+                open.Invoke(view,[next,false,next.RunId]);await Task.Delay(100);
+                if(windows.Count!=1||!ReferenceEquals(windows[0],editor)||((PhysicalForm)EditorField("_selected")).Id!=items[1].Id||
+                    (Guid)EditorField("_viewRun")!=oldRun||before.Any(pair=>values[pair.Key]()!=pair.Value)||!(bool)EditorField("_dirty"))
+                    throw new InvalidOperationException("Reopening overwrote unsaved results or duplicated their window.");
+            }
+            else
+            {
+                http.Rows[http.Rows.FindIndex(r=>r.ExecutionId==row.ExecutionId)]=next;
+                open.Invoke(view,[next,false,next.RunId]);
+                for(var i=0;i<80&&((PhysicalForm?)typeof(PhysicalWorkWindow).GetField("_selected",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(editor))?.RunId!=next.RunId;i++)await Task.Delay(25);
+                var selected=(PhysicalForm)EditorField("_selected");
+                if(windows.Count!=1||!ReferenceEquals(windows[0],editor)||selected.RunId!=next.RunId||selected.Id!=next.RunId)
+                    throw new InvalidOperationException("A new physical run duplicated its assay window or selected the wrong form.");
+            }
+            await CaptureImportWindow(editor,"physical-"+scenario+"-child.png");
+            File.WriteAllText(Path.Combine(_directory,"physical-"+scenario+"-workflow.json"),JsonSerializer.Serialize(new{Passed=true,SingleWindow=true,RequestedFormSelected=true,DirtyInputPreserved=scenario=="window-dirty-reopen",RepeatedRunReused=scenario=="window-run-reopen",Boundary="Real WinUI editor, actual grade selection and reopen paths; synthetic HTTP/run changes. No results saved to a server."}));
+        }
+        if(scenario=="form-preview-reopen")
+        {
+            ((PlanningSheetGrid)Field("_sheet")).Select(0,0);
+            typeof(PhysicalProgrammingView).GetMethod("OpenPreparation",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[((List<PhysicalRow>)Field("_rows"))[0]]);
+            var preparation=((List<Window>)Field("_windows")).OfType<PhysicalPreparationWindow>().Single();
+            var formsField=typeof(PhysicalPreparationWindow).GetField("_forms",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            for(var i=0;i<80&&((IReadOnlyList<PhysicalForm>)formsField.GetValue(preparation)!).Count==0;i++)await Task.Delay(25);
+            var form=((IReadOnlyList<PhysicalForm>)formsField.GetValue(preparation)!)[0];
+            var created=0;Window Create(){created++;return new Window{Content=new TextBlock{Text="Vista de impresión sintética · sin impresora"}};}
+            var preview=PlanningUi.ShowWindow("physical:form-print:"+form.Id,Create);
+            try
+            {
+                var print=typeof(PhysicalPreparationWindow).GetMethod("Reprint",BindingFlags.Instance|BindingFlags.NonPublic)!;
+                for(var i=0;i<5;i++)await (Task)print.Invoke(preparation,[form])!;
+                if(http.PrintCalls!=0||created!=1||!ReferenceEquals(preview,PlanningUi.ShowWindow("physical:form-print:"+form.Id,Create)))
+                    throw new InvalidOperationException("Reopening a form preview repeated its print request or created another window.");
+                if(!((TextBlock)typeof(PhysicalPreparationWindow).GetField("_message",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(preparation)!).Text.Contains("ya está abierta",StringComparison.Ordinal))
+                    throw new InvalidOperationException("Reopening an existing preview incorrectly required a reason for another print.");
+                File.WriteAllText(Path.Combine(_directory,"physical-form-preview-reopen-workflow.json"),JsonSerializer.Serialize(new{Passed=true,SinglePreview=true,NoAdditionalPrintRequest=true,Boundary="Real preparation reopen path with an already registered synthetic preview. No PDF rendering or printer operation."}));
+            }
+            finally{preview.Close();}
+        }
+        if(scenario is "window-reopen" or "prepare-window-reopen")
+        {
+            var open=typeof(PhysicalProgrammingView).GetMethod("OpenSelected",BindingFlags.Instance|BindingFlags.NonPublic)!;
+            var table=(PlanningSheetGrid)Field("_sheet");table.Select(0,0);
+            if(scenario=="prepare-window-reopen")typeof(PhysicalProgrammingView).GetMethod("OpenPreparation",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[((List<PhysicalRow>)Field("_rows"))[0]]);
+            else await (Task)open.Invoke(view,null)!;await Task.Delay(250);
+            var windows=(List<Window>)Field("_windows");var first=windows.Single();
+            ((Microsoft.UI.Windowing.OverlappedPresenter)first.AppWindow.Presenter).Minimize();
+            for(var i=0;i<5;i++){if(scenario=="prepare-window-reopen")typeof(PhysicalProgrammingView).GetMethod("OpenPreparation",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[((List<PhysicalRow>)Field("_rows"))[0]]);else await (Task)open.Invoke(view,null)!;}
+            if(windows.Count!=1||!ReferenceEquals(first,windows[0])||((Microsoft.UI.Windowing.OverlappedPresenter)first.AppWindow.Presenter).State==Microsoft.UI.Windowing.OverlappedPresenterState.Minimized)
+                throw new InvalidOperationException("Reopening a physical job duplicated its window or left it minimized.");
+            await CaptureImportWindow(first,"physical-"+scenario+"-child.png");
         }
         var sheet=(PlanningSheetGrid)Field("_sheet");view.UpdateLayout();
         if(sheet.Model.Columns.Sum(c=>c.Width)>sheet.ActualWidth+.5)throw new InvalidOperationException("Physical columns overflow their viewport.");
@@ -239,6 +369,7 @@ public partial class App
         public int GeneratedStickers{get;private set;}
         public List<PhysicalPrintAction> PrintActions{get;}=[];
         private readonly List<(Guid Run,PhysicalPrintRequest Request)> _prints=[];
+        public List<PhysicalFormRequest> FormRequests{get;}=[];public List<PhysicalForm> CreatedForms{get;}=[];
         public PhysicalFixtureHttp(string scenario)
         {
             _scenario=scenario;using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"PhysicalTemplates","physical.crocking.json")));
@@ -311,9 +442,19 @@ public partial class App
                 }
             }
             else if(path.EndsWith("templates",StringComparison.Ordinal))result=_templates;
+            else if(_scenario.StartsWith("prepare-quantity",StringComparison.Ordinal)&&path.EndsWith("/forms",StringComparison.Ordinal)&&request.Method==HttpMethod.Post)
+            {
+                var create=(await request.Content!.ReadFromJsonAsync<PhysicalFormRequest>(cancellationToken))!;FormRequests.Add(create);
+                if(CreatedForms.Count==0){var template=_templates.Single(t=>t.Id==create.TemplateId);for(var i=0;i<create.Quantity;i++)CreatedForms.Add(new(Guid.NewGuid(),create.RunId,create.Family,create.Method,template.Id,template.Revision,template.Sha256,create.Component,"Draft",0,false,new Dictionary<string,string>(),"Pending",null));}
+                if(_scenario=="prepare-quantity-timeout"&&FormRequests.Count==1)throw new HttpRequestException("Synthetic response lost after commit.");
+                result=CreatedForms;
+            }
+            else if(_scenario.StartsWith("prepare-quantity",StringComparison.Ordinal)&&path.EndsWith("/forms",StringComparison.Ordinal))result=CreatedForms;
+            else if(_scenario.StartsWith("prepare-quantity",StringComparison.Ordinal)&&path.EndsWith("/specimens",StringComparison.Ordinal)){var row=Rows.Single(r=>path.Contains(r.RunId!.Value.ToString(),StringComparison.Ordinal));result=new PhysicalSpecimenSet(row.RunId!.Value,row.Version,[]);}
+            else if(_scenario.StartsWith("prepare-quantity",StringComparison.Ordinal)&&path.EndsWith("/print",StringComparison.Ordinal))return Error("Fallo de impresión sintético. Recupere las mismas hojas.");
             else if(path.EndsWith("/specimens",StringComparison.Ordinal)){var row=Rows.Single(r=>path.Contains(r.RunId!.Value.ToString(),StringComparison.Ordinal));if(!_parts.TryGetValue(row.RunId!.Value,out var parts)){parts=new(row.RunId.Value,row.Version,[new(row.ExecutionId,"A","Fabric","Azul",_scenario!="identify-parts"),new(Guid.NewGuid(),"B","Fabric","Roja",_scenario!="identify-parts"),new(row.RunId.Value,"A","Print","Logotipo",_scenario!="identify-parts")]);_parts.Add(row.RunId.Value,parts);}result=parts;}
             else if(path.EndsWith("/runs",StringComparison.Ordinal)){var row=Rows.Single(r=>path.Contains(r.ExecutionId.ToString(),StringComparison.Ordinal));result=new[]{new PhysicalRunSummary(row.RunId!.Value,1,row.Version,row.States,DateTimeOffset.UtcNow)};}
-            else if(path.EndsWith("/forms",StringComparison.Ordinal)){var row=Rows.Single(r=>path.Contains(r.RunId!.Value.ToString(),StringComparison.Ordinal));var template=_templates[0];var parts=_parts[row.RunId!.Value];result=parts.Items.Take(_scenario=="parts-editor"?3:1).Select(p=>new PhysicalForm(p.Id,row.RunId.Value,template.Family,template.Method,template.Id,template.Revision,template.Sha256,p.Label,"Draft",1,row.States["Prepare"]=="Done",new Dictionary<string,string>(),"Pending",null,p.Id)).ToArray();}
+            else if(path.EndsWith("/forms",StringComparison.Ordinal)){var row=Rows.Single(r=>path.Contains(r.RunId!.Value.ToString(),StringComparison.Ordinal));var template=_templates[0];var parts=_parts[row.RunId!.Value];result=parts.Items.Take(_scenario is "parts-editor" or "window-run-reopen" or "window-dirty-reopen"?3:1).Select(p=>new PhysicalForm(p.Id,row.RunId.Value,template.Family,template.Method,template.Id,template.Revision,template.Sha256,p.Label,"Draft",1,row.States["Prepare"]=="Done",new Dictionary<string,string>(),"Pending",null,p.Id)).ToArray();}
             else if(path.EndsWith("/stickers",StringComparison.Ordinal))result=Array.Empty<PhysicalSticker>();
             else result=Array.Empty<PhysicalReport>();
             return new(HttpStatusCode.OK){Content=JsonContent.Create(result)};

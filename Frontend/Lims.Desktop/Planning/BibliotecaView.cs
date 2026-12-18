@@ -27,7 +27,8 @@ public sealed partial class BibliotecaView : Grid
     private readonly MenuFlyoutItem _massItem,_activationItem;
     private readonly Grid _catalog,_tableBody;
     private readonly StackPanel _noResults;
-    private int _page=1;private bool _busy,_loadFailed;private BibliotecaPage? _current;
+    private Border? _catalogHost;
+    private int _page=1;private bool _busy,_loadFailed,_importing;private BibliotecaPage? _current;
     private bool CanEdit=>_admin()||_permissions().Contains(PlanningPermissions.Equivalences,StringComparer.Ordinal);
     private bool CanImport=>_admin()||_permissions().Contains(PlanningPermissions.Import,StringComparer.Ordinal);
     public BibliotecaView(PlanningApiClient api,Func<IReadOnlyList<string>> permissions,Func<bool> admin)
@@ -48,13 +49,15 @@ public sealed partial class BibliotecaView : Grid
         PlanningUi.Place(this,Card(state),1);
         _feedback.Content=_message;_message.RegisterPropertyChangedCallback(TextBlock.TextProperty,(_,_)=>{if(_message.Text.Length>0)_feedback.IsOpen=true;});PlanningUi.Place(this,_feedback,2);
         _catalog=PlanningUi.Rows(GridLength.Auto,GridLength.Auto,GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);_catalog.RowSpacing=0;
-        var tableTitle=PlanningUi.Split(Label("Catálogo de ensayos",16,true),Label("Selecciona un ensayo para consultar su detalle",12));tableTitle.Padding=new Thickness(20,12,20,12);PlanningUi.Place(_catalog,tableTitle,0);
+        var tableTitle=PlanningUi.Split(Label("Catálogo de ensayos",16,true),Label("12 columnas · Desliza para ver más · Selecciona un ensayo para editar",12));tableTitle.Padding=new Thickness(20,12,20,12);PlanningUi.Place(_catalog,tableTitle,0);
         var filters=Columns(new(1,GridUnitType.Star),GridLength.Auto,GridLength.Auto);filters.ColumnSpacing=10;filters.Padding=new Thickness(20,0,20,14);Put(filters,_search,0);var pageSize=PlanningUi.Row(Label("Filas",12),_size);pageSize.VerticalAlignment=VerticalAlignment.Center;Put(filters,pageSize,1);Put(filters,Action("Buscar",LimsIconKind.Search,Search),2);PlanningUi.Place(_catalog,filters,1);
         var columns=TableColumns();columns.Background=PlanningUi.Brush("LimsSurfaceSecondaryBrush");columns.BorderBrush=PlanningUi.Brush("LimsBorderBrush");columns.BorderThickness=new Thickness(0,1,0,1);columns.Padding=new Thickness(20,10,24,10);
-        var labels=new[]{"CÓDIGO","ENSAYO TIPS","PLANIFICACIÓN","LABORATORIO","EVIDENCIA"};for(var i=0;i<labels.Length;i++)Put(columns,Eyebrow(labels[i]),i);PlanningUi.Place(_catalog,columns,2);
+        var labels=new[]{"CÓDIGO","ENSAYO TIPS","PLANIFICACIÓN","LABORATORIO","MÉTODOS / EDICIONES","ANALITOS / CAS INDIVIDUALES","ESTADO DE EVIDENCIA","FUENTES / REPORTES","OBSERVACIONES","VALIDACIÓN TÉCNICA","PERFILES OBSERVADOS","VERSIÓN"};for(var i=0;i<labels.Length;i++)Put(columns,Eyebrow(labels[i]),i);
         _rows.HorizontalContentAlignment=HorizontalAlignment.Stretch;ScrollViewer.SetHorizontalScrollBarVisibility(_rows,ScrollBarVisibility.Disabled);
         var itemStyle=new Style(typeof(ListViewItem));itemStyle.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(0)));itemStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Stretch));itemStyle.Setters.Add(new Setter(FrameworkElement.MinHeightProperty,48d));_rows.ItemContainerStyle=itemStyle;
-        _tableBody=new Grid();_tableBody.Children.Add(_rows);_noResults=Empty("Sin coincidencias","Prueba con otro nombre, método o CAS.",Action("Limpiar búsqueda",LimsIconKind.ClearFilters,async()=>{_search.Text="";await Search();}));_noResults.Visibility=Visibility.Collapsed;_tableBody.Children.Add(_noResults);PlanningUi.Place(_catalog,_tableBody,3);
+        _tableBody=new Grid();_tableBody.Children.Add(_rows);_noResults=Empty("Sin coincidencias","Prueba con otro nombre, método o CAS.",Action("Limpiar búsqueda",LimsIconKind.ClearFilters,async()=>{_search.Text="";await Search();}));_noResults.Visibility=Visibility.Collapsed;_tableBody.Children.Add(_noResults);
+        var sheet=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));sheet.RowSpacing=0;sheet.Width=CatalogueWidths.Sum()+14*(CatalogueWidths.Length-1)+44;PlanningUi.Place(sheet,columns,0);PlanningUi.Place(sheet,_tableBody,1);
+        var tableScroll=new ScrollViewer{Content=sheet,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalScrollMode=ScrollMode.Enabled,VerticalScrollMode=ScrollMode.Disabled};AutomationProperties.SetName(tableScroll,"Columnas del catálogo de Biblioteca");PlanningUi.Place(_catalog,tableScroll,2);Grid.SetRowSpan(tableScroll,2);
         _previous=Action("Anterior",LimsIconKind.ChevronLeft,async()=>{if(_page>1){_page--;await Load();}});_next=Action("Siguiente",LimsIconKind.ChevronRight,async()=>{if(_current is{} c&&(long)_page*c.PageSize<c.Total){_page++;await Load();}});
         var footer=PlanningUi.Split(_range,PlanningUi.Row(_previous,_count,_next));footer.Padding=new Thickness(20,10,20,10);footer.BorderBrush=PlanningUi.Brush("LimsBorderBrush");footer.BorderThickness=new Thickness(0,1,0,0);_count.VerticalAlignment=VerticalAlignment.Center;_range.VerticalAlignment=VerticalAlignment.Center;PlanningUi.Place(_catalog,footer,4);
         var content=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star));content.RowSpacing=0;PlanningUi.Place(content,_progress,0);PlanningUi.Place(content,_body,1);PlanningUi.Place(this,content,3);
@@ -89,16 +92,16 @@ public sealed partial class BibliotecaView : Grid
             {
                 var row=TableColumns();row.Padding=new Thickness(20,9,24,9);row.BorderBrush=PlanningUi.Brush("LimsBorderBrush");row.BorderThickness=new Thickness(0,0,0,1);
                 Put(row,Cell(entry.Code,12),0);Put(row,Cell(entry.TestName,13,true),1);Put(row,Cell(entry.PlanningName,13),2);Put(row,new StatusBadge{Text=entry.Laboratory,Tone="Neutral",HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center},3);
-                Put(row,new StatusBadge{Text=entry.EvidenceStatus.Contains("PENDIENTE",StringComparison.Ordinal)?"Por validar":"Documentada",Tone=entry.EvidenceStatus.Contains("PENDIENTE",StringComparison.Ordinal)?"Warning":"Information",HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center},4);
+                AddCatalogueCells(row,entry);
                 _rows.Items.Add(new ListViewItem{Content=row,Tag=entry,HorizontalContentAlignment=HorizontalAlignment.Stretch});
             }
             _noResults.Visibility=page.Items.Count==0?Visibility.Visible:Visibility.Collapsed;_rows.Visibility=page.Items.Count==0?Visibility.Collapsed:Visibility.Visible;
             _count.Text=$"{page.Page} / {Math.Max(1,(long)Math.Ceiling((decimal)page.Total/page.PageSize))}";var start=page.Items.Count==0?0:(long)(page.Page-1)*page.PageSize+1;_range.Text=$"{start:N0}–{start+Math.Max(0,page.Items.Count-1):N0} de {page.Total:N0} ensayos";
-            if(_catalog.Parent is Border catalogHost)catalogHost.Child=null;_body.Content=Card(_catalog);
+            _body.Content=_catalogHost??=Card(_catalog);
         }
-        finally{_busy=false;_progress.Visibility=Visibility.Collapsed;UpdateCommands();}
+        finally{_busy=false;_progress.Visibility=_importing?Visibility.Visible:Visibility.Collapsed;UpdateCommands();}
     }
-    private void UpdateCommands(){var ready=!_busy&&!_loadFailed;_publish.IsEnabled=ready&&CanImport&&CanEdit;_previous.IsEnabled=ready&&_page>1;_next.IsEnabled=ready&&_current is{} p&&(long)_page*p.PageSize<p.Total;_massItem.IsEnabled=ready&&CanEdit&&_current?.Enabled==true;_activationItem.IsEnabled=ready&&_admin()&&_current?.Version>0;_activationItem.Text=_current?.Enabled==true?"Desactivar Biblioteca":"Activar Biblioteca";_activate.Visibility=_current is{Version:>0,Enabled:false}?Visibility.Visible:Visibility.Collapsed;_activate.IsEnabled=ready&&_admin();}
+    private void UpdateCommands(){var ready=!_busy&&!_loadFailed&&!_importing;_publish.IsEnabled=ready&&CanImport&&CanEdit;_previous.IsEnabled=ready&&_page>1;_next.IsEnabled=ready&&_current is{} p&&(long)_page*p.PageSize<p.Total;_massItem.IsEnabled=ready&&CanEdit&&_current?.Enabled==true;_activationItem.IsEnabled=ready&&_admin()&&_current?.Version>0;_activationItem.Text=_current?.Enabled==true?"Desactivar Biblioteca":"Activar Biblioteca";_activate.Visibility=_current is{Version:>0,Enabled:false}?Visibility.Visible:Visibility.Collapsed;_activate.IsEnabled=ready&&_admin();}
     private async Task Run(Func<Task> action){try{await action();}catch(OperationCanceledException){}catch(Exception e)when(e is IOException or InvalidOperationException){_feedback.Severity=InfoBarSeverity.Error;_message.Text=e.Message;}}
     private Task ImportCatalog()=>ImportFile(true);
     private Task ImportHistory()=>ImportFile(false);
@@ -113,21 +116,32 @@ public sealed partial class BibliotecaView : Grid
     private async Task Alias()
     {
         // Close the detail dialog before opening another modal in the same XamlRoot.
-        var window=new BibliotecaEditorWindow(_api,"Alias verificado",null,CanEdit);PlanningUi.Track(window);window.Activate();await Task.CompletedTask;
+        PlanningUi.ShowWindow("library:alias",()=>new BibliotecaEditorWindow(_api,"Alias verificado",null,CanEdit));await Task.CompletedTask;
     }
-    private Task Panel(BibliotecaDetail detail){var window=new BibliotecaEditorWindow(_api,"Panel / decisión",detail.Entry,CanEdit);PlanningUi.Track(window);window.Activate();return Task.CompletedTask;}
-    private Task Rule(BibliotecaEntry entry){var window=new BibliotecaEditorWindow(_api,"Regla de clasificación",entry,CanEdit);PlanningUi.Track(window);window.Activate();return Task.CompletedTask;}
+    private Task Panel(BibliotecaDetail detail){PlanningUi.ShowWindow("library:panel:"+detail.Entry.Code,()=>new BibliotecaEditorWindow(_api,"Panel / decisión",detail.Entry,CanEdit));return Task.CompletedTask;}
+    private Task Rule(BibliotecaEntry entry){PlanningUi.ShowWindow("library:rule:"+entry.Code,()=>new BibliotecaEditorWindow(_api,"Regla de clasificación",entry,CanEdit));return Task.CompletedTask;}
     private async Task ImportFile(bool catalogue)
     {
         if(!CanImport){_message.Text="Requiere permiso de importación.";return;}
         var path=await PlanningUi.PickFile(XamlRoot,extensions:catalogue?[".zip"]:[".csv",".xlsx"]);if(path is null)return;
+        await ImportPath(path);
+    }
+    private void ImportNotice(string title,string message,InfoBarSeverity severity=InfoBarSeverity.Informational)
+    {_feedback.Title=title;_feedback.Severity=severity;_message.Text=message;_feedback.IsOpen=true;}
+    private async Task ImportPath(string path)
+    {
+        if(_importing)return;if(!CanImport){ImportNotice("Carga no autorizada","Requiere permiso de importación.",InfoBarSeverity.Error);return;}
+        _importing=true;_progress.Visibility=Visibility.Visible;UpdateCommands();
+        try
+        {
+        ImportNotice("Revisando archivo",Path.GetFileName(path));
         string? previewToken=null;
         if(path.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))
         {
             if(!CanEdit){_message.Text="Publicar una clasificación requiere permiso de equivalencias.";return;}
-            var previewResult=await _api.BibliotecaImportPreview(path,CancellationToken.None);if(!previewResult.IsSuccess||previewResult.Value is not {} preview){_message.Text=previewResult.Error??"No se pudieron comparar los archivos.";return;}
+            var previewResult=await _api.BibliotecaImportPreview(path,CancellationToken.None);if(!previewResult.IsSuccess||previewResult.Value is not {} preview){ImportNotice("No se pudo revisar el ZIP",previewResult.Error??"No se pudieron comparar los archivos.",InfoBarSeverity.Error);return;}
             var changes=new ListView{MaxHeight=480,ItemsSource=preview.Differences.Select(d=>$"{d.TestName}: {d.BeforeName??"Nuevo"} / {d.BeforeLaboratory} → {d.AfterName??"Retirado"} / {d.AfterLaboratory}").ToArray()};
-            var review=new ContentDialog{XamlRoot=XamlRoot,Title=$"{preview.Names} nombres · {preview.Added} nuevos · {preview.Changed} cambios · {preview.Removed} retirados",Content=changes,PrimaryButtonText="Publicar versión revisada",CloseButtonText="Cancelar",MinWidth=1000};review.Resources["ContentDialogMaxWidth"]=1200d;ThemeDialog(review);if(await review.ShowAsync()!=ContentDialogResult.Primary)return;previewToken=preview.Token;
+            var review=new ContentDialog{XamlRoot=XamlRoot,Title="Revisar publicación de Biblioteca",Content=PlanningUi.Stack(Label(Path.GetFileName(path),14,true),Text($"{preview.Names:N0} nombres · {preview.Added:N0} nuevos · {preview.Changed:N0} cambios · {preview.Removed:N0} retirados"),Text("Se cargarán nombres, métodos, analitos y paneles en una sola transacción. La publicación conserva los JOB existentes; su actualización se revisa por separado."),changes),PrimaryButtonText="Publicar versión revisada",CloseButtonText="Cancelar",MinWidth=1000};review.Resources["ContentDialogMaxWidth"]=1200d;ThemeDialog(review);if(await review.ShowAsync()!=ContentDialogResult.Primary){_feedback.IsOpen=false;return;}previewToken=preview.Token;
         }
         var kindValue="RESULTADO_AFIRM";
         if(previewToken is null)
@@ -135,7 +149,16 @@ public sealed partial class BibliotecaView : Grid
             var kind=new ComboBox{Header="Origen acreditado",ItemsSource=new[]{"RESULTADO_AFIRM","PARAMETROS_TIPS","CONFIRMACION_LAB","TEST_METHOD_DETAIL"},SelectedIndex=0};
             var dialog=new ContentDialog{XamlRoot=XamlRoot,Title="Incorporar evidencia",Content=PlanningUi.Stack(Text(Path.GetFileName(path)),kind,Text("El lote se incorpora completo o se revierte. Las predicciones no se usan como entrenamiento.")),PrimaryButtonText="Incorporar",CloseButtonText="Cancelar"};ThemeDialog(dialog);if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;kindValue=(string)kind.SelectedItem;
         }
-        var result=await _api.BibliotecaImport(path,kindValue,previewToken,CancellationToken.None);_message.Text=result.IsSuccess&&result.Value is{} r?$"Incorporados {r.Names} nombres y {r.Observations} observaciones; {r.Rejected} sin CAS entrenables o pendientes de revisión.":result.Error??"No se pudo importar.";if(result.IsSuccess){_search.Text="";_page=1;await Load();}else{_feedback.Severity=InfoBarSeverity.Error;}
+        ImportNotice("Publicando archivo",$"{Path.GetFileName(path)} · Espera a que termine la carga.");
+        var result=await _api.BibliotecaImport(path,kindValue,previewToken,CancellationToken.None);
+        if(result.IsSuccess&&result.Value is{} r)
+        {
+            _search.Text="";_page=1;await Load();
+            if(!_loadFailed)ImportNotice(r.AlreadyImported?"El archivo ya estaba incorporado":"Carga completada",previewToken is null?$"{r.Observations:N0} observaciones nuevas · {r.Rejected:N0} registros para revisión.":$"Versión {r.Version} · {r.Names:N0} nombres · {r.Methods:N0} métodos · {r.Analytes:N0} analitos · {r.Panels:N0} paneles."+(_current?.Enabled==true?" La clasificación está activa.":" Activa la Biblioteca para usarla en Planificación y Report List."),InfoBarSeverity.Success);
+        }
+        else ImportNotice("No se pudo publicar",(result.Error??"No se pudo importar.")+(result.CorrelationId is{} id?" · Referencia: "+id:""),InfoBarSeverity.Error);
+        }
+        finally{_importing=false;_progress.Visibility=Visibility.Collapsed;UpdateCommands();}
     }
     private async Task Recalculate()
     {

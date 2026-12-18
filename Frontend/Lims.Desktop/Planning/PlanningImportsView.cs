@@ -154,11 +154,11 @@ public sealed partial class PlanningImportsView : Grid, IDisposable
         await Load();
         if(batch is{} selected&&_reviewBatch!=selected){SetReviewBatch(selected);await RefreshReviews();}
     }
-    private void TrackImportWindow(Window window){_importWindows.Add(window);PlanningUi.Track(window);window.Closed+=(_,_)=>_importWindows.Remove(window);window.Activate();}
+    private void TrackImportWindow(Window window){_importWindows.Add(window);PlanningUi.Track(window);window.Closed+=(_,_)=>_importWindows.Remove(window);PlanningUi.Activate(window);}
     private async Task Summary(Guid id)
     {
         var result=await _api.InspectImport(id,CancellationToken.None);if(result.Value is not{} data){Message(result.Error??"No se pudo consultar el resumen.");return;}
-        TrackImportWindow(new PlanningImportSummaryWindow(data,async batch=>{if(OpenImportedJobs is{} open)await open(batch);},batch=>OpenReviewWorkspace(batch)));
+        PlanningUi.ShowWindow("import:summary:"+id,()=>new PlanningImportSummaryWindow(data,async batch=>{if(OpenImportedJobs is{} open)await open(batch);},batch=>OpenReviewWorkspace(batch)),TrackImportWindow);
     }
     public void Cancel(){_searchDelay.Stop();_detailDelay.Stop();_detailLoad?.Cancel();_load?.Cancel();_load?.Dispose();_load=null;_reviewLoad?.Cancel();}
     public void Clear(){_operationTimer.Stop();Cancel();foreach(var window in _manualWindows.ToArray())window.Close();foreach(var window in _importWindows.ToArray())window.Close();_preview=null;_initialized=false;_summary=_report=null;_reviewRows=[];_reviewCells.Model.Rows.Clear();CloseReviewDetail();_changes.ItemsSource=null;_history.ItemsSource=null;_resultHost.Content=null;Message("");_flow.IsExpanded=false;}

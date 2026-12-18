@@ -6,6 +6,7 @@
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WinUISDKReferences>false</WinUISDKReferences>
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -52,6 +53,9 @@
   </ItemGroup>
   <ItemGroup><Page Include="../../../Frontend/Lims.Desktop/Views/CommercialBottleVisual.xaml" Link="Views/CommercialBottleVisual.xaml" /><Compile Include="../../../Frontend/Lims.Desktop/Views/CommercialBottleVisual.xaml.cs;../../../Frontend/Lims.Desktop/Views/PreparationEditorHeader.cs;../../../Frontend/Lims.Desktop/Views/CommercialIntermediateDialog.cs" Link="Commercial/%(Filename)%(Extension)" /></ItemGroup>
   <!-- Compile the real presentation sources. No production startup/auth or network connection is included. -->
+  <ItemGroup>
+    <Compile Include="../../../Frontend/Lims.Desktop/Planning/PlanningUi.Windows.cs;../../../Frontend/Lims.Desktop/Planning/PlanningWorkspacePage.cs;../../../Frontend/Lims.Desktop/Planning/WorkspaceNavigationService.cs;../../../Frontend/Lims.Desktop/Planning/PlanningDossierWindow.cs;../../../Frontend/Lims.Desktop/Planning/PlanningDossierControls.cs;../../../Frontend/Lims.Desktop/Planning/PlanningJobStatus.cs;../../../Frontend/Lims.Desktop/Planning/PlanningAccessView.cs;../../../Frontend/Lims.Desktop/Planning/PlanningEquivalencesView.cs;../../../Frontend/Lims.Desktop/Views/ShellPage.Workspaces.cs" Link="Workspace/%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Include="../../../Frontend/Lims.Desktop/Planning/WorkspaceSelectorPage.cs" Link="Planning/WorkspaceSelectorPage.cs" />
     <Compile Include="../../../Frontend/Lims.Desktop/Planning/ReportScanner.cs;../../../Frontend/Lims.Desktop/Planning/ReportScannerInput.cs;../../../Frontend/Lims.Desktop/Planning/ReportScannerDialog.cs;../../../Frontend/Lims.Desktop/Planning/PlanningReportListScanner.cs;../../../Frontend/Lims.Desktop/Planning/PlanningReportListBatch.cs;../../../Frontend/Lims.Desktop/Planning/ReportFixedTimeBatchDialog.cs" Link="Planning/%(Filename)%(Extension)" />

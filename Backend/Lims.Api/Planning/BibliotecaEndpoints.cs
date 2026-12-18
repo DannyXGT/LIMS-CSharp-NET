@@ -25,7 +25,7 @@ internal static class BibliotecaEndpoints
         group.MapPost("/import",Import).RequireAuthorization(PlanningPermissions.Import).DisableAntiforgery();
         group.MapPost("/import-preview",PreviewImport).RequireAuthorization(PlanningPermissions.Import).DisableAntiforgery();
     }
-    private static async Task<IResult> Import(HttpContext context,PostgresBiblioteca library,IHostEnvironment environment,IConfiguration configuration,CancellationToken ct)
+    private static async Task<IResult> Import(HttpContext context,PostgresBiblioteca library,CancellationToken ct)
     {
         if(!context.Request.HasFormContentType)return Results.BadRequest(new{message="Seleccione un paquete ZIP o evidencia CSV/XLSX."});
         var form=await context.Request.ReadFormAsync(ct).ConfigureAwait(false);var file=form.Files.GetFile("file");
@@ -33,7 +33,6 @@ internal static class BibliotecaEndpoints
         using var buffer=new MemoryStream();await file.CopyToAsync(buffer,ct).ConfigureAwait(false);
         if(file.FileName.EndsWith(".zip",StringComparison.OrdinalIgnoreCase))
         {
-            if(!environment.IsDevelopment()&&!configuration.GetValue<bool>("Biblioteca:AllowReviewedCatalogueImport"))return Results.BadRequest(new{message="La publicación de paquetes está deshabilitada en este entorno. Requiere habilitación operativa expresa."});
             if(!context.User.IsInRole("Administrador")&&!context.User.HasClaim("permission",PlanningPermissions.Equivalences))return Results.Forbid();
             if(string.IsNullOrWhiteSpace(form["previewToken"]))return Results.BadRequest(new{message="Revise las diferencias del paquete antes de publicar."});
             return Results.Ok(await library.ImportReviewedBundleAsync(buffer.ToArray(),file.FileName,Actor(context),form["previewToken"].ToString(),ct).ConfigureAwait(false));
@@ -42,6 +41,7 @@ internal static class BibliotecaEndpoints
     }
     private static async Task<IResult> PreviewImport(HttpContext context,PostgresBiblioteca library,CancellationToken ct)
     {
+        if(!context.User.IsInRole("Administrador")&&!context.User.HasClaim("permission",PlanningPermissions.Equivalences))return Results.Forbid();
         if(!context.Request.HasFormContentType)return Results.BadRequest();var form=await context.Request.ReadFormAsync(ct).ConfigureAwait(false);var file=form.Files.GetFile("file");
         if(file is null||file.Length is <=0 or >32*1024*1024)return Results.BadRequest();using var buffer=new MemoryStream();await file.CopyToAsync(buffer,ct).ConfigureAwait(false);
         return Results.Ok(await library.PreviewBundleAsync(buffer.ToArray(),ct).ConfigureAwait(false));

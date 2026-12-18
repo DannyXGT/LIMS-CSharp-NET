@@ -11,12 +11,11 @@ public sealed partial class ShellPage
     private NavigationViewItem? _planningItem;
     private readonly List<NavigationViewItem> _planningSections=[];
     private readonly Dictionary<NavigationViewItem,PlanningWorkspacePage.Section> _planningTargets=[];
-    private readonly DispatcherTimer _planningAccessTimer=new(){Interval=TimeSpan.FromSeconds(15)};
-    private bool _checkingPlanning;
     public event Action<bool>? PlanningVisibilityChanged;
-    public void AttachPlanningWorkspace(PlanningWorkspacePage page,PlanningApiClient api)
+    public void AttachPlanningWorkspace(PlanningWorkspacePage page)
     {
         _planningPage=page;
+        page.AccessChanged+=SetPlanningWorkspaceAccess;
         _planningHost=new ContentControl{Content=page,Visibility=Visibility.Collapsed,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,Background=PlanningSheetGrid.Color("#0B1119")};
         Grid.SetRow(_planningHost,1);Workspace.Children.Add(_planningHost);
         _planningItem=AddPlanningNavigationItem("Consulta de Jobs","planning");
@@ -54,13 +53,6 @@ public sealed partial class ShellPage
             }
             UpdateNavigationGroups(MainNavigation.IsPaneOpen);
         };
-        async Task Check()
-        {
-            if(_checkingPlanning)return;_checkingPlanning=true;
-            try{var access=await api.Workspaces(CancellationToken.None);bool allowed=access.IsSuccess&&access.Value?.Planning==true;SetPlanningWorkspaceAccess(allowed);if(!allowed&&_planningHost.Visibility==Visibility.Visible){page.Clear();_planningHost.Visibility=Visibility.Collapsed;}}
-            finally{_checkingPlanning=false;}
-        }
-        Loaded+=async(_,_)=>{await Check();_planningAccessTimer.Start();};Unloaded+=(_,_)=>_planningAccessTimer.Stop();_planningAccessTimer.Tick+=async(_,_)=>await Check();
     }
     public void OpenPlanningWorkspace(bool jobs=true)
     {
@@ -77,15 +69,16 @@ public sealed partial class ShellPage
     public void AttachWorkspaceSelector(Action open)
     {
         var item=CreateWorkspaceSwitchNavigationItem();
-        NavigationViewItem? previous=MainNavigation.SelectedItem as NavigationViewItem;
-        MainNavigation.SelectionChanged+=(_,args)=>{if(args.SelectedItemContainer is NavigationViewItem selected&&!ReferenceEquals(selected,item))previous=selected;};
+        item.SelectsOnInvoked=false;
+        var switching=false;
         MainNavigation.ItemInvoked+=async(_,args)=>
         {
-            if(!ReferenceEquals(args.InvokedItemContainer,item))return;
-            _restoringNavigation=true;MainNavigation.SelectedItem=previous??HomeItem;_restoringNavigation=false;
+            if(!ReferenceEquals(args.InvokedItemContainer,item)||switching)return;
             if(_permissionsPage is not null&&PermissionsHost.Visibility==Microsoft.UI.Xaml.Visibility.Visible&&!await _permissionsPage.ConfirmDiscardAsync())return;
             if(_usersPage is not null&&UsersHost.Visibility==Visibility.Visible&&!_usersPage.CanLeave())return;
-            open();
+            // Finish NavigationView's invocation before detaching its XAML tree.
+            switching=true;
+            if(!DispatcherQueue.TryEnqueue(()=>{try{open();}finally{switching=false;}}))switching=false;
         };
         MainNavigation.FooterMenuItems.Add(item);
     }

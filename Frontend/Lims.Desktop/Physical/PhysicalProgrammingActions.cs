@@ -51,10 +51,10 @@ public sealed partial class PhysicalProgrammingView
     private void RefreshActions()
     {
         _actions.Items.Clear();
-        if(Has(Lims.Contracts.DailyProgramming.DailyProgrammingPermissions.View))Add("Programación diaria y portal",LimsIconKind.Calendar,()=>Track(new DailyProgrammingWindow(_api,_permissions)));
+        if(Has(Lims.Contracts.DailyProgramming.DailyProgrammingPermissions.View))Add("Programación diaria y portal",LimsIconKind.Calendar,()=>Show("daily",()=>new DailyProgrammingWindow(_api,_permissions)));
         if(Has(PhysicalPermissions.Stickers))Add("Generar stickers",LimsIconKind.Add,()=>BeginAction("Stickers"),_trackingReady);
         if(_actionMode is not null)Add("Volver al escaneo de la estación",LimsIconKind.ChevronLeft,()=>{_actionMode=null;_keyboard.Clear();UpdateCommands();FocusScanner();});
-        if(Has(PhysicalPermissions.Stickers))Add("Impresión de stickers",LimsIconKind.Print,()=>Track(new PhysicalPrintWindow(_api)),_trackingReady);
+        if(Has(PhysicalPermissions.Stickers))Add("Impresión de stickers",LimsIconKind.Print,()=>Show("print",()=>new PhysicalPrintWindow(_api)),_trackingReady);
         if(_actions.Items.Count>0)_actions.Items.Add(new MenuFlyoutSeparator());
         Add("Actualizar programación",LimsIconKind.Refresh,()=>_ = Load(),!_loading);
         Add(_tableOnly?"Mostrar encabezado":"Solo tabla",LimsIconKind.Maximize,()=>_ = ToggleTableOnly());

@@ -116,7 +116,7 @@ public sealed partial class PhysicalProgrammingView
                 else if(confirmed.Outcome!="Open")Notify(confirmed.Row?.Job??scan.Code,PhysicalStations.Label(scan.Mode)+(confirmed.Row is {} detail?" · "+detail.Test:""),message,confirmed.Outcome=="Duplicate"?InfoBarSeverity.Warning:InfoBarSeverity.Success);
                 if(confirmed.Outcome=="Open"&&confirmed.Row is {} work)
                 {
-                    if(scan.Mode is "Prepare" or "Forms"){_actionMode=null;Track(new PhysicalPreparationWindow(_api,work,_permissions,Track));}
+                    if(scan.Mode is "Prepare" or "Forms"){_actionMode=null;OpenPreparation(work);}
                     else OpenWork(work,false,confirmed.FormId);
                 }
                 UpdateCommands();

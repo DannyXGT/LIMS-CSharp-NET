@@ -18,7 +18,12 @@ public partial class App : Application
 
     public App()
     {
-        UnhandledException += (_, args) => StartupDiagnostics.ReportFailure("Interfaz de LIMS", args.Exception);
+        Lims.Desktop.Planning.PlanningUi.Diagnostic=StartupDiagnostics.Write;
+        UnhandledException += (_, args) =>
+        {
+            StartupDiagnostics.Write("Error XAML: "+args.Message);
+            StartupDiagnostics.ReportFailure("Interfaz de LIMS", args.Exception);
+        };
         StartupDiagnostics.Write("Configurando idioma e interfaz");
         var uiCulture = CultureInfo.GetCultureInfo("es-GT");
         CultureInfo.DefaultThreadCurrentCulture = uiCulture;

@@ -26,10 +26,12 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/Branding/LIMS.ico");
         ConfigureTitleBar();
         ConfigureWindow();
+        var shellShown=false;
         shellPage.Loaded += (_, _) =>
         {
             SystemSearch.Visibility = NotificationsHost.Visibility = shellPage.SelectedWorkspace == "laboratory" ? Visibility.Visible : Visibility.Collapsed;
-            if (AppWindow.Presenter is OverlappedPresenter presenter) presenter.Maximize();
+            if (!shellShown&&AppWindow.Presenter is OverlappedPresenter presenter) presenter.Maximize();
+            shellShown=true;
         };
         loginPage.Loaded += (_, _) =>
         {

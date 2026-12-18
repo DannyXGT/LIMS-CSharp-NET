@@ -32,7 +32,7 @@ public sealed class PhysicalWorksheetWindow:Window,IDisposable
     private async Task Start()
     {
         if(_closed||_busy||_completed)return;
-        if(_print is not null){_progress.IsIndeterminate=true;_retry.Visibility=Visibility.Collapsed;_print.Activate();await _print.RetryWorksheetAsync();return;}
+        if(_print is not null){_progress.IsIndeterminate=true;_retry.Visibility=Visibility.Collapsed;PlanningUi.Activate(_print);await _print.RetryWorksheetAsync();return;}
         if(!_permissions().Contains(PhysicalPermissions.Stickers,StringComparer.Ordinal)){Failed("Su usuario necesita permiso para generar e imprimir stickers físicos.");return;}
         _busy=true;_retry.Visibility=Visibility.Collapsed;_progress.IsIndeterminate=true;_message.Text="Generando las identificaciones de la worksheet…";
         try

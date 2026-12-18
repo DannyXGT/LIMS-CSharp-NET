@@ -45,6 +45,7 @@ public static class Motion
 
     public static void ConfigureVisibility(FrameworkElement element)
     {
+        if(!element.IsLoaded)return;
         var visual = ElementCompositionPreview.GetElementVisual(element);
         ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         var group = visual.Compositor.CreateAnimationGroup();
@@ -66,6 +67,7 @@ public static class Motion
 
     public static void Enter(FrameworkElement element, float x = 0, float y = 0, int milliseconds = 140, float scale = 1)
     {
+        if(!element.IsLoaded)return;
         var visual = ElementCompositionPreview.GetElementVisual(element);
         ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         visual.StopAnimation("Opacity");
@@ -83,6 +85,7 @@ public static class Motion
 
     public static Task ExitAsync(FrameworkElement element, int milliseconds = 90, float scale = 0.99f)
     {
+        if(!element.IsLoaded)return Task.CompletedTask;
         ElementCompositionPreview.SetIsTranslationEnabled(element, true);
         var visual = ElementCompositionPreview.GetElementVisual(element);
         visual.Properties.InsertVector3("Translation", Vector3.Zero);
@@ -99,6 +102,7 @@ public static class Motion
 
     public static void Press(FrameworkElement element, float scale)
     {
+        if(!element.IsLoaded)return;
         var visual = ElementCompositionPreview.GetElementVisual(element);
         visual.CenterPoint = new Vector3((float)element.ActualWidth / 2, (float)element.ActualHeight / 2, 0);
         if (!Enabled) { visual.StopAnimation("Scale"); visual.Scale = Vector3.One; return; }

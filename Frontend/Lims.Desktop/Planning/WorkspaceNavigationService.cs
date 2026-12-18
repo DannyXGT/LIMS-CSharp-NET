@@ -20,17 +20,17 @@ public sealed class WorkspaceNavigationService(PlanningApiClient api,ISessionSer
         if(shellView is ShellPage shell)shell.AttachWorkspaceSelector(ShowAuthenticatedShell);
         if(shellView is ShellPage planningShell)
         {
-            planningShell.AttachPlanningWorkspace(_planning,api);
+            planningShell.AttachPlanningWorkspace(_planning);
             planningShell.WorkspaceChanged+=()=>LaboratoryVisibilityChanged?.Invoke(ReferenceEquals(_host?.Content,_laboratory)&&planningShell.SelectedWorkspace=="laboratory");
         }
-        host.Loaded+=(_,_)=>{if(AppWindowForHost is { } window)PlanningUi.Track(window);};
     }
-    public Window? AppWindowForHost { get; set; }
+    private Window? _appWindow;
+    public Window? AppWindowForHost { get=>_appWindow; set{_appWindow=value;if(value is not null)PlanningUi.RegisterMainWindow(value);} }
     public event Action<bool>? LaboratoryVisibilityChanged;
     public void ShowLogin(){_planning?.Clear();Navigate(_login);}
-    public void ShowAuthenticatedShell(){_planning?.Clear();Navigate(_selector);}
+    public void ShowAuthenticatedShell()=>Navigate(_selector);
     private void Navigate(FrameworkElement? page)
-    {if(_host is null||page is null)throw new InvalidOperationException("La navegación no se ha inicializado.");_host.Content=page;LaboratoryVisibilityChanged?.Invoke(ReferenceEquals(page,_laboratory)&&page is ShellPage{SelectedWorkspace:"laboratory"});}
+    {if(_host is null||page is null)throw new InvalidOperationException("La navegación no se ha inicializado.");PlanningUi.Diagnostic?.Invoke("Navegando a "+page.GetType().Name);_host.Content=page;LaboratoryVisibilityChanged?.Invoke(ReferenceEquals(page,_laboratory)&&page is ShellPage{SelectedWorkspace:"laboratory"});}
     private void Open(string workspace)
     {
         if(_laboratory is not ShellPage shell)return;

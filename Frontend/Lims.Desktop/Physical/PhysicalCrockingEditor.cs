@@ -14,11 +14,20 @@ public sealed partial class PhysicalWorkWindow
         _editor.Children.Clear();_details.Children.Clear();_values.Clear();if(_selected is not {} form){UpdateCommands();return;}
         foreach(var (key,value) in form.Results)_values[key]=()=>value;
         var template=_templates.FirstOrDefault(t=>t.Id==form.TemplateId&&t.Sha256==form.TemplateSha256);
+        _correctionTemplates=_templates.Where(t=>t.Approved&&t.Family==form.Family&&t.Method==form.Method).ToArray();
+        _correctionTemplate.ItemsSource=_correctionTemplates.Select(t=>$"{t.Code} · Rev. {t.Revision} · {t.Method}").ToArray();_correctionTemplate.SelectedIndex=-1;
         _editor.Children.Add(PlanningUi.Text(form.Component,20));
         _editor.Children.Add(PlanningUi.Text(form.Method+(template is null?" · Captura parcial":$" · {template.Code} / Rev. {template.Revision}"),12,true));
         if(!CanEdit())_editor.Children.Add(new InfoBar{IsOpen=true,IsClosable=false,Severity=InfoBarSeverity.Informational,Message=_viewRun!=_row.RunId?"Consulta de una ejecución anterior.":!form.Prepared?"Esta hoja está pendiente de preparación. Puede consultarla; la captura se habilita al completar Preparación.":"Hoja emitida. La modificación requiere permiso y motivo de corrección."});
         var fields=(template?.Fields??(template is null?ProvisionalFields:template.RequiredFields.Concat(template.GradeFields)).Select(k=>new PhysicalField(k,k,"Datos del ensayo",template?.GradeFields.Contains(k,StringComparer.Ordinal)==true?"Grade":"Text",4000)).ToArray()).ToList();
         var grades=fields.Where(f=>f.Kind=="Grade").ToDictionary(f=>f.Key,StringComparer.Ordinal);
+        var witnesses=fields.Where(f=>f.Key.Equals("referenceMaterial",StringComparison.OrdinalIgnoreCase)||f.Key.StartsWith("mrc",StringComparison.OrdinalIgnoreCase)||f.Label.Contains("testigo",StringComparison.OrdinalIgnoreCase)).ToArray();
+        if(witnesses.Length>0)
+        {
+            var controls=PlanningUi.Stack(PlanningUi.Text("Testigos utilizados",17),PlanningUi.Text("Registre las referencias empleadas en esta hoja.",12,true));controls.Spacing=10;
+            foreach(var field in witnesses)controls.Children.Add(EditorField(field,form));
+            _editor.Children.Add(PhysicalVisuals.Panel(controls,new Thickness(18)));
+        }
         if(AatccGrades.All(grades.ContainsKey))GradeMatrix(form,grades,[("Recibido","receivedDry","receivedWet"),("Después de lavado","washedDry","washedWet")]);
         else if(IsoGrades.All(grades.ContainsKey))
         {
@@ -30,11 +39,11 @@ public sealed partial class PhysicalWorkWindow
         else foreach(var field in grades.Values)_editor.Children.Add(EditorField(field,form));
         _editor.Children.Add(PlanningUi.Text("Califique únicamente lo evaluado. Use N/A cuando corresponda; los resultados permanecen asociados a esta parte y hoja.",12,true));
         foreach(var key in form.Results.Keys.Where(k=>fields.All(f=>f.Key!=k)))fields.Add(new(key,key,"Datos conservados",MaxLength:4000));
-        foreach(var group in fields.Where(f=>f.Kind!="Grade").GroupBy(f=>f.Group,StringComparer.Ordinal))
+        foreach(var group in fields.Where(f=>f.Kind!="Grade"&&!witnesses.Any(w=>w.Key==f.Key)).GroupBy(f=>f.Group,StringComparer.Ordinal))
         {
             var grid=new Grid{ColumnSpacing=16,RowSpacing=12};grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});grid.ColumnDefinitions.Add(new(){Width=new(1,GridUnitType.Star)});var index=0;
             foreach(var field in group){if(index%2==0)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});var input=EditorField(field,form);Grid.SetRow(input,index/2);Grid.SetColumn(input,index++%2);grid.Children.Add(input);}
-            var section=PlanningUi.Stack(PlanningUi.Text(group.Key,16),grid);section.Spacing=10;_details.Children.Add(section);
+            var section=PlanningUi.Stack(PlanningUi.Text(group.Key,16),grid);section.Spacing=12;_details.Children.Add(PhysicalVisuals.Panel(section,new Thickness(18)));
         }
         if(_details.Children.Count==0)_details.Children.Add(PlanningUi.Text("Esta hoja no tiene datos adicionales de ensayo.",13,true));
         _dirty=false;UpdateCommands();

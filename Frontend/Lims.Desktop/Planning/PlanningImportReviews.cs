@@ -264,7 +264,7 @@ public sealed partial class PlanningImportsView
     private async Task AddTests()
     {
         if(SelectedReview is not PlanningReviewCase{EpisodeId:{} id}||!_permissions().Contains(PlanningPermissions.ManualTests,StringComparer.Ordinal))return;
-        var window=new PlanningManualTestWindow(_api,id,Changed);_manualWindows.Add(window);PlanningUi.Track(window);window.Closed+=(_,_)=>_manualWindows.Remove(window);window.Activate();await Task.CompletedTask;
+        PlanningUi.ShowWindow("manual-tests:"+id,()=>new PlanningManualTestWindow(_api,id,Changed),window=>{_manualWindows.Add((PlanningManualTestWindow)window);PlanningUi.Track(window);window.Closed+=(_,_)=>_manualWindows.Remove((PlanningManualTestWindow)window);});await Task.CompletedTask;
     }
     private async Task DecideReview(string state)
     {

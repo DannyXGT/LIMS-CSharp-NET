@@ -23,7 +23,8 @@ public sealed partial class BibliotecaView
     private static TextBlock Eyebrow(string text)=>new(){Text=text,FontSize=10,FontWeight=FontWeights.SemiBold,CharacterSpacing=70,Foreground=PlanningUi.Brush("LimsTextTertiaryBrush"),VerticalAlignment=VerticalAlignment.Center};
     private static TextBlock Cell(string text,int size=13,bool bold=false){var block=Label(text,size,bold);block.MaxLines=2;block.TextTrimming=TextTrimming.CharacterEllipsis;block.VerticalAlignment=VerticalAlignment.Center;ToolTipService.SetToolTip(block,text);return block;}
     private static Grid Columns(params GridLength[] widths){var grid=new Grid{ColumnSpacing=14};foreach(var width in widths)grid.ColumnDefinitions.Add(new(){Width=width});return grid;}
-    private static Grid TableColumns()=>Columns(new(96),new(2.5,GridUnitType.Star),new(1.7,GridUnitType.Star),new(130),new(132));
+    private static readonly double[] CatalogueWidths=[100,290,175,120,300,300,185,250,280,140,160,80];
+    private static Grid TableColumns()=>Columns(CatalogueWidths.Select(w=>new GridLength(w)).ToArray());
     private static void Put(Grid grid,FrameworkElement element,int column){Grid.SetColumn(element,column);grid.Children.Add(element);}
     private static Border Card(UIElement child)=>new(){Child=child,Background=PlanningUi.Brush("LimsSurfaceBrush"),BorderBrush=PlanningUi.Brush("LimsBorderBrush"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12)};
     private static StackPanel ButtonContent(string text,LimsIconKind icon)

@@ -5,7 +5,7 @@ using Windows.Storage.Pickers;
 
 namespace Lims.Desktop.Planning;
 
-internal static class PlanningUi
+internal static partial class PlanningUi
 {
     public static Grid Split(UIElement left,UIElement right)
     {
@@ -45,7 +45,13 @@ internal static class PlanningUi
         }
     }
     private static readonly List<Window> Windows=[];
-    public static void Track(Window window){Windows.Add(window);window.Closed+=(_,_)=>Windows.Remove(window);}
+    public static void Track(Window window)
+    {
+        if(Windows.Contains(window))return;
+        Windows.Add(window);
+        if(!ReferenceEquals(window,_mainWindow)&&_mainWindow is {} owner)SetOwner(window,owner);
+        window.Closed+=(_,_)=>Windows.Remove(window);
+    }
     private static Window? WindowFor(XamlRoot root)=>Windows.FirstOrDefault(w=>w.Content?.XamlRoot==root);
     public static async Task<bool> Confirm(XamlRoot root,string title,string message)
     {

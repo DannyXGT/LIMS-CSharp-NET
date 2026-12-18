@@ -42,12 +42,12 @@ public sealed partial class PlanningDossierWindow : Window, IDisposable
         var surface=ConsultationVisuals.Surface(header);surface.Background=ConsultationVisuals.Panel(true);surface.Padding=new Thickness(20,12,20,16);
         PlanningUi.Place(_layout,surface,0);PlanningUi.Place(_layout,PlanningUi.Stack(_progress,_message),1);PlanningUi.Place(_layout,_body,2);Content=_layout;
         ConsultationVisuals.FitWindow(this,1100,860);AppWindow.SetIcon("Assets/Branding/LIMS.ico");if(AppWindow.Presenter is OverlappedPresenter p){p.PreferredMinimumWidth=780;p.PreferredMinimumHeight=600;}
-        _layout.Loaded+=async(_,_)=>{await Load();if(Motion.Enabled)Motion.Enter(_layout,y:4,milliseconds:140);_timer.Start();};_timer.Tick+=async(_,_)=>await CheckAccess();
+        _layout.Loaded+=async(_,_)=>{await Load();if(_disposed)return;if(Motion.Enabled)Motion.Enter(_layout,y:4,milliseconds:140);_timer.Start();};_timer.Tick+=async(_,_)=>await CheckAccess();
         Closed+=(_,_)=>Dispose();
     }
     private async Task CheckAccess()
     {
-        try{var access=await _api.Workspaces(_lifetime.Token);if(!access.IsSuccess||access.Value is not {Planning:true}){_body.Content=null;_dossier=null;_message.Text=access.Error??"Acceso revocado. Cierre el expediente.";}}
+        try{var access=await _api.Workspaces(_lifetime.Token);if(_disposed)return;if(access.StatusCode is 401 or 403||access is {IsSuccess:true,Value.Planning:false}){_body.Content=null;_dossier=null;_message.Text=access.Error??"Acceso revocado. Cierre el expediente.";}else if(!access.IsSuccess)_message.Text="No se pudo comprobar el acceso. Se conserva el expediente; se reintentará automáticamente.";}
         catch(OperationCanceledException)when(_lifetime.IsCancellationRequested){ }
     }
     private async Task Load()

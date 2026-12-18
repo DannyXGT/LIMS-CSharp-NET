@@ -205,9 +205,9 @@ public sealed partial class PlanningJobsView : Grid,IDisposable
     {try{var data=Clipboard.GetContent();return data.Contains(StandardDataFormats.Text)?await data.GetTextAsync():null;}catch(System.Runtime.InteropServices.COMException){Notify("El portapapeles no está disponible.");return null;}}
     private Task PasteJobs()
     {
-        if(_multiple is not null){_multiple.Activate();return Task.CompletedTask;}
+        if(_multiple is not null){PlanningUi.Activate(_multiple);return Task.CompletedTask;}
         _multiple=new PlanningMultiSearchWindow(_api,async text=>{_scope.SelectedIndex=1;_target.SelectedIndex=0;_search.Text=text;_mode.SelectedIndex=1;await Search();});
-        _multiple.Closed+=(_,_)=>_multiple=null;PlanningUi.Track(_multiple);_multiple.Activate();return Task.CompletedTask;
+        _multiple.Closed+=(_,_)=>_multiple=null;PlanningUi.Track(_multiple);PlanningUi.Activate(_multiple);return Task.CompletedTask;
     }
     private bool CanEdit=>_permissions().Contains(PlanningPermissions.EditWip,StringComparer.Ordinal);
     private async Task Paste()

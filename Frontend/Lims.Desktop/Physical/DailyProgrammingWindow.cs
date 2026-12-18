@@ -76,7 +76,8 @@ public sealed class DailyProgrammingWindow : Window, IDisposable
             _sheet.Model.Rows.ReplaceWith(_rows.Select(r => Shell(r.ExecutionId, r.Job, r.Test)));
             _summary.Text = $"{data.Summary.Total:N0} ensayos · {data.Summary.Pending:N0} pendientes · {data.Summary.Prepared:N0} preparados pendientes · {data.Summary.Completed:N0} completados · Página {_page} de {Math.Max(1, (int)Math.Ceiling(data.Total / 200d))}";
         }
-        finally { _busy = false; Update(); }
+        catch (OperationCanceledException) when (_disposed) { }
+        finally { _busy = false; if (!_disposed) Update(); }
     }
     private string Value(int index, string key)
     {

@@ -46,7 +46,7 @@ public sealed partial class PlanningDossierWindow
         foreach(var test in dossier.Tests.Where(t=>t.ConsultationSources is not null))
             technical.Children.Add(new Expander{Header=test.PlanningTest+" · fuentes consultadas",Content=Selectable(string.Join("\n",test.ConsultationSources!.Select(s=>$"{s.Source} · ID {s.Id} · {s.OriginalTest} → {s.Equivalence} · {s.InDate:yyyy-MM-dd} · {s.DigitizationState}")))});
         foreach(var id in dossier.Tests.SelectMany(t=>t.ConsultationSources??[]).Where(s=>s.EpisodeId is{} episode&&episode!=Guid.Empty).Select(s=>s.EpisodeId!.Value).Distinct())
-            technical.Children.Add(PlanningUi.Button("Abrir episodio de origen · "+id.ToString()[..8],()=>{var window=new PlanningDossierWindow(_api,id,_permissions);PlanningUi.Track(window);window.Activate();return Task.CompletedTask;}));
+            technical.Children.Add(PlanningUi.Button("Abrir episodio de origen · "+id.ToString()[..8],()=>{PlanningUi.ShowWindow("dossier:episode:"+id,()=>new PlanningDossierWindow(_api,id,_permissions));return Task.CompletedTask;}));
         wip.Children.Add(new Expander{Header="Procedencia e identificadores técnicos · últimas 2000 filas",Content=technical});
         pivot.Items.Add(new PivotItem{Header="WIP",Content=new ScrollViewer{Content=wip}});
         var history=new ListView{SelectionMode=ListViewSelectionMode.None};

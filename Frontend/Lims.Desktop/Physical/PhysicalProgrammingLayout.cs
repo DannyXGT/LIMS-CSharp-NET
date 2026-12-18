@@ -19,6 +19,7 @@ public sealed partial class PhysicalProgrammingView
     private readonly Grid _layoutPanel=new(){RowSpacing=12};
     private readonly Grid _workPanel=PlanningUi.Rows(GridLength.Auto,GridLength.Auto,GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);
     private Button _actionButton=null!,_stationAction=null!;
+    private MenuFlyoutItem _openStation=null!;
     private Flyout _readerFlyout=null!,_filterFlyout=null!;
     private static Button Command(string label,Func<Task> action)=>PhysicalVisuals.Command(label,action);
 
@@ -81,7 +82,7 @@ public sealed partial class PhysicalProgrammingView
             cell.Children.Add(indicator);_tabIndicators.Add(key,indicator);_tabButtons.Add(key,button);
             Grid.SetColumn(cell,index++);rail.Children.Add(cell);
         }
-        _stationAction=PhysicalVisuals.Command("",()=>{if(_activeTab=="Cut")IdentifySelected();else if(_activeTab=="Unconfigured")_ = OpenSelected();else if(_activeTab=="Prepare")BeginAction("Forms");return Task.CompletedTask;});
+        _stationAction=PhysicalVisuals.Command("Configurar ruta",()=>OpenSelected());
         var navigation=new ScrollViewer{Content=rail,HorizontalScrollBarVisibility=ScrollBarVisibility.Hidden,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,HorizontalAlignment=HorizontalAlignment.Left};
         PlanningUi.Place(_workPanel,PlanningUi.Split(navigation,_stationAction),0);
     }
@@ -166,8 +167,10 @@ public sealed partial class PhysicalProgrammingView
         }
         _clearFilters.Visibility=string.IsNullOrWhiteSpace(_search.Text+_test.Text+_customerFilter.Text+_priorityFilter.Text)&&!_includeInactive?Visibility.Collapsed:Visibility.Visible;
         _environment.Text="Turno "+(_shift.SelectedItem as string??"—");
-        _stationAction.Visibility=_activeTab=="Cut"&&Has(PhysicalPermissions.Cut)||_activeTab=="Prepare"&&Has(PhysicalPermissions.Forms)||_activeTab=="Unconfigured"&&Has(PhysicalPermissions.Configure)?Visibility.Visible:Visibility.Collapsed;
-        _stationAction.Content=_activeTab=="Cut"?"Identificar partes":_activeTab=="Unconfigured"?"Configurar ruta":"Generar hojas";_stationAction.IsEnabled=_trackingReady;
+        _stationAction.Visibility=_activeTab=="Unconfigured"&&Has(PhysicalPermissions.Configure)?Visibility.Visible:Visibility.Collapsed;
+        _stationAction.IsEnabled=_trackingReady;
+        _openStation.Visibility=_activeTab is "Prepare" or "Verify" or "Unconfigured"?Visibility.Visible:Visibility.Collapsed;
+        _openStation.Text=_activeTab=="Verify"?"Revisar hojas y resultados":_activeTab=="Unconfigured"?"Configurar ruta":"Preparación · escanee el sticker";
         _previous.IsEnabled=!_loading&&_page>1;_next.IsEnabled=!_loading&&_page*500<_total;
         if(_popupCount==0)RefreshActions();
     }

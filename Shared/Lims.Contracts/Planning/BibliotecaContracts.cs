@@ -1,10 +1,15 @@
+using System.Text.Json.Serialization;
+
 namespace Lims.Contracts.Planning;
 
 public sealed record BibliotecaCas(string Cas,string Name,string Source,string Category="OBSERVADO");
 public sealed record ReportTestRequest(string ReportNo,string LineId,string TestName,string? TestMethod=null,string? Buyer=null,
     string? Vendor=null,string? Matrix=null,string? PackageCode=null,DateOnly? ReportDate=null,IReadOnlyList<BibliotecaCas>? ExplicitCas=null,string? Preparation=null,string? MethodEdition=null);
 public sealed record BibliotecaEntry(string Code,string TestName,string PlanningName,string Laboratory,long Version,
-    string EvidenceStatus,string OperationalStatus,string SourceJson);
+    string EvidenceStatus,string OperationalStatus,string SourceJson,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]BibliotecaCatalogueData? Catalogue=null);
+public sealed record BibliotecaCatalogueData(IReadOnlyList<string> Methods,IReadOnlyList<BibliotecaCas> Analytes,
+    IReadOnlyList<string> Sources,int ObservedPanels,int IndependentReports);
 public sealed record BibliotecaObservation(ReportTestRequest Context,IReadOnlyList<BibliotecaCas> Cas,string SourceType,
     string Coverage="DESCONOCIDA",string? SourceRow=null,string? SourceMonth=null);
 public sealed record BibliotecaReferencePanel(string Code,ReportTestRequest Context,IReadOnlyList<BibliotecaCas> Cas,string EvidenceJson);

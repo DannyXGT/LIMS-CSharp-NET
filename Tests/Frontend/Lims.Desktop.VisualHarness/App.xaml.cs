@@ -115,6 +115,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         _window.ExtendsContentIntoTitleBar = true;
         _window.SetTitleBar(brand);
         _window.AppWindow.MoveAndResize(new RectInt32(0, 0, 1920, 1080));
+        Lims.Desktop.Planning.PlanningUi.RegisterMainWindow(_window);
         _window.Activate();
         File.WriteAllText(Path.Combine(_directory, "window.json"), JsonSerializer.Serialize(new { hwnd = WinRT.Interop.WindowNative.GetWindowHandle(_window).ToInt64() }));
         _timer.Tick += OnTick;
@@ -138,6 +139,8 @@ public partial class App : Microsoft.UI.Xaml.Application
             switch (action)
             {
                 case "physical": await ShowPhysicalAsync(data); break;
+                case "windowRecovery": await ValidateWindowRecoveryAsync(); break;
+                case "windowRecoveryIdle": await ValidateWindowRecoveryIdleAsync(); break;
                 case "physical-state": if(_physicalInspect is {} inspect)await inspect(data); break;
                 case "chemicalSupplies": await ShowChemicalSuppliesAsync(data); break;
                 case "shellNavigation": await PreviewShellNavigationAsync(data); break;
