@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Api/appsettings.json": {
-    "mtime": 1795128072.0550218,
-    "seen": 1796758206.5878606,
-    "ast_hash": "c2e5ad101cb6658826549e3c7c641a09",
+    "mtime": 1797555373.9519043,
+    "seen": 1797555680.7818637,
+    "ast_hash": "3543de2abb8e428a7cc84e722a15fb9d",
     "semantic_hash": ""
   },
   "Backend/Lims.Application/Authentication/AuthenticationPolicy.cs": {
@@ -4518,9 +4518,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalReports.cs": {
-    "mtime": 1797552375.2294955,
-    "seen": 1797552525.7310061,
-    "ast_hash": "4517a223a60e2197c51242212a960d91",
+    "mtime": 1797555471.39692,
+    "seen": 1797555680.8925924,
+    "ast_hash": "53a83ce513eff98b9937dbfb4ed34581",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalSchema.cs": {
@@ -5976,9 +5976,9 @@
     "semantic_hash": ""
   },
   "docs/programacion-fisica-crocking-fase1.md": {
-    "mtime": 1796763591.8512204,
-    "seen": 1796763604.7427084,
-    "ast_hash": "9c7df80755f8b78e1e11205f38021a26",
+    "mtime": 1797555471.4693737,
+    "seen": 1797555681.263965,
+    "ast_hash": "8dcbc12eab8dd75f8d9e87b7fd774a79",
     "semantic_hash": ""
   },
   "docs/report-list-check-hora-fija.md": {
@@ -7518,15 +7518,33 @@
     "semantic_hash": ""
   },
   "docs/physical-paper-workflow-20261217.md": {
-    "mtime": 1797553637.9884038,
-    "seen": 1797553657.7733386,
-    "ast_hash": "c12dd2ca66f8351451636fbd2b56f567",
+    "mtime": 1797555373.9620478,
+    "seen": 1797555681.263965,
+    "ast_hash": "157b313764873034d9efc0f661560380",
     "semantic_hash": ""
   },
   "docs/programacion-fisica-correcciones-2026-12-17.md": {
     "mtime": 1797548961.1988688,
     "seen": 1797552526.102006,
     "ast_hash": "f2533aed511fed7aa7bcefa1a3778785",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Physical/PhysicalReportStorage.cs": {
+    "mtime": 1797555373.9519043,
+    "seen": 1797555680.8925924,
+    "ast_hash": "a90a6a857878b1609c802946cc06167b",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/PhysicalReportStorageTests.cs": {
+    "mtime": 1797555373.9587452,
+    "seen": 1797555681.0974424,
+    "ast_hash": "eae69ba919769c473c98b1b0e3b6ca83",
+    "semantic_hash": ""
+  },
+  "scripts/physical/configure-report-storage.ps1": {
+    "mtime": 1797555471.4987266,
+    "seen": 1797555681.196586,
+    "ast_hash": "2a48d0ed89d77d06cb62da3e86a52a27",
     "semantic_hash": ""
   }
 }

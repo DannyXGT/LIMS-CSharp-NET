@@ -21,6 +21,26 @@
 
 Actualizar conjuntamente **Lims.Api** (incluye Infrastructure y Contracts) y **Lims.Desktop**. Usar el flujo habitual del repositorio para publicar y reiniciar completamente el cliente. No se agrega una migración SQL: se reutilizan physical_forms, physical_runs, physical_events, versiones de resultados y reportes. Se requieren las migraciones físicas previas del servidor para identificar partes.
 
+### Carpeta compartida de reportes
+
+La API configura `Physical:ReportRoot` como `\\DESKTOP-HHFK993\LIMS_Shared\Formatos\Reportes` en appsettings.json. Los reportes nuevos se guardan directamente bajo `JOB\Método\`, con PDF y XLSX identificados por hoja, revisión y reporte. Ejemplo:
+
+```text
+\\DESKTOP-HHFK993\LIMS_Shared\Formatos\Reportes\
+  GUAT26027643\
+    AATCC TM08-2016e(2022)e\
+      Hoja-<id-hoja>_Rev-01_<id-reporte>.pdf
+      Hoja-<id-hoja>_Rev-01_<id-reporte>.xlsx
+```
+
+Los caracteres que Windows no admite en nombres de carpetas se sustituyen y se añade una huella corta para distinguir métodos diferentes. No se modifica el método del resultado ni del documento. Las rutas planeadas se conservan al reintentar; los reportes ya almacenados continúan descargándose desde la ruta registrada y no se mueven automáticamente.
+
+Si la actualización del servidor conserva su configuración anterior, ejecutar en el servidor `scripts/physical/configure-report-storage.ps1 -ApiDirectory '<carpeta publicada de Lims.Api>'`. El script respalda y combina appsettings.Production.json conservando el resto de sus valores. Después, reciclar el Application Pool. Una variable de entorno `Physical__ReportRoot` también puede sustituir el valor del JSON y debe apuntar a la misma carpeta.
+
+La identidad que ejecuta IIS necesita permisos de lectura y escritura en el recurso compartido y en NTFS. Desde esta estación no se pudo acceder a la ruta UNC; el error fue «No se ha encontrado la ruta de acceso de la red». La validación de creación y lectura con la identidad real de la API queda por ejecutar en el servidor. No se escribieron archivos de prueba en la carpeta compartida.
+
+Validación de este cambio: 30 pruebas de persistencia/formatos y 33 de API correctas, sin omisiones. Se comprobaron nombres de método incompatibles con Windows, separación de carpetas, conservación de archivos anteriores, reintentos y revisiones. El script de configuración también se ejecutó sobre una carpeta ficticia local y conservó sus demás valores JSON.
+
 El PDF de trabajo conserva el original completo, reducido proporcionalmente dentro de una página Carta, y agrega una franja separada de trazabilidad. El reporte oficial conserva su renderer y plantilla existentes. El diálogo nativo y el callback Submitted indican envío a Windows, no salida física del papel.
 
 ## Validación

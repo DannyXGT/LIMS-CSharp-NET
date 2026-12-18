@@ -73,7 +73,7 @@ Las mutaciones usan transacciones, bloqueos y UUID de solicitud con huella del c
 
 La solicitud documental se confirma después de guardar los resultados. Un error de conversión o almacenamiento deja los resultados intactos, registra el fallo e impide completar verificación. Hay una sola emisión por formato/versión de resultados; reintentar reutiliza su ID.
 
-La estructura efectiva de almacenamiento es `ReportRoot/FISICO/{executionId}/{runId}/{formId}/{reportId}/reporte.pdf` y `reporte.xlsx`. Los nombres se construyen desde UUID persistidos. La escritura es temporal seguida de movimiento sin sobrescritura. Se validan límites, estructura básica PDF/XLSX y SHA-256, con protección de traversal y enlaces de directorio. Una descarga comprueba la huella del archivo almacenado.
+La estructura de los reportes nuevos es `ReportRoot/{JOB}/{Método}/Hoja-{formId}_Rev-{revision}_{reportId}.pdf` y su `.xlsx`. La raíz configurada es `\\DESKTOP-HHFK993\LIMS_Shared\Formatos\Reportes`. Los nombres conservan UUID persistidos para distinguir hojas, repeticiones y revisiones. Los reportes anteriores mantienen su ruta registrada. La escritura es temporal seguida de movimiento sin sobrescritura. Se validan límites, estructura básica PDF/XLSX y SHA-256, con protección de traversal y enlaces de directorio. Una descarga comprueba la huella del archivo almacenado.
 
 Para estos originales, `PhysicalDocumentRenderer` completa una copia del PDF mediante PDFsharp y conserva sus textos, líneas, logotipo y revisión. No necesita Office ni LibreOffice en el servidor. El XLSX derivado contiene la página original como imagen y los valores como objetos de texto sobre las posiciones verificadas; la hoja **Datos** contiene las claves y valores estructurados editables. No se presenta ese XLSX derivado como un archivo Excel oficial que hubiera sido recibido del laboratorio. Los PDF de origen y los XLSX base se verifican por SHA-256 antes de generar cada documento. Se comprueba que los valores quepan, sin recortarlos silenciosamente.
 
@@ -96,7 +96,7 @@ Configuración mínima para los cuatro métodos incluidos; las plantillas se car
 ```json
 {
   "Physical": {
-    "ReportRoot": "D:\\REPORTES_LIMS"
+    "ReportRoot": "\\\\DESKTOP-HHFK993\\LIMS_Shared\\Formatos\\Reportes"
   }
 }
 ```

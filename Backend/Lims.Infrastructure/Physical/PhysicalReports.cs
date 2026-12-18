@@ -29,8 +29,10 @@ public sealed partial class PhysicalStore
             var reportId=existing is Guid previous?previous:Guid.NewGuid();
             if(existing is null)
             {
-                await Exec(c,tx,"INSERT INTO planning.physical_reports(id,form_id,revision,result_version,state,template_snapshot,actor_id) SELECT @id,@form,coalesce(max(revision),0)+1,@version,'Pending',@template::jsonb,@actor FROM planning.physical_reports WHERE form_id=@form",ct,
-                    ("id",reportId),("form",id),("version",form.Version),("template",Encode(template!)),("actor",actor)).ConfigureAwait(false);
+                var revision=Convert.ToInt32(await Scalar(c,tx,"SELECT coalesce(max(revision),0)+1 FROM planning.physical_reports WHERE form_id=@form",ct,("form",id)).ConfigureAwait(false),CultureInfo.InvariantCulture);
+                var paths=ReportPaths(row.Job,form.Method,form.Id,reportId,revision);
+                await Exec(c,tx,"INSERT INTO planning.physical_reports(id,form_id,revision,result_version,state,template_snapshot,actor_id,pdf_path,xlsx_path) VALUES(@id,@form,@revision,@version,'Pending',@template::jsonb,@actor,@pdf,@xlsx)",ct,
+                    ("id",reportId),("form",id),("revision",revision),("version",form.Version),("template",Encode(template!)),("actor",actor),("pdf",paths.Pdf),("xlsx",paths.Xlsx)).ConfigureAwait(false);
                 await Event(c,tx,form.RunId,"ReportRequested",actor,"Verify",request.Reason??"Emisión de documento",new{},new{reportId,form.Version},ct).ConfigureAwait(false);
             }
             return reportId;
@@ -41,10 +43,10 @@ public sealed partial class PhysicalStore
     {
         // Result saves are already committed. Document failure can never roll them back.
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
-        Guid formId;long resultVersion;string state;
-        await using(var cmd=Cmd(c,tx,"SELECT form_id,result_version,state FROM planning.physical_reports WHERE id=@id FOR UPDATE",("id",id)))
+        Guid formId;long resultVersion;string state;int revision;string? pdfRelative,xlsxRelative;
+        await using(var cmd=Cmd(c,tx,"SELECT form_id,result_version,state,revision,pdf_path,xlsx_path FROM planning.physical_reports WHERE id=@id FOR UPDATE",("id",id)))
         await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
-        {if(!await r.ReadAsync(ct).ConfigureAwait(false))throw new PlanningValidationException("Reporte desconocido.");formId=r.GetGuid(0);resultVersion=r.GetInt64(1);state=r.GetString(2);}
+        {if(!await r.ReadAsync(ct).ConfigureAwait(false))throw new PlanningValidationException("Reporte desconocido.");formId=r.GetGuid(0);resultVersion=r.GetInt64(1);state=r.GetString(2);revision=r.GetInt32(3);pdfRelative=Text(r,4);xlsxRelative=Text(r,5);}
         if(state!="Stored")
         {
             var form=await Form(c,tx,formId,ct).ConfigureAwait(false);var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
@@ -52,8 +54,12 @@ public sealed partial class PhysicalStore
             try
             {
                 var template=await Template(c,tx,form.Id,ct).ConfigureAwait(false)??throw new PlanningValidationException("No hay plantilla oficial.");
-                var relative=Path.Combine("FISICO",row.ExecutionId.ToString("N"),form.RunId.ToString("N"),form.Id.ToString("N"),id.ToString("N"));
-                var pdfRelative=Path.Combine(relative,"reporte.pdf");var xlsxRelative=Path.Combine(relative,"reporte.xlsx");
+                // Keep the first planned paths across retries and later JOB/method edits. Stored archives keep their original paths.
+                if(pdfRelative is null||xlsxRelative is null)
+                {
+                    var paths=ReportPaths(row.Job,form.Method,form.Id,id,revision);pdfRelative=paths.Pdf;xlsxRelative=paths.Xlsx;
+                    await Exec(c,tx,"UPDATE planning.physical_reports SET pdf_path=@pdf,xlsx_path=@xlsx WHERE id=@id",ct,("pdf",pdfRelative),("xlsx",xlsxRelative),("id",id)).ConfigureAwait(false);
+                }
                 var pdfPath=SafePath(pdfRelative);var xlsxPath=SafePath(xlsxRelative);
                 byte[] pdf,xlsx;
                 if(File.Exists(pdfPath)&&File.Exists(xlsxPath)){pdf=await File.ReadAllBytesAsync(pdfPath,ct).ConfigureAwait(false);xlsx=await File.ReadAllBytesAsync(xlsxPath,ct).ConfigureAwait(false);}
