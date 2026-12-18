@@ -22,7 +22,7 @@ public sealed partial class PhysicalStore
         var report=await Mutate(request.RequestId,actor,new{Operation="Issue",id,Request=request},async(c,tx)=>
         {
             var form=await Form(c,tx,id,ct).ConfigureAwait(false);var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
-            if(row.RunId!=form.RunId||form.State=="Voided"||run.States["Prepare"]!="Done"||form.Version==0)throw new PlanningValidationException("La ejecución activa requiere preparación y resultados guardados.");
+            if(row.RunId!=form.RunId||form.State=="Voided"||!form.Prepared||form.Version==0)throw new PlanningValidationException("La ejecución activa requiere una hoja terminada y resultados guardados.");
             if(form.Version!=request.Version)throw new PlanningConflictException("Los resultados cambiaron. Vuelva a cargar el formato.");
             var template=await Template(c,tx,id,ct).ConfigureAwait(false);PhysicalRules.ValidateResults(form.Results,template,true);
             var existing=await Scalar(c,tx,"SELECT id FROM planning.physical_reports WHERE form_id=@form AND result_version=@version",ct,("form",id),("version",form.Version)).ConfigureAwait(false);
@@ -48,7 +48,7 @@ public sealed partial class PhysicalStore
         if(state!="Stored")
         {
             var form=await Form(c,tx,formId,ct).ConfigureAwait(false);var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
-            if(row.RunId!=form.RunId||form.State=="Voided"||form.Version!=resultVersion||run.States["Prepare"]!="Done")throw new PlanningConflictException("El formato cambió mientras se generaba el documento.");
+            if(row.RunId!=form.RunId||form.State=="Voided"||form.Version!=resultVersion||!form.Prepared)throw new PlanningConflictException("El formato cambió mientras se generaba el documento.");
             try
             {
                 var template=await Template(c,tx,form.Id,ct).ConfigureAwait(false)??throw new PlanningValidationException("No hay plantilla oficial.");
@@ -121,11 +121,13 @@ public sealed partial class PhysicalStore
         await using var c=await database.Source.OpenConnectionAsync(ct).ConfigureAwait(false);await using var tx=await c.BeginTransactionAsync(ct).ConfigureAwait(false);
         var form=await Form(c,tx,id,ct).ConfigureAwait(false);if(form.State=="Voided")throw new PlanningValidationException("El formato está anulado.");
         var template=await Template(c,tx,id,ct).ConfigureAwait(false);if(template is null||!template.Approved)throw new PlanningValidationException("Falta la plantilla oficial aprobada. Puede conservar componentes y resultados parciales.");
-        var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct,false).ConfigureAwait(false);
+        var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
+        if(row.RunId!=form.RunId||form.Prepared||form.State=="Issued")throw new PlanningValidationException("Este trabajo ya fue enviado o verificado. No se imprimió otra hoja en blanco.");
         var values=new Dictionary<string,string>{["job"]=row.Job,["test"]=row.Test,["method"]=form.Method,["component"]=form.Component,["formId"]=form.Id.ToString(),["runId"]=form.RunId.ToString()};
         var document=await renderer.RenderAsync(template,values,ct).ConfigureAwait(false);
+        var paper=PhysicalPaperDocument.Identify(document.Pdf,form,row);
         var printed=await Scalar(c,tx,"SELECT EXISTS(SELECT 1 FROM planning.physical_events WHERE run_id=@run AND action='FormPrintRequested' AND after_value->>'id'=@form)",ct,("run",form.RunId),("form",form.Id.ToString())).ConfigureAwait(false) is true;
         var printReason=printed?Reason(reason):string.IsNullOrWhiteSpace(reason)?"Primera impresión de formato":Reason(reason);
-        await Event(c,tx,form.RunId,"FormPrintRequested",actor,"Forms",printReason,new{},new{form.Id,form.Method},ct).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);return document.Pdf;
+        await Event(c,tx,form.RunId,"FormPrintRequested",actor,"Forms",printReason,new{},new{form.Id,form.Method,Barcode=PhysicalBarcode.Form(form.Id)},ct).ConfigureAwait(false);await tx.CommitAsync(ct).ConfigureAwait(false);return paper;
     }
 }

@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Lims.Infrastructure.csproj": {
-    "mtime": 1796762449.2266362,
-    "seen": 1796763604.7406964,
-    "ast_hash": "fc57de8170af2c1f5d9725e46904d4ff",
+    "mtime": 1797552375.1968875,
+    "seen": 1797552525.6942766,
+    "ast_hash": "450fc56105786187b5385ce1a9ffb6ee",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/AuthenticationSessionStore.cs": {
@@ -4506,9 +4506,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalForms.cs": {
-    "mtime": 1796834602.4360504,
-    "seen": 1796835426.7952697,
-    "ast_hash": "8b4d4084b30dae8f2236770a3578c4e5",
+    "mtime": 1797553077.5328536,
+    "seen": 1797553106.0188031,
+    "ast_hash": "8a9043594dd8e50ed458325f89f2d21a",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalPrinting.cs": {
@@ -4518,9 +4518,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalReports.cs": {
-    "mtime": 1796758506.3895216,
-    "seen": 1796758701.170281,
-    "ast_hash": "eb125b901e475952c4caedbcbe38b84c",
+    "mtime": 1797552375.2294955,
+    "seen": 1797552525.7310061,
+    "ast_hash": "4517a223a60e2197c51242212a960d91",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalSchema.cs": {
@@ -4530,9 +4530,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalStore.cs": {
-    "mtime": 1797547563.362607,
-    "seen": 1797548715.5043359,
-    "ast_hash": "e05c8e140041a697f87f1e322278c513",
+    "mtime": 1797553077.6268692,
+    "seen": 1797553106.02065,
+    "ast_hash": "01752cc5c7fc3d89438ad3393d72ae65",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Planning/PhysicalPlanningSource.cs": {
@@ -4788,9 +4788,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingView.cs": {
-    "mtime": 1797548583.291885,
-    "seen": 1797548715.5180645,
-    "ast_hash": "fbbbb8c3c752efd3bf4232cf60cc1500",
+    "mtime": 1797552375.2564962,
+    "seen": 1797552525.7781105,
+    "ast_hash": "cf9c16b138c0fc93749093e4c9a907b6",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalScannerWindow.cs": {
@@ -4800,9 +4800,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalWorkWindow.cs": {
-    "mtime": 1797547317.795625,
-    "seen": 1797548715.5180645,
-    "ast_hash": "01b780f01a97c7252d8eac9753416a63",
+    "mtime": 1797552375.2634969,
+    "seen": 1797552525.7801085,
+    "ast_hash": "61aefc0499f3326dcf9e99b3c88d3c42",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Planning/ConsultationHeader.cs": {
@@ -5148,9 +5148,9 @@
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Physical/PhysicalContracts.cs": {
-    "mtime": 1797547317.7969985,
-    "seen": 1797548715.5388935,
-    "ast_hash": "bf82fd41cdf5adca5931f1dc0feb0e94",
+    "mtime": 1797552375.1903658,
+    "seen": 1797552525.8597014,
+    "ast_hash": "03d3b119f5a522d0779316d5c75dc853",
     "semantic_hash": ""
   },
   "Shared/Lims.Contracts/Planning/PlanningContracts.cs": {
@@ -5250,9 +5250,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/PhysicalPostgresTests.cs": {
-    "mtime": 1796759302.4612887,
-    "seen": 1796759427.2891798,
-    "ast_hash": "d58a07db7bd1bad6e0aa168d13e727f2",
+    "mtime": 1797552375.273495,
+    "seen": 1797552525.9011016,
+    "ast_hash": "475279434b40c59025186b01f5b16a8f",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/PlanningConsultationPostgresTests.cs": {
@@ -5388,9 +5388,9 @@
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/PhysicalValidation.cs": {
-    "mtime": 1797548583.2757473,
-    "seen": 1797548715.5827773,
-    "ast_hash": "30df8cfb4a13e5151c286d3fad38f3f9",
+    "mtime": 1797552375.2854326,
+    "seen": 1797552525.9372778,
+    "ast_hash": "cccd5044a4677a631fd9ad2a714a8fb7",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.VisualHarness/PlanningImportConfirmationValidation.cs": {
@@ -6432,9 +6432,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Physical/PhysicalProgrammingRead.cs": {
-    "mtime": 1797547317.8008418,
-    "seen": 1797548715.5043359,
-    "ast_hash": "b526f8bc0e821693b2ee4da015f0a667",
+    "mtime": 1797552375.2244575,
+    "seen": 1797552525.7310061,
+    "ast_hash": "32ac3c1635c253a28999e60bd145e5fe",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingLayout.cs": {
@@ -6444,21 +6444,21 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingScanner.cs": {
-    "mtime": 1797548200.617077,
-    "seen": 1797548715.5180645,
-    "ast_hash": "1147db5ce3f425fbf4eed665ad226064",
+    "mtime": 1797552375.2534945,
+    "seen": 1797552525.7781105,
+    "ast_hash": "605de11ffa010860fb3d707815ec237c",
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalWipPresentation.cs": {
-    "mtime": 1797547317.7941134,
-    "seen": 1797548715.5180645,
-    "ast_hash": "0179f98c49e414040a082a6d3da89c9b",
+    "mtime": 1797552375.260496,
+    "seen": 1797552525.7801085,
+    "ast_hash": "7d55d7a24dae6407939dde0350950103",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/PhysicalWipPostgresTests.cs": {
-    "mtime": 1797548378.5747921,
-    "seen": 1797548715.567109,
-    "ast_hash": "df31d9d7cf4357a5c905f86ae52dbe1e",
+    "mtime": 1797552375.2766528,
+    "seen": 1797552525.9021013,
+    "ast_hash": "30305b827c0f93add2b4aa34916ac0f9",
     "semantic_hash": ""
   },
   "Tests/Frontend/Lims.Desktop.Tests/PhysicalWipPresentationTests.cs": {
@@ -6666,9 +6666,9 @@
     "semantic_hash": ""
   },
   "Frontend/Lims.Desktop/Physical/PhysicalProgrammingActions.cs": {
-    "mtime": 1797548200.617077,
-    "seen": 1797548715.5180645,
-    "ast_hash": "16b6447b5e6ceeb7857fd52ad144c832",
+    "mtime": 1797552375.2497017,
+    "seen": 1797552525.7781105,
+    "ast_hash": "be90cdc40e00c3a3a701f1c3f0c32fb9",
     "semantic_hash": ""
   },
   "docs/physical-parts-20261209.md": {
@@ -7479,6 +7479,54 @@
     "mtime": 1790430703.9983895,
     "seen": 1797548715.6891856,
     "ast_hash": "79a3647d32135a6283fafa5e57bdab56",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Physical/PhysicalPaperDocument.cs": {
+    "mtime": 1797552375.2121701,
+    "seen": 1797552525.7310061,
+    "ast_hash": "e41814d85ad9eec6b68dbf5f92a8b634",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Physical/PhysicalPaperWorkflow.cs": {
+    "mtime": 1797552560.09919,
+    "seen": 1797553106.019639,
+    "ast_hash": "6cef87210fe3b7281a24be34835d905e",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Physical/PhysicalFormPrintWindow.cs": {
+    "mtime": 1797552665.670681,
+    "seen": 1797553106.0581148,
+    "ast_hash": "b5a1447a9cdc0aa6f9f33de2b65a7a70",
+    "semantic_hash": ""
+  },
+  "Frontend/Lims.Desktop/Physical/PhysicalPreparationWindow.cs": {
+    "mtime": 1797552375.2466915,
+    "seen": 1797552525.77711,
+    "ast_hash": "bb3a099c7e78225995c495dc5cfbee39",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/PhysicalPaperWorkflowTests.cs": {
+    "mtime": 1797553489.9609,
+    "seen": 1797553657.6714706,
+    "ast_hash": "d1e4ad6abbf6c302ec48b4166a63894b",
+    "semantic_hash": ""
+  },
+  "Tests/Frontend/Lims.Desktop.Tests/PhysicalFormBarcodeTests.cs": {
+    "mtime": 1797552375.2802117,
+    "seen": 1797552525.9160857,
+    "ast_hash": "addd7eb227b563835accd736ed8f6a31",
+    "semantic_hash": ""
+  },
+  "docs/physical-paper-workflow-20261217.md": {
+    "mtime": 1797553637.9884038,
+    "seen": 1797553657.7733386,
+    "ast_hash": "c12dd2ca66f8351451636fbd2b56f567",
+    "semantic_hash": ""
+  },
+  "docs/programacion-fisica-correcciones-2026-12-17.md": {
+    "mtime": 1797548961.1988688,
+    "seen": 1797552526.102006,
+    "ast_hash": "f2533aed511fed7aa7bcefa1a3778785",
     "semantic_hash": ""
   }
 }

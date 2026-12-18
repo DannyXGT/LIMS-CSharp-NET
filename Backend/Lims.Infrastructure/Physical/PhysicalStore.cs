@@ -135,6 +135,9 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
     }
     private static async Task<(PhysicalRoute Route,Dictionary<string,string> States,long Version,Guid Execution)> Run(NpgsqlConnection c,NpgsqlTransaction tx,Guid run,CancellationToken ct)
     {
+        var execution=await Scalar(c,tx,"SELECT execution_id FROM planning.physical_runs WHERE id=@id",ct,("id",run)).ConfigureAwait(false);
+        if(execution is not Guid executionId)throw new PlanningValidationException("Ejecución física desconocida.");
+        await LockExecution(c,tx,executionId,ct).ConfigureAwait(false);
         await using var cmd=Cmd(c,tx,"SELECT route::text,states::text,version,execution_id FROM planning.physical_runs WHERE id=@id FOR UPDATE",("id",run));
         await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         if(!await r.ReadAsync(ct).ConfigureAwait(false))throw new PlanningValidationException("Ejecución física desconocida.");
@@ -187,7 +190,8 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
                 }
                 return new PhysicalScanResult(created.Count==0?"Duplicate":"Success",created.Count==0?"Las identificaciones ya existen; use reimpresión explícita.":$"{created.Count} identificaciones en cola. Corte sigue pendiente.",null,created);
             }
-            var sticker=PhysicalBarcode.StickerId(request.Code)??throw new PlanningValidationException("Sticker físico desconocido o checksum inválido.");
+            if(PhysicalBarcode.FormId(request.Code) is {} formId)return await PaperScan(c,tx,request,formId,actor,ct).ConfigureAwait(false);
+            var sticker=PhysicalBarcode.StickerId(request.Code)??throw new PlanningValidationException("Sticker físico o código de hoja desconocido.");
             Guid runId,execution;
             await using(var cmd=Cmd(c,tx,"SELECT s.run_id,r.execution_id FROM planning.physical_stickers s JOIN planning.physical_runs r ON r.id=s.run_id WHERE s.id=@id AND s.barcode=@code",("id",sticker),("code",PhysicalBarcode.Sticker(sticker))))
             await using(var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
@@ -196,11 +200,27 @@ public sealed partial class PhysicalStore(PlanningDatabase database,PhysicalOpti
             if(row.RunId!=runId)throw new PlanningValidationException("El sticker pertenece a una ejecución anterior. Consulte el historial.");
             var runData=await Run(c,tx,runId,ct).ConfigureAwait(false);var states=runData.States;var before=Encode(states);
             if(runData.Route.Revision==0)throw new PlanningValidationException("La identificación es válida, pero falta configurar explícitamente la ruta de esta prueba. No se modificó ninguna estación.");
+            if(request.Mode=="Prepare"&&request.CompletedForms is null)
+            {
+                if(states["Verify"]=="Done")return new PhysicalScanResult("Duplicate","Este trabajo ya está verificado. No se generó otra hoja.",row,[]);
+                if(states["Prepare"]=="Done")return new PhysicalScanResult("Duplicate","Este trabajo ya fue enviado a verificación. No se generó otra entrega.",row,[]);
+                var index=runData.Route.Order.ToList().IndexOf("Prepare");
+                if(index<0||runData.Route.Order.Take(index).Any(s=>states[s]!="Done"))throw new PlanningValidationException("Complete las estaciones anteriores antes de imprimir la hoja del ensayo.");
+                return new PhysicalScanResult("Open","Seleccione el formato que va a imprimir. Al terminar el ensayo, escanee el código de la hoja.",row,[]);
+            }
             if(request.Mode is "Forms" or "Verify")
             {
-                var needed=request.Mode=="Forms"?"Cut":"Prepare";
-                if(states[needed]!="Done"&&states[needed]!="NA")throw new PlanningValidationException($"Complete {PhysicalStations.Label(needed)} antes de continuar.");
-                return new PhysicalScanResult("Open",request.Mode=="Forms"?"Seleccione familia, método y formatos.":"Seleccione el formato que desea verificar.",row,[]);
+                if(states["Verify"]=="Done")return new PhysicalScanResult("Duplicate","Este trabajo ya está verificado. No se duplicó el registro.",row,[]);
+                var available=await Forms(c,tx,runId,ct).ConfigureAwait(false);
+                if(request.Mode=="Verify")
+                {
+                    var ready=available.Where(f=>f.State!="Voided"&&f.Prepared&&f.DocumentState!="Stored").ToArray();
+                    if(ready.Length==0)throw new PlanningValidationException("No hay hojas pendientes entregadas a verificación. Escanee el código de la hoja terminada.");
+                    return new PhysicalScanResult("Open","Seleccione la hoja entregada para transcribir y verificar.",row,[],FormId:ready.Length==1?ready[0].Id:null);
+                }
+                if(states["Prepare"]=="Done")return new PhysicalScanResult("Duplicate","Este trabajo ya fue enviado a verificación. No se generó otra hoja.",row,[]);
+                if(states["Cut"]!="Done"&&states["Cut"]!="NA")throw new PlanningValidationException("Complete Corte antes de continuar.");
+                return new PhysicalScanResult("Open","Seleccione el formato que va a imprimir.",row,[]);
             }
             var changed=PhysicalRules.Mark(runData.Route,states,request.Mode);
             if(changed&&request.Mode=="Prepare")

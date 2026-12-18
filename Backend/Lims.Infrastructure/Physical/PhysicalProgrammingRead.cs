@@ -18,7 +18,8 @@ public sealed partial class PhysicalStore
         EXISTS(SELECT 1 FROM jsonb_array_elements_text(coalesce(r.route,rt.route)->'order') WITH ORDINALITY AS current_stage(name,position)
           WHERE current_stage.name='STATION' AND NOT EXISTS(
             SELECT 1 FROM jsonb_array_elements_text(coalesce(r.route,rt.route)->'order') WITH ORDINALITY AS previous_stage(name,position)
-            WHERE previous_stage.position<current_stage.position AND coalesce(r.states->>previous_stage.name,'Pending')<>'Done'))
+            WHERE previous_stage.position<current_stage.position AND coalesce(r.states->>previous_stage.name,'Pending')<>'Done'
+              AND NOT ('STATION'='Verify' AND previous_stage.name='Prepare' AND r.states->>'Prepare'='Partial')))
         """.Replace("STATION",station,StringComparison.Ordinal);
 
     private static async Task ReadStamps(NpgsqlConnection c,NpgsqlTransaction tx,List<PhysicalRow> rows,CancellationToken ct)
@@ -29,6 +30,7 @@ public sealed partial class PhysicalStore
             FROM planning.physical_events h JOIN planning.actors a ON a.id=h.actor_id
             CROSS JOIN (VALUES('Cut'),('Laundry'),('Prepare'),('Verify')) AS s(name)
             WHERE h.run_id=ANY(@ids) AND ((h.action='StationCompleted' AND h.reason='Escaneo '||s.name)
+              OR (s.name='Prepare' AND h.action='FormSentToVerification')
               OR (s.name='Verify' AND h.action='ReportStored'))
             ORDER BY h.run_id,s.name,h.at DESC,h.id DESC
             """;

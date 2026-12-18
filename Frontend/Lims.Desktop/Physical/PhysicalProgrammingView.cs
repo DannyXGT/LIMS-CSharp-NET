@@ -43,7 +43,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         _search.TextChanged+=(_,_)=>{_searchDelay.Stop();if(_visible&&!_disposed&&_actionMode!="Stickers")_searchDelay.Start();};
         _searchDelay.Tick+=async(_,_)=>{_searchDelay.Stop();_page=1;await Load();};
         _sheet.SizeChanged+=(_,e)=>{if(Math.Abs(e.NewSize.Width-_layoutWidth)>10){_layoutWidth=e.NewSize.Width;ConfigureColumns();}};
-        _search.KeyDown+=async(_,e)=>{if(e.Key==VirtualKey.Enter&&PhysicalBarcode.StickerId(_search.Text) is null){e.Handled=true;_page=1;await Load();}};
+        _search.KeyDown+=async(_,e)=>{if(e.Key==VirtualKey.Enter&&PhysicalBarcode.StickerId(_search.Text) is null&&PhysicalBarcode.FormId(_search.Text) is null){e.Handled=true;_page=1;await Load();}};
         Loaded+=(_,_)=>{_visible=true;StartReader();UpdateCommands();};Unloaded+=(_,_)=>{_visible=false;StopReader();if(!_disposed)_query?.Cancel();};
         var f8=new KeyboardAccelerator{Key=VirtualKey.F8};f8.Invoked+=(_,e)=>{e.Handled=true;RestartReader();};KeyboardAccelerators.Add(f8);KeyboardAcceleratorPlacementMode=KeyboardAcceleratorPlacementMode.Hidden;
         ConfigureColumns();UpdateCommands();
@@ -112,6 +112,7 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         if(_activeTab=="Unconfigured")ConfigureRoute(row);
         else if(row.RunId is null)OpenWorksheet(row.Job);
         else if(_activeTab=="Cut"&&Has(PhysicalPermissions.Cut))IdentifySelected();
+        else if(_activeTab=="Prepare")Track(new PhysicalPreparationWindow(_api,row,_permissions,Track));
         else OpenWork(row,false);
         return Task.CompletedTask;
     }
@@ -127,9 +128,9 @@ public sealed partial class PhysicalProgrammingView:Grid,IDisposable
         Track(new PhysicalRouteWindow(_api,row.Test,()=>Load()));
     }
     private void IdentifySelected(){var index=_sheet.Model.Active.Row;if(index>=0&&index<_rows.Count){if(_rows[index].RunId is not null)Track(new PhysicalSpecimensWindow(_api,_rows[index],_permissions,Updated));else OpenWorksheet(_rows[index].Job);}}
-    private void OpenWork(PhysicalRow row,bool create)
+    private void OpenWork(PhysicalRow row,bool create,Guid? formId=null)
     {
-        var window=new PhysicalWorkWindow(_api,row,_permissions,Updated,create);Track(window);
+        var window=new PhysicalWorkWindow(_api,row,_permissions,Updated,create,formId);Track(window);
     }
     private void Track(Window window){_windows.Add(window);_keyboard.Clear();UpdateCommands();PlanningUi.Track(window);window.Closed+=(_,_)=>{_windows.Remove(window);if(!_disposed){UpdateCommands();FocusScanner();}};window.Activate();}
     public void Clear()

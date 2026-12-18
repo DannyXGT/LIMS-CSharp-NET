@@ -1,4 +1,4 @@
-﻿using Lims.Application.Physical;
+using Lims.Application.Physical;
 using Lims.Application.Planning;
 using Lims.Contracts.Physical;
 using Npgsql;
@@ -31,6 +31,7 @@ public sealed partial class PhysicalStore
         var run=await Run(c,tx,request.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
         if(row.RunId!=request.RunId||run.States["Cut"]!="Done")throw new PlanningValidationException("Complete corte en la ejecución activa antes de generar formatos.");
         if(!string.Equals(row.Test,"CROCKING",StringComparison.OrdinalIgnoreCase))throw new PlanningValidationException("Esta prueba necesita su editor especializado.");
+        if(run.States["Prepare"]=="Done")throw new PlanningValidationException("Este trabajo ya fue enviado a verificación. No genere otra hoja para repetirlo.");
         if(run.States["Verify"]=="Done")throw new PlanningValidationException("La ejecución ya está verificada; solicite una repetición autorizada.");
         var template=options.Templates.SingleOrDefault(t=>t.Id==request.TemplateId&&t.Method==request.Method&&t.Family==request.Family);
         if(request.TemplateId!=""&&template is null)throw new PlanningValidationException("La plantilla no corresponde al método seleccionado.");
@@ -43,6 +44,9 @@ public sealed partial class PhysicalStore
         }
         else parts.Add((null,request.Component.Trim(),null));
         var previousForms=await Forms(c,tx,request.RunId,ct).ConfigureAwait(false);
+        if(parts.Any(part=>previousForms.Any(f=>f.State!="Voided"&&f.Family==request.Family&&f.Method.Trim().Equals(request.Method.Trim(),StringComparison.OrdinalIgnoreCase)&&
+            (part.Id is {} specimen?f.SpecimenId==specimen:f.Component.Trim().Equals(part.Label.Trim(),StringComparison.OrdinalIgnoreCase)))))
+            throw new PlanningConflictException("Este trabajo ya está iniciado, enviado o verificado. Abra la hoja existente; reimprimir conserva su identidad. Una repetición requiere autorización.");
         // Method is chosen by the technician. Snapshot an explicit method route only when the first form is created.
         if(!previousForms.Any(f=>f.Method==request.Method))
         {
@@ -78,6 +82,9 @@ public sealed partial class PhysicalStore
     },ct);
     private static async Task<PhysicalForm> Form(NpgsqlConnection c,NpgsqlTransaction tx,Guid id,CancellationToken ct)
     {
+        var run=await Scalar(c,tx,"SELECT run_id FROM planning.physical_forms WHERE id=@id",ct,("id",id)).ConfigureAwait(false);
+        if(run is not Guid runId)throw new PlanningValidationException("Formato desconocido.");
+        await Run(c,tx,runId,ct).ConfigureAwait(false);
         await using var cmd=Cmd(c,tx,"SELECT "+await FormProjection(c,tx,ct).ConfigureAwait(false)+" FROM planning.physical_forms WHERE id=@id FOR UPDATE",("id",id));await using var r=await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         if(!await r.ReadAsync(ct).ConfigureAwait(false))throw new PlanningValidationException("Formato desconocido.");return ReadForm(r);
     }
@@ -102,7 +109,7 @@ public sealed partial class PhysicalStore
     {
         var form=await Form(c,tx,id,ct).ConfigureAwait(false);var run=await Run(c,tx,form.RunId,ct).ConfigureAwait(false);var row=await Row(c,tx,run.Execution,ct).ConfigureAwait(false);
         if(row.RunId!=form.RunId||form.State=="Voided")throw new PlanningValidationException("El formato no pertenece a la ejecución activa o está anulado.");
-        if(run.States["Prepare"]!="Done")throw new PlanningValidationException("Complete preparación antes de registrar resultados oficiales.");
+        if(!form.Prepared)throw new PlanningValidationException("Escanee la hoja terminada en Preparación antes de registrar sus resultados.");
         if(form.Version!=request.Version)throw new PlanningConflictException("Otro usuario modificó este formato. Vuelva a cargarlo.");
         if(form.State=="Issued"&&(!correction||string.IsNullOrWhiteSpace(request.Reason)))throw new PlanningValidationException("El reporte definitivo requiere una corrección autorizada y motivo.");
         var reason=form.State=="Issued"?Reason(request.Reason):request.Reason??"Guardado parcial de resultados";

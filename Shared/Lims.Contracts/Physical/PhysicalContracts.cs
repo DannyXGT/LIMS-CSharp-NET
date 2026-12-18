@@ -36,7 +36,7 @@ public sealed record PhysicalAvailability(bool TrackingReady,bool DocumentStorag
 public sealed record PhysicalPage(IReadOnlyList<PhysicalRow> Items,int Total,int Page,int PageSize,PhysicalAvailability? Availability=null,IReadOnlyDictionary<string,int>? Counts=null);
 public sealed record PhysicalRunSummary(Guid Id,int Number,long Version,IReadOnlyDictionary<string,string> States,DateTimeOffset CreatedAt);
 public sealed record PhysicalScan(Guid RequestId,string Mode,string Code,string Station,IReadOnlyList<Guid>? CompletedForms=null,string? Shift=null);
-public sealed record PhysicalScanResult(string Outcome,string Message,PhysicalRow? Row,IReadOnlyList<PhysicalSticker> Stickers,IReadOnlyDictionary<string,int>? Counts=null);
+public sealed record PhysicalScanResult(string Outcome,string Message,PhysicalRow? Row,IReadOnlyList<PhysicalSticker> Stickers,IReadOnlyDictionary<string,int>? Counts=null,Guid? FormId=null);
 public sealed record PhysicalSticker(long Id,Guid RunId,string Job,string Test,string Barcode,DateTimeOffset CreatedAt);
 public sealed record PhysicalPrintRequest(Guid Id,long StickerId,string Job,string Test,string Barcode,DateTimeOffset CreatedAt,string State,string? Printer,string? Error);
 public sealed record PhysicalPrintAction(Guid RequestId,string Action,IReadOnlyList<Guid> PrintIds,string? Printer=null,string? Reason=null);
@@ -76,6 +76,13 @@ public sealed record PhysicalPrintLayout(double MarginMm=8,double WidthMm=94,dou
 /// <summary>Worksheet framing follows React parseGeneralJobCode. PH owns a separate identity namespace; JP/AR are never guessed.</summary>
 public static class PhysicalBarcode
 {
+    public static string Form(Guid id)=>id!=Guid.Empty?"PF"+id.ToString("N").ToUpperInvariant():throw new ArgumentException("Formato sin identidad.",nameof(id));
+    public static Guid? FormId(string raw)
+    {
+        var token=Regex.Replace(raw??"",@"[\x00-\x1F\x7F\uFEFF\s]","").ToUpperInvariant();
+        token=Regex.Replace(token,@"^\][A-Z][0-9]","");
+        return token.Length==34&&token.StartsWith("PF",StringComparison.Ordinal)&&Guid.TryParseExact(token[2..],"N",out var id)&&id!=Guid.Empty?id:null;
+    }
     public static bool IsWorksheet(string raw)=>Regex.IsMatch(raw.Trim(),@"^(?:\][A-Za-z][0-9])?(?:(?:GUAT|GUBT)[0-9A-Z]{6,}|LIMS1[|\-]JOB[|\-].+)$",RegexOptions.IgnoreCase);
     public static string Worksheet(string raw)
     {

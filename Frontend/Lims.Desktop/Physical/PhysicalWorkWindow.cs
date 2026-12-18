@@ -19,7 +19,8 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
     private readonly PlanningApiClient _api;private PhysicalRow _row;private readonly Func<IReadOnlyList<string>> _permissions;private readonly Action<PhysicalRow> _updated;
     private bool _disposed;private readonly PhysicalNotifications _notifications=new();
     private readonly CancellationTokenSource _lifetime=new();private readonly ListView _forms=new(){SelectionMode=ListViewSelectionMode.Extended,MinWidth=210};
-    private readonly Button _saveButton,_issueButton,_printButton,_add;
+    private readonly Button _saveButton,_issueButton,_printButton,_add,_verifyButton;
+    private readonly Guid? _initialFormId;
     private readonly StackPanel _editor=new(){Spacing=8},_reports=new(){Spacing=6};private readonly TextBlock _message=PlanningUi.Text("",12,true),_summary=PlanningUi.Text("",13,true);
     private readonly ComboBox _family=new(){Header="Familia",ItemsSource=new[]{"ISO","AATCC"},MinWidth=105},_template=new(){Header="Plantilla / método confirmado",MinWidth=240};
     private readonly TextBox _method=PlanningUi.Field("Método normativo de la worksheet",max:150),_component=PlanningUi.Field("Componente examinado",max:150),_reason=PlanningUi.Field("Motivo de reimpresión / corrección",max:2000);
@@ -27,9 +28,9 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
     private readonly ComboBox _runSelector=new(){Header="Ejecución / historial",MinWidth=220};private IReadOnlyList<PhysicalRunSummary> _runs=[];private Guid _viewRun;private bool _loadingRuns;
     private readonly ComboBox _sticker=new(){Header="Identificación a reimprimir",MinWidth=150};private IReadOnlyList<PhysicalSticker> _stickers=[];
     private readonly Dictionary<string,Func<string>> _values=new(StringComparer.Ordinal);private IReadOnlyList<PhysicalTemplate> _templates=[];private IReadOnlyList<PhysicalForm> _items=[];private PhysicalForm? _selected;private bool _dirty,_selecting;
-    public PhysicalWorkWindow(PlanningApiClient api,PhysicalRow row,Func<IReadOnlyList<string>> permissions,Action<PhysicalRow> updated,bool startWithNewForm=false)
+    public PhysicalWorkWindow(PlanningApiClient api,PhysicalRow row,Func<IReadOnlyList<string>> permissions,Action<PhysicalRow> updated,bool startWithNewForm=false,Guid? initialFormId=null)
     {
-        _api=api;_row=row;_viewRun=row.RunId!.Value;_permissions=permissions;_updated=updated;Title=$"{row.Test} · {row.Job}";ConsultationVisuals.FitWindow(this,1240,780);
+        _api=api;_row=row;_initialFormId=initialFormId;_viewRun=row.RunId!.Value;_permissions=permissions;_updated=updated;Title=$"{row.Test} · {row.Job}";ConsultationVisuals.FitWindow(this,1240,780);
         var layout=PlanningUi.Rows(GridLength.Auto,new(1,GridUnitType.Star),GridLength.Auto);layout.Padding=new Thickness(14);layout.RowSpacing=10;layout.Background=PlanningUi.Brush("LimsBackgroundBrush");
         _runSelector.Header=null;_runSelector.MinWidth=180;
         var heading=PlanningUi.Rows(GridLength.Auto,GridLength.Auto);heading.RowSpacing=5;PlanningUi.Place(heading,PlanningUi.Split(PhysicalVisuals.Identity($"{row.Job} · {row.Test}"),_runSelector),0);PlanningUi.Place(heading,_summary,1);PlanningUi.Place(layout,PhysicalVisuals.Panel(heading),0);
@@ -47,9 +48,10 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
         var tabs=new LimsTabStrip();tabs.Items.Add(new LimsTabItem{Label="Resultados"});tabs.Items.Add(new LimsTabItem{Label="Datos del ensayo"});tabs.Items.Add(new LimsTabItem{Label="Documentos"});PlanningUi.Place(right,tabs,0);
         _saveButton=Action("Guardar parcial",Save,PhysicalPermissions.Verify,CanEdit);_issueButton=Action("Emitir reporte",Issue,PhysicalPermissions.Verify,CanIssue);_printButton=Action("Imprimir formato",PrintForm,PhysicalPermissions.Forms,()=>_selected is {State:not "Voided",TemplateId.Length:>0});
         _issueButton.Style=(Style)Application.Current.Resources["LimsPrimaryButtonStyle"];
-        _saveButton.Style=(Style)Application.Current.Resources["LimsPrimaryButtonStyle"];
+        _verifyButton=Action("Guardar y verificar",Verify,PhysicalPermissions.Verify,CanVerify);
+        _verifyButton.Style=(Style)Application.Current.Resources["LimsPrimaryButtonStyle"];
         var operationsMenu=PhysicalVisuals.Command("Acciones del ensayo",()=>Task.CompletedTask);operationsMenu.Flyout=new Flyout{Content=PlanningUi.Stack(_issueButton,_printButton,Action("Vincular plantilla seleccionada",BindTemplate,PhysicalPermissions.Correct))};
-        var operations=PlanningUi.Row(_saveButton,operationsMenu);operations.Spacing=8;PlanningUi.Place(right,operations,1);
+        var operations=PlanningUi.Row(_saveButton,_verifyButton,operationsMenu);operations.Spacing=8;PlanningUi.Place(right,operations,1);
         var editorScroll=new ScrollViewer{Content=_editor,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};var documentScroll=new ScrollViewer{Content=_reports,Visibility=Visibility.Collapsed};var detailScroll=new ScrollViewer{Content=_details,Visibility=Visibility.Collapsed,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};var content=new Grid();content.Children.Add(editorScroll);content.Children.Add(detailScroll);content.Children.Add(documentScroll);PlanningUi.Place(right,content,2);
         tabs.SelectionChanged+=(_,_)=>{editorScroll.Visibility=tabs.SelectedIndex==0?Visibility.Visible:Visibility.Collapsed;detailScroll.Visibility=tabs.SelectedIndex==1?Visibility.Visible:Visibility.Collapsed;documentScroll.Visibility=tabs.SelectedIndex==2?Visibility.Visible:Visibility.Collapsed;};
         var rightPanel=PhysicalVisuals.Panel(right);Grid.SetColumn(rightPanel,1);split.Children.Add(rightPanel);PlanningUi.Place(layout,split,1);
@@ -70,9 +72,10 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
     private async Task ConfirmClose(){if(Content?.XamlRoot is {} root&&await PlanningUi.Confirm(root,"Cerrar editor","Hay resultados sin guardar. ¿Descartarlos y cerrar?")){_dirty=false;Close();}}
     private Button Action(string text,Func<Task> action,string permission,Func<bool>? eligible=null){bool Enabled()=>_permissions().Contains(permission,StringComparer.Ordinal)&&(eligible?.Invoke()??true);var button=PhysicalVisuals.Command(text,async()=>{if(Enabled())await Safe(action);else _message.Text="La operación no está disponible para este formato.";},enabledAfter:Enabled);button.IsEnabled=Enabled();return button;}
     private bool CanEdit()=>_selected is {Prepared:true,State:not "Voided"} form&&_viewRun==_row.RunId&&_permissions().Contains(PhysicalPermissions.Verify,StringComparer.Ordinal)&&(form.State!="Issued"||_permissions().Contains(PhysicalPermissions.Correct,StringComparer.Ordinal));
+    private bool CanVerify()=>_selected is {Prepared:true,State:"Draft",TemplateId.Length:>0}&&_viewRun==_row.RunId&&_permissions().Contains(PhysicalPermissions.Verify,StringComparer.Ordinal);
     private bool CanIssue()=>CanEdit()&&!_dirty&&_selected is {Version:>0,DocumentState:not "Stored"};
     private void Edited(){_dirty=true;UpdateCommands();}
-    private void UpdateCommands(){_saveButton.IsEnabled=CanEdit();_issueButton.IsEnabled=CanIssue();_issueButton.Content=_selected?.DocumentState=="Failed"?"Reintentar reporte":"Emitir reporte";_printButton.IsEnabled=_selected is {State:not "Voided",TemplateId.Length:>0}&&_permissions().Contains(PhysicalPermissions.Forms,StringComparer.Ordinal);}
+    private void UpdateCommands(){_verifyButton.IsEnabled=CanVerify();_verifyButton.Content=_selected?.DocumentState=="Failed"?"Reintentar verificación":"Guardar y verificar";_saveButton.IsEnabled=CanEdit();_issueButton.IsEnabled=CanIssue();_issueButton.Content=_selected?.DocumentState=="Failed"?"Reintentar reporte":"Emitir reporte";_printButton.IsEnabled=_selected is {State:not "Voided",TemplateId.Length:>0}&&_permissions().Contains(PhysicalPermissions.Forms,StringComparer.Ordinal);}
     private async Task Safe(Func<Task> operation){if(_disposed)return;try{await operation();}catch(OperationCanceledException)when(_lifetime.IsCancellationRequested){ }catch(ObjectDisposedException)when(_disposed){ }}
     private Task Load()=>Safe(LoadCore);
     private async Task LoadCore()
@@ -84,7 +87,7 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
         await LoadSpecimens();
         var result=await _api.Physical<IReadOnlyList<PhysicalForm>>(HttpMethod.Get,$"runs/{_viewRun}/forms",null,_lifetime.Token);
         if(!result.IsSuccess){_message.Text=result.Error??"No se pudieron cargar los formatos.";return;}
-        var previous=_selected?.Id;_items=result.Value??[];if(previous is null&&_items.Count==1)previous=_items[0].Id;_selecting=true;_forms.ItemsSource=_items.Select(FormItem).ToArray();_forms.SelectedIndex=previous is {} previousId?_items.ToList().FindIndex(f=>f.Id==previousId):-1;_selecting=false;
+        var previous=_selected?.Id??_initialFormId;_items=result.Value??[];if(previous is null&&_items.Count==1)previous=_items[0].Id;_selecting=true;_forms.ItemsSource=_items.Select(FormItem).ToArray();_forms.SelectedIndex=previous is {} previousId?_items.ToList().FindIndex(f=>f.Id==previousId):-1;_selecting=false;
         _summary.Text=$"{_items.Count(f=>f.State!="Voided")} formatos activos · {_items.Count(f=>f.DocumentState=="Stored")} con reporte almacenado";
         if(previous is {} id&&_items.Any(f=>f.Id==id)){_selected=_items.Single(f=>f.Id==id);BuildEditor();await LoadReports();}
         else{_selected=null;_editor.Children.Clear();_details.Children.Clear();_editor.Children.Add(PlanningUi.Text("Seleccione un formato",18));_editor.Children.Add(PlanningUi.Text("Elija el componente en la lista para consultar sus resultados. Use Agregar si necesita otro formato.",13,true));_reports.Children.Clear();UpdateCommands();}
@@ -110,11 +113,24 @@ public sealed partial class PhysicalWorkWindow:Window,IDisposable
         var result=await _api.Physical<PhysicalForm>(HttpMethod.Put,$"forms/{form.Id}/results",request,_lifetime.Token);_message.Text=result.IsSuccess?"Resultados persistidos en el servidor.":result.Error??"No se guardó.";
         if(result.Value is {} saved){_selected=saved;_dirty=false;await Load();}
     }
+    private async Task Verify()
+    {
+        if(!CanVerify())return;
+        if(_dirty||_selected is {Version:0})
+        {
+            if(_selected is not {} form)return;
+            var values=_values.ToDictionary(p=>p.Key,p=>p.Value(),StringComparer.Ordinal);
+            var saved=await _api.Physical<PhysicalForm>(HttpMethod.Put,$"forms/{form.Id}/results",new PhysicalResultSave(Guid.NewGuid(),form.Version,values),_lifetime.Token);
+            if(!saved.IsSuccess||saved.Value is not {} persisted){_message.Text=saved.Error??"No se guardaron los resultados; no se verificó la hoja.";return;}
+            _selected=persisted;_dirty=false;
+        }
+        await Issue();
+    }
     private async Task Issue()
     {
         if(_dirty){_message.Text="Guarde los resultados antes de emitir.";return;}if(_selected is not {} form)return;
         var result=await _api.Physical<PhysicalReport>(HttpMethod.Post,$"forms/{form.Id}/issue",new PhysicalFormAction(Guid.NewGuid(),form.Version,_reason.Text),_lifetime.Token);
-        _message.Text=result.IsSuccess?result.Value?.State=="Stored"?"Reporte almacenado y huella verificada.":result.Value?.Error??"Generación pendiente.":result.Error??"No se emitió.";if(result.IsSuccess)await Load();
+        _message.Text=result.IsSuccess?result.Value?.State=="Stored"?"Resultado verificado y reporte almacenado.":result.Value?.Error??"Generación pendiente.":result.Error??"No se emitió.";if(result.IsSuccess)await Load();
     }
     private async Task BindTemplate()
     {

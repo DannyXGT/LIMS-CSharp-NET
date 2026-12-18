@@ -22,7 +22,7 @@ public sealed partial class PlanningPostgresTests
         var reopened=new PhysicalStore(db._database,new(),new SyntheticPhysicalRenderer());var persisted=Assert.Single((await reopened.QueryAsync(new(Tab:"Cut"),default)).Items);Assert.Equal(stamp,persisted.Stamps!["Cut"]);Assert.Equal("Done",persisted.States["Cut"]);
         Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM planning.physical_events WHERE action='StationCompleted'"));
         var form=Assert.Single(await store.CreateFormsAsync(new(Guid.NewGuid(),sticker.RunId,"ISO","Synthetic Method","","Synthetic fabric",1),1,default));
-        await store.ScanAsync(Scan("Prepare",sticker.Barcode),1,default);Assert.Single((await store.QueryAsync(new(Tab:"Verify"),default)).Items);Assert.Single((await store.QueryAsync(new(Tab:"Prepare"),default)).Items);
+        await store.ScanAsync(Scan("Prepare",PhysicalBarcode.Form(form.Id)),1,default);Assert.Single((await store.QueryAsync(new(Tab:"Verify"),default)).Items);Assert.Single((await store.QueryAsync(new(Tab:"Prepare"),default)).Items);
         var verification=await store.ScanAsync(Scan("Verify",sticker.Barcode),1,default);Assert.Equal("Open",verification.Outcome);Assert.Equal("Pending",verification.Row!.States["Verify"]);Assert.True((await store.FormsAsync(sticker.RunId,default)).Single(f=>f.Id==form.Id).Prepared);
         Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM planning.physical_prints"));
         await store.ConfigureRouteAsync(Guid.NewGuid(),new("CROCKING",null,2,["Cut","Laundry","Prepare","Verify"]),"Synthetic explicit wash route",1,default);

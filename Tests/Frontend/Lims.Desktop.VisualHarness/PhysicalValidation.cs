@@ -33,7 +33,7 @@ public partial class App
         if(_window!.AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)presenter.Restore();
         _window.AppWindow.MoveAndResize(new RectInt32(0,0,data.TryGetProperty("width",out var width)?width.GetInt32():1366,data.TryGetProperty("height",out var height)?height.GetInt32():768));
         await Task.Delay(100);await view.Load();
-        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan"=>"Prepare","verify" or "verify-open" or "parts-editor"=>"Verify",_=>"General"};
+        var tab=scenario switch{"cut" or "cut-scan" or "identify-parts" or "toast-expiry" or "cut-menu" or "menu-scan-pause" or "reader-menu" or "reader-reconnect" or "reader-status" or "reader-paused" or "reader-invalid" or "reader-keyboard"=>"Cut","laundry"=>"Laundry","prepare" or "prepare-scan" or "paper-deliver"=>"Prepare","verify" or "verify-open" or "parts-editor" or "paper-verify"=>"Verify",_=>"General"};
         if(tab!="General")await (Task)typeof(PhysicalProgrammingView).GetMethod("SelectTab",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,[tab])!;
         var beforeQueries=http.PageQueries;var beforePrepare=http.Counts()["Prepare"];
         if(scenario=="search-auto")
@@ -142,11 +142,11 @@ public partial class App
         }
         if(scenario=="identify-parts"){typeof(PhysicalProgrammingView).GetMethod("IdentifySelected",BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(view,null);await Task.Delay(500);var child=((List<Window>)Field("_windows")).Single();await CaptureImportWindow(child,"physical-identification.png");}
         if(scenario=="toast-expiry"){reader.Emit(PhysicalBarcode.Sticker(1));reader.Emit(PhysicalBarcode.Sticker(2));for(var i=0;i<60&&http.ScanCalls<2;i++)await Task.Delay(30);await Task.Delay(100);var bubbles=(StackPanel)Field("_notifications");if(bubbles.Children.Count!=2)throw new InvalidOperationException("Expected one independent bubble per read.");await Task.Delay(500);await CaptureImportWindow(_window,"physical-toast-bubbles.png");await Task.Delay(5400);if(bubbles.Children.Count!=0)throw new InvalidOperationException("Scan bubbles did not expire.");}
-        if(scenario is "verify-open" or "prepare-scan" or "parts-editor")
+        if(scenario is "verify-open" or "prepare-scan" or "parts-editor" or "paper-deliver" or "paper-verify")
         {
-            var target=http.Rows.First(r=>PhysicalWipPresentation.Contains(r,tab)&&r.States[tab]!="Done");reader.Emit(PhysicalBarcode.Sticker(http.Rows.IndexOf(target)+1));
+            var target=http.Rows.First(r=>PhysicalWipPresentation.Contains(r,tab)&&r.States[tab]!="Done");reader.Emit(scenario.StartsWith("paper-",StringComparison.Ordinal)?PhysicalBarcode.Form(target.ExecutionId):PhysicalBarcode.Sticker(http.Rows.IndexOf(target)+1));
             for(var i=0;i<60&&http.ScanCalls==0;i++)await Task.Delay(50);
-            if(scenario!="prepare-scan")
+            if(scenario is not ("prepare-scan" or "paper-deliver"))
             {
                 var windows=(List<Window>)Field("_windows");for(var i=0;i<60&&windows.Count==0;i++)await Task.Delay(50);
                 var editor=windows.OfType<PhysicalWorkWindow>().Single();PhysicalForm? selected=null;
@@ -155,7 +155,15 @@ public partial class App
                 var scansBefore=http.ScanCalls;reader.Emit(PhysicalBarcode.Sticker(1));await Task.Delay(100);if(http.ScanCalls!=scansBefore)throw new InvalidOperationException("A background scan was registered while the assay editor was open.");
                 await Task.Delay(400);await CaptureImportWindow(editor,"physical-verify-editor.png");
             }
-            else if(http.Rows.Single(r=>r.ExecutionId==target.ExecutionId).States["Prepare"]!="Done")throw new InvalidOperationException("Preparation did not confirm.");
+            else if(scenario=="prepare-scan")
+            {
+                var windows=(List<Window>)Field("_windows");for(var i=0;i<60&&windows.Count==0;i++)await Task.Delay(50);
+                var selection=windows.OfType<PhysicalPreparationWindow>().Single();await Task.Delay(500);
+                if(http.Rows.Single(r=>r.ExecutionId==target.ExecutionId).States["Prepare"]=="Done")throw new InvalidOperationException("Sticker incorrectly completed the essay.");
+                var part=(ComboBox)typeof(PhysicalPreparationWindow).GetField("_part",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(selection)!;part.SelectedIndex=0;await Task.Delay(100);
+                await CaptureImportWindow(selection,"physical-paper-format-selection.png");
+            }
+            else if(http.Rows.Single(r=>r.ExecutionId==target.ExecutionId).States["Prepare"]!="Done")throw new InvalidOperationException("Paper delivery did not confirm.");
             if(http.PrintCalls!=0)throw new InvalidOperationException("An ordinary station scan caused printing.");
         }
         var sheet=(PlanningSheetGrid)Field("_sheet");view.UpdateLayout();
@@ -281,7 +289,7 @@ public partial class App
             else if(path.EndsWith("worksheet",StringComparison.Ordinal))result=new PhysicalPage(Rows.Where(r=>r.Job=="GUAT26000001").ToArray(),Rows.Count(r=>r.Job=="GUAT26000001"),1,500,new(true,false,[]),Counts());
             else if(path.EndsWith("scan",StringComparison.Ordinal))
             {
-                ScanCalls++;var scan=await request.Content!.ReadFromJsonAsync<PhysicalScan>(cancellationToken);var id=PhysicalBarcode.StickerId(scan!.Code);
+                ScanCalls++;var scan=await request.Content!.ReadFromJsonAsync<PhysicalScan>(cancellationToken);var id=PhysicalBarcode.StickerId(scan!.Code);var formId=PhysicalBarcode.FormId(scan.Code);if(formId is {} formIdentity)id=Rows.FindIndex(r=>r.ExecutionId==formIdentity)+1;
                 if(scan.Mode=="Stickers")
                 {
                     var stickers=new List<PhysicalSticker>();
@@ -294,7 +302,7 @@ public partial class App
                 }
                 if(id is null||id<1||id>Rows.Count)return Error("Sticker físico desconocido.");var index=(int)id-1;var row=Rows[index];
                 if(!PhysicalWipPresentation.Contains(row,scan.Mode))return Error("Complete las estaciones anteriores antes de continuar.");
-                if(scan.Mode is "Verify" or "Forms")result=new PhysicalScanResult("Open","Seleccione el formato.",row,[],Counts());
+                if(scan.Mode is "Verify" or "Forms"||scan.Mode=="Prepare"&&formId is null)result=new PhysicalScanResult("Open","Seleccione el formato.",row,[],Counts(),formId);
                 else
                 {
                     var duplicate=row.States[scan.Mode]=="Done";

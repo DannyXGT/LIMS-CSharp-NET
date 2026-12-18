@@ -31,7 +31,7 @@ public sealed partial class PlanningPostgresTests
                 using(var writer=new StreamWriter(zip.CreateEntry("[Content_Types].xml").Open()))writer.Write("<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'/>");
                 using(var writer=new StreamWriter(zip.CreateEntry("xl/workbook.xml").Open()))writer.Write("<workbook xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'/>");
             }
-            return Task.FromResult(new PhysicalRenderedDocument(Encoding.ASCII.GetBytes("%PDF-1.4\n% SYNTHETIC STORAGE FIXTURE ONLY\n%%EOF"),bytes.ToArray()));
+            using var document=new PdfSharp.Pdf.PdfDocument();document.AddPage();using var pdf=new MemoryStream();document.Save(pdf,false);return Task.FromResult(new PhysicalRenderedDocument(pdf.ToArray(),bytes.ToArray()));
         }
     }
     private static PhysicalOptions PhysicalConfiguration(string root)=>new(){ReportRoot=root,Templates=[new("synthetic-template","SYNTHETIC-NOT-OFFICIAL","1","ISO","Synthetic Method","SYNTHETIC","not-an-official-template.xlsx",new Dictionary<string,string>(),["dry"],["dry"],true)]};
@@ -62,7 +62,7 @@ public sealed partial class PlanningPostgresTests
         var sticker=Assert.Single((await store.ScanAsync(Scan("Stickers","SYNTHETICPHYSICAL"),1,default)).Stickers);await store.ScanAsync(Scan("Cut",sticker.Barcode),1,default);
         var forms=await store.CreateFormsAsync(new(Guid.NewGuid(),sticker.RunId,"ISO","Method read from synthetic worksheet","","Fabric",2),1,default);
         Assert.Equal(2,forms.Select(f=>f.Id).Distinct().Count());Assert.Equal("Pending",Assert.Single((await store.QueryAsync(new(),default)).Items).States["Prepare"]);
-        await Assert.ThrowsAsync<PlanningValidationException>(()=>store.ScanAsync(Scan("Prepare",sticker.Barcode),1,default));
+        Assert.Equal("Open",(await store.ScanAsync(Scan("Prepare",sticker.Barcode),1,default)).Outcome);
         var first=await store.ScanAsync(Scan("Prepare",sticker.Barcode,forms:[forms[0].Id]),1,default);Assert.Equal("Partial",first.Row!.States["Prepare"]);
         var second=await store.ScanAsync(Scan("Prepare",sticker.Barcode,forms:[forms[1].Id]),1,default);Assert.Equal("Done",second.Row!.States["Prepare"]);
         Assert.Equal(1L,await db.Scalar("SELECT count(*) FROM planning.physical_prints"));

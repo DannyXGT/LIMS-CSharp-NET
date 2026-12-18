@@ -71,7 +71,7 @@ public sealed partial class PhysicalProgrammingView
     private bool FlushKeyboard()
     {
         _keyboardIdle.Stop();var code=_keyboard.Flush();var fastWorksheet=_keyboardStarted!=default&&_lastCharacter-_keyboardStarted<TimeSpan.FromMilliseconds(300);_keyboardStarted=default;if(code is null||!_visible||_disposed||_windows.Count>0||_popupCount>0)return false;
-        if(ScanMode!="Stickers"&&!(PhysicalBarcode.IsWorksheet(code)&&(FocusManager.GetFocusedElement(XamlRoot) is not TextBox||fastWorksheet))&&PhysicalBarcode.StickerId(code) is null&&!ReportBarcode.IsReportCandidate(code)&&!System.Text.RegularExpressions.Regex.IsMatch(code,@"^(?:\][A-Za-z][0-9])?PH[0-9]",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return false;
+        if(ScanMode!="Stickers"&&!(PhysicalBarcode.IsWorksheet(code)&&(FocusManager.GetFocusedElement(XamlRoot) is not TextBox||fastWorksheet))&&PhysicalBarcode.StickerId(code) is null&&PhysicalBarcode.FormId(code) is null&&!ReportBarcode.IsReportCandidate(code)&&!System.Text.RegularExpressions.Regex.IsMatch(code,@"^(?:\][A-Za-z][0-9])?PH[0-9]",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return false;
         if(FocusManager.GetFocusedElement(XamlRoot) is TextBox field&&field.Text.EndsWith(code,StringComparison.OrdinalIgnoreCase))field.Text=field.Text[..^code.Length];
         SetReaderConnection("USB teclado activo",true);Receive(code);return true;
     }
@@ -86,7 +86,7 @@ public sealed partial class PhysicalProgrammingView
         if((ScanMode=="Stickers"||PhysicalBarcode.IsWorksheet(code))&&_windows.Count==0&&_popupCount==0&&!_scannerPaused){if(_activeTab is "General" or "Cut"||ScanMode=="Stickers")OpenWorksheet(code);else Notify(printable,"Worksheet","Escanee la worksheet en Corte para generar e imprimir sus stickers.",InfoBarSeverity.Warning);return;}
         string? blocked=!_trackingReady?"El servidor aún no tiene habilitado el seguimiento físico.":_scannerPaused?"El lector está pausado. Pulse F8 para reactivar y vuelva a escanear.":_windows.Count>0?"La lectura no se registró. Cierre la ventana del ensayo antes de escanear en otra estación.":ScanMode is null?"General es de consulta. Seleccione Corte, Lavandería, Preparación o Verificación. En Corte, escanee la worksheet para generar e imprimir sus stickers.":!CanScan?"No tiene permiso para registrar lecturas en esta estación.":null;
         if(blocked is not null){Notify(printable,"Lectura recibida",blocked,InfoBarSeverity.Warning);return;}
-        if(ScanMode!="Stickers"&&PhysicalBarcode.StickerId(code) is null)
+        if(ScanMode!="Stickers"&&PhysicalBarcode.StickerId(code) is null&&PhysicalBarcode.FormId(code) is null)
         {Notify(printable,"Lectura recibida","Código no válido para esta estación. Escanee el sticker físico completo; para una worksheet vuelva a Corte y escanéela directamente.",InfoBarSeverity.Warning);return;}
         if(_queue.Count>=100){Notify(code,PhysicalStations.Label(ScanMode!),"Espere: hay 100 lecturas pendientes de confirmar.",InfoBarSeverity.Warning);return;}
         _queue.Enqueue(new(Guid.NewGuid(),ScanMode!,code,Environment.MachineName,Shift:_shift.SelectedItem as string));_ = Drain();
@@ -114,7 +114,11 @@ public sealed partial class PhysicalProgrammingView
                 var message=confirmed.Message+(stamp is null?"":$"\n{stamp.ActorName} · {stamp.At.ToOffset(TimeSpan.FromHours(-6)):dd/MM HH:mm:ss}");
                 if(confirmed.Stickers.Count>0)foreach(var job in confirmed.Stickers.GroupBy(item=>item.Job,StringComparer.Ordinal))Notify(job.Key,"Generación de stickers",$"{job.Count()} identificaciones en cola. Corte sigue pendiente.");
                 else if(confirmed.Outcome!="Open")Notify(confirmed.Row?.Job??scan.Code,PhysicalStations.Label(scan.Mode)+(confirmed.Row is {} detail?" · "+detail.Test:""),message,confirmed.Outcome=="Duplicate"?InfoBarSeverity.Warning:InfoBarSeverity.Success);
-                if(confirmed.Outcome=="Open"&&confirmed.Row is {} work)OpenWork(work,scan.Mode=="Forms");
+                if(confirmed.Outcome=="Open"&&confirmed.Row is {} work)
+                {
+                    if(scan.Mode is "Prepare" or "Forms"){_actionMode=null;Track(new PhysicalPreparationWindow(_api,work,_permissions,Track));}
+                    else OpenWork(work,false,confirmed.FormId);
+                }
                 UpdateCommands();
             }
         }
