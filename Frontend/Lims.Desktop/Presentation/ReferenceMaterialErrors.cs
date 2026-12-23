@@ -11,7 +11,8 @@ internal static class ReferenceMaterialErrors
         // The server supplies a credential-redacted diagnostic separately from its friendly message.
         // Do not run it through the legacy whitelist: unfamiliar exceptions are precisely what is needed.
         if (!string.IsNullOrWhiteSpace(error?.Detail))
-            return "No se pudo guardar el Stock preparado.\n" + error.Detail.Trim();
+            return (HasFriendlyFailure(error) ? Explanation(error) : "No se pudo guardar la preparación.") +
+                (error.Message.Contains(error.Detail.Trim(), StringComparison.Ordinal) ? string.Empty : "\n" + error.Detail.Trim());
         var message = error?.Code switch
         {
             ErrorCodes.UnexpectedError when !HasExplanation(error) || IsLegacyUnexpectedMessage(Explanation(error)) =>

@@ -25,7 +25,10 @@ internal static class SolutionGroupEndpoints
         group.MapPost("", async (CreateSolutionGroupRequest request, SolutionGroupService service, HttpContext context, CancellationToken ct) =>
         {
             if (!ReferenceMaterialEndpoints.TryGetActorUserId(context, out var actor) || actor <= 0) return ReferenceMaterialEndpoints.InvalidSession(context);
+            context.Items[Lims.Api.Http.StockFailureDetail.AuthorizedSave] = true;
+            context.Items[Lims.Api.Http.StockFailureDetail.StageKey] = $"Guardar {kind} y sus consumos";
             var result = await service.CreateAsync(kind, request, actor, ct).ConfigureAwait(false);
+            context.Items[Lims.Api.Http.StockFailureDetail.StageKey] = $"Enviar la respuesta del guardado de {kind} al cliente";
             return result.IsSuccess ? Results.Created($"/api/reference-materials/preparations/{route}/{result.Value!.Preparation.Id:D}", result.Value) : ReferenceMaterialEndpoints.ToError(context, result.Error!);
         }).RequireAuthorization(create);
     }

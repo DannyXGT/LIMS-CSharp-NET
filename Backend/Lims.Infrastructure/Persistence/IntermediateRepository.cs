@@ -38,6 +38,7 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var stage = "Validar la solicitud y los orígenes de la Intermedia";
             try
             {
                 var existing = await db.ReferencePreparations.AsNoTracking().SingleOrDefaultAsync(p => p.Id == request.RequestId, cancellationToken).ConfigureAwait(false);
@@ -64,6 +65,7 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
                 var calculation = IntermediateCalculator.Calculate(request.Calculation, allSources);
                 if (calculation.ExceedsFinalVolume) return Fail("El volumen de los componentes supera el volumen de aforo.", ErrorCodes.ValidationError);
                 if (!calculation.HasSufficientVolume) return Fail("No hay volumen disponible suficiente en uno de los orígenes.", ErrorCodes.InvalidState);
+                stage = "Generar el código de la Intermedia";
                 var sequence = await db.Database.SqlQuery<long>($"SELECT nextval('reference_intermediate_code_sequence') AS \"Value\"").SingleAsync(cancellationToken).ConfigureAwait(false);
                 var code = string.Create(CultureInfo.InvariantCulture, $"INT-{request.PreparationDate:yyyyMMdd}-{sequence:D3}");
                 var preparation = ReferencePreparation.Intermediate(request.RequestId, code, request.Name, method.Id, method.Name,
@@ -83,8 +85,11 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
                     PreparationSources.Debit(db, preparation, contribution.Source, index, contribution.VolumeTaken,
                         contribution.VolumeUnit, sources, materials, actor, now, today);
                 }
+                stage = "Guardar la Intermedia, sus componentes y consumos en la base de datos";
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                stage = "Leer la Intermedia guardada y su trazabilidad";
                 var detail = (await GetAsync(preparation.Id, today, cancellationToken).ConfigureAwait(false))!;
+                stage = "Confirmar la transacción de la Intermedia";
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return OperationResult.Success(detail);
             }
@@ -110,9 +115,12 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
                 await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false); db.ChangeTracker.Clear();
                 return Fail("Las cantidades exceden el rango admitido.", ErrorCodes.ValidationError);
             }
-            catch
+            catch (Exception exception)
             {
-                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); db.ChangeTracker.Clear(); throw;
+                exception.Data["Lims.Stock.Stage"] = stage;
+                try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
+                catch (Exception rollbackException) { exception.Data["Lims.Stock.RollbackFailure"] = rollbackException; }
+                db.ChangeTracker.Clear(); throw;
             }
         });
     }

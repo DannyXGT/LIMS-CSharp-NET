@@ -76,7 +76,10 @@ public sealed class IntermediatePostgresTests
             Assert.Equal(ErrorCodes.InvalidState, result.Error?.Code);
         }
         await using (var failing = fixture.Context(new FailAfterSave()))
-            await Assert.ThrowsAsync<IOException>(() => Service(failing).CreateAsync(Request(sources, 10, 15), 42, CancellationToken.None));
+        {
+            var exception = await Assert.ThrowsAsync<IOException>(() => Service(failing).CreateAsync(Request(sources, 10, 15), 42, CancellationToken.None));
+            Assert.Equal("Guardar la Intermedia, sus componentes y consumos en la base de datos", exception.Data["Lims.Stock.Stage"]);
+        }
         await using var check = fixture.Context();
         Assert.Empty(await check.ReferencePreparations.Where(p => p.Kind == "Intermedia").ToArrayAsync());
         Assert.Empty(await check.ReferencePreparationComponents.ToArrayAsync());

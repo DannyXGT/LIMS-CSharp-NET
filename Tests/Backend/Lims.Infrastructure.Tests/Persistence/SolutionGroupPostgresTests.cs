@@ -188,7 +188,10 @@ public sealed class SolutionGroupPostgresTests
             Assert.Equal(ErrorCodes.Conflict, (await service.CreateAsync("Curva", stale, 42, default)).Error?.Code);
         }
         await using (var failing = f.Context(new FailAfterSave()))
-            await Assert.ThrowsAsync<IOException>(() => Service(failing).CreateAsync("AQS", Request(source, "FAIL", 10), 42, default));
+        {
+            var exception = await Assert.ThrowsAsync<IOException>(() => Service(failing).CreateAsync("AQS", Request(source, "FAIL", 10), 42, default));
+            Assert.Equal("Guardar AQS, sus componentes y consumos en la base de datos", exception.Data["Lims.Stock.Stage"]);
+        }
         await using var check = f.Context();
         Assert.Equal(100, await check.ReferencePreparations.Where(p => p.Id == source.Id).Select(p => p.AvailableVolume).SingleAsync());
         Assert.Empty(await check.ReferencePreparations.Where(p => p.Kind == "AQS" || p.Kind == "Curva").ToArrayAsync());

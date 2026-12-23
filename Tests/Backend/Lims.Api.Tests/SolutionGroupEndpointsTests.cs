@@ -30,6 +30,38 @@ public sealed class SolutionGroupEndpointsTests : IDisposable
         _client = _factory.CreateClient();
     }
     [Theory]
+    [InlineData("curve", "Curva")]
+    [InlineData("aqs", "AQS")]
+    public async Task SaveFailureReturnsOriginalCauseAndStageWithoutCredentials(string route, string kind)
+    {
+        _route = route;
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _repository.CreateException = new IOException("Cannot read solution snapshot; Password=private-value");
+        using var response = await _client.PostAsJsonAsync(Path, Request());
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Contains($"Paso: Guardar {kind} y sus consumos", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("IOException: Cannot read solution snapshot", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-value", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stock", error.Message, StringComparison.Ordinal);
+    }
+    [Theory]
+    [InlineData("curve", false)]
+    [InlineData("curve", true)]
+    [InlineData("aqs", false)]
+    [InlineData("aqs", true)]
+    public async Task UnauthorizedSaveNeverExposesDiagnostics(string route, bool authenticated)
+    {
+        _route = route;
+        if (authenticated) _client.DefaultRequestHeaders.Authorization = Bearer("Usuario", "reference_materials.view");
+        _repository.CreateException = new IOException("Internal preparation implementation");
+        using var response = await _client.PostAsJsonAsync(Path, Request());
+        Assert.Equal(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Null(error.Detail);
+        Assert.DoesNotContain("Internal preparation implementation", error.Message, StringComparison.Ordinal);
+    }
+    [Theory]
     [InlineData("stock", "stock.view")]
     [InlineData("intermediate", "intermedia.view")]
     [InlineData("curve", "curva.view")]
@@ -139,11 +171,13 @@ public sealed class SolutionGroupEndpointsTests : IDisposable
     }
     private sealed class Repository : ISolutionGroupRepository
     {
+        public Exception? CreateException { get; set; }
         public int Actor { get; private set; }
         public IntermediateSource Source { get; } = new(Guid.NewGuid(), "Intermedia", "INT-TEST", "Analito", 1, "Ensayo", 100, 100, "mL", new(2026, 1, 1), new(2099, 1, 1), Guid.NewGuid(), [new(Guid.NewGuid(), "Analito", null, "LOTE", 100, "mg/L")]);
         public Task<IntermediateOptions> OptionsAsync(DateOnly today, CancellationToken cancellationToken) => Task.FromResult(new IntermediateOptions([new(1, "Ensayo")], [Source]));
         public Task<OperationResult<SolutionGroupDetail>> CreateAsync(string kind, CreateSolutionGroupRequest request, int actor, string fingerprint, DateTimeOffset now, CancellationToken cancellationToken)
         {
+            if (CreateException is not null) throw CreateException;
             Actor = actor; var calculation = SolutionGroupCalculator.Calculate(request.Calculation, [Source]);
             return Task.FromResult(OperationResult.Success(new SolutionGroupDetail(new(request.RequestId, kind, request.Code, request.Name ?? request.Code, "Ensayo", 1, Source.Code, request.PreparationDate, request.ExpirationDate, "Test User", "Active"), calculation, [], null, null, now, Guid.NewGuid())));
         }

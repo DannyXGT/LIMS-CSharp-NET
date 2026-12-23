@@ -29,6 +29,32 @@ public sealed class IntermediateEndpointsTests : IDisposable
         _client = _factory.CreateClient();
     }
     [Fact]
+    public async Task SaveFailureReturnsOriginalCauseAndStageWithoutCredentials()
+    {
+        _client.DefaultRequestHeaders.Authorization = Bearer("Administrador");
+        _repository.CreateException = new IOException("Cannot read intermediate snapshot; Password=private-value");
+        using var response = await _client.PostAsJsonAsync(Path, Request());
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Contains("No se pudo guardar la Intermedia.", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Paso: Guardar la Intermedia y sus consumos", error.Detail, StringComparison.Ordinal);
+        Assert.Contains("IOException: Cannot read intermediate snapshot", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-value", error.Message, StringComparison.Ordinal);
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnauthorizedSaveNeverExposesDiagnostics(bool authenticated)
+    {
+        if (authenticated) _client.DefaultRequestHeaders.Authorization = Bearer("Usuario", "reference_materials.view");
+        _repository.CreateException = new IOException("Internal preparation implementation");
+        using var response = await _client.PostAsJsonAsync(Path, Request());
+        Assert.Equal(authenticated ? HttpStatusCode.Forbidden : HttpStatusCode.Unauthorized, response.StatusCode);
+        var error = (await response.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Null(error.Detail);
+        Assert.DoesNotContain("Internal preparation implementation", error.Message, StringComparison.Ordinal);
+    }
+    [Fact]
     public async Task AnonymousAndViewerCannotCreateButViewerCanReadListAndDetail()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(Path)).StatusCode);
@@ -81,11 +107,13 @@ public sealed class IntermediateEndpointsTests : IDisposable
     }
     private sealed class Repository : IIntermediateRepository
     {
+        public Exception? CreateException { get; set; }
         public int Actor { get; private set; }
         public IntermediateSource Source { get; } = new(Guid.NewGuid(), "Stock", "STK-TEST", "Analito", 1, "Ensayo", 100, 100, "mL", new(2026, 1, 1), new(2099, 1, 1), Guid.NewGuid(), [new(Guid.NewGuid(), "Analito", null, "LOTE", 100, "mg/L")]);
         public Task<IntermediateOptions> OptionsAsync(DateOnly today, CancellationToken cancellationToken) => Task.FromResult(new IntermediateOptions([new(1, "Ensayo")], [Source]));
         public Task<OperationResult<IntermediateDetail>> CreateAsync(CreateIntermediateRequest request, int actor, string fingerprint, DateTimeOffset now, CancellationToken cancellationToken)
         {
+            if (CreateException is not null) throw CreateException;
             Actor = actor; var calculation = IntermediateCalculator.Calculate(request.Calculation, [Source]);
             return Task.FromResult(OperationResult.Success(new IntermediateDetail(new(request.RequestId, "INT-TEST", request.Name, "Ensayo", 1, 100, "mL", 100, calculation.Results, request.PreparationDate, request.ExpirationDate, "Test User", "Active"), calculation, [], null, null, now, now, "Test User", Guid.NewGuid())));
         }

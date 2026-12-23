@@ -6,6 +6,17 @@ namespace Lims.Desktop.Tests;
 public sealed class PreparationErrorTests
 {
     [Fact]
+    public void IntermediateAndCurveDetailsKeepTheirOperationAndDoNotRepeatDiagnostic()
+    {
+        const string detail = "Paso: Guardar la Intermedia\nIOException: Cannot read snapshot";
+        var error = new ApiError(ErrorCodes.UnexpectedError, "No se pudo guardar la Intermedia.\n" + detail, "hidden-reference", Detail: detail);
+        var message = ReferenceMaterialErrors.PreparationMessage(error);
+        Assert.Equal(error.Message, message);
+        Assert.DoesNotContain("Stock", message, StringComparison.Ordinal);
+        var curve = error with { Message = "No se pudo guardar la Curva." };
+        Assert.Equal(curve.Message + "\n" + detail, ReferenceMaterialErrors.PreparationMessage(curve));
+    }
+    [Fact]
     public void UnknownExceptionDetailIsShownEvenWhenFriendlyMessageIsGeneric()
     {
         const string detail = "Paso: Leer el Stock guardado\nIOException: Cannot load stock mapper";

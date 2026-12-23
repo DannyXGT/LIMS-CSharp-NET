@@ -25,6 +25,7 @@ public sealed class SolutionGroupRepository(LimsDbContext db) : ISolutionGroupRe
         {
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var stage = $"Validar la solicitud y los orígenes de {kind}";
             try
             {
                 var existing = await db.ReferencePreparations.AsNoTracking().SingleOrDefaultAsync(p => p.Id == request.RequestId, cancellationToken).ConfigureAwait(false);
@@ -63,8 +64,11 @@ public sealed class SolutionGroupRepository(LimsDbContext db) : ISolutionGroupRe
                         debit.Source.VolumeUnit, sources, materials, actor, now, today);
                 }
                 // The same Version token used by IntermediateRepository protects all competing consumers.
+                stage = $"Guardar {kind}, sus componentes y consumos en la base de datos";
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                stage = $"Leer {kind} guardada y su trazabilidad";
                 var detail = (await GetAsync(kind, preparation.Id, today, cancellationToken).ConfigureAwait(false))!;
+                stage = $"Confirmar la transacción de {kind}";
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
                 return OperationResult.Success(detail);
             }
@@ -89,9 +93,12 @@ public sealed class SolutionGroupRepository(LimsDbContext db) : ISolutionGroupRe
                 await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false); db.ChangeTracker.Clear();
                 return Fail("Las cantidades exceden el rango admitido.", ErrorCodes.ValidationError);
             }
-            catch
+            catch (Exception exception)
             {
-                await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); db.ChangeTracker.Clear(); throw;
+                exception.Data["Lims.Stock.Stage"] = stage;
+                try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
+                catch (Exception rollbackException) { exception.Data["Lims.Stock.RollbackFailure"] = rollbackException; }
+                db.ChangeTracker.Clear(); throw;
             }
         });
     }

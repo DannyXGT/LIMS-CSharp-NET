@@ -30,7 +30,10 @@ internal static class IntermediateEndpoints
     {
         if (!ReferenceMaterialEndpoints.TryGetActorUserId(context, out var actorUserId) || actorUserId <= 0)
             return ReferenceMaterialEndpoints.InvalidSession(context);
+        context.Items[Lims.Api.Http.StockFailureDetail.AuthorizedSave] = true;
+        context.Items[Lims.Api.Http.StockFailureDetail.StageKey] = "Guardar la Intermedia y sus consumos";
         var result = await service.CreateAsync(request, actorUserId, cancellationToken).ConfigureAwait(false);
+        context.Items[Lims.Api.Http.StockFailureDetail.StageKey] = "Enviar la respuesta del guardado de Intermedia al cliente";
         return result.IsSuccess
             ? Results.Created($"/api/reference-materials/preparations/intermediate/{result.Value!.Preparation.Id:D}", result.Value)
             : ReferenceMaterialEndpoints.ToError(context, result.Error!);
