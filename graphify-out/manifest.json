@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/IntermediateRepository.cs": {
-    "mtime": 1798036849.9652,
-    "seen": 1798037249.3197656,
-    "ast_hash": "53a8d0ac252c6a0cb23ba71255e5950d",
+    "mtime": 1798039806.1215239,
+    "seen": 1798040028.12249,
+    "ast_hash": "f22c4f20cfe12db3729545e3b0b6b598",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/LimsDbContext.cs": {
@@ -2514,9 +2514,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/SolutionGroupRepository.cs": {
-    "mtime": 1798036851.8700707,
-    "seen": 1798037249.32918,
-    "ast_hash": "589de68d73883e197eb8cc72197c0259",
+    "mtime": 1798039806.841811,
+    "seen": 1798040028.1438556,
+    "ast_hash": "a35f8e049d2e53a1f2d2a627237a3c02",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/StockSolventModel.cs": {
@@ -7662,15 +7662,21 @@
     "semantic_hash": ""
   },
   "docs/preparation-save-diagnostics.md": {
-    "mtime": 1798037226.0666802,
-    "seen": 1798037249.430893,
-    "ast_hash": "5a7df1db88c1cbafc646cf9b865d4c69",
+    "mtime": 1798039958.6086934,
+    "seen": 1798040028.3015094,
+    "ast_hash": "81a533464c9438a0941de82cd50b5595",
     "semantic_hash": ""
   },
   "docs/programacion-fisica-etapas-2026-12-18.md": {
     "mtime": 1797626490.324037,
     "seen": 1798037249.430893,
     "ast_hash": "7edb5be7b6ace9742ded6313dcbfbce2",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/Persistence/PreparationTransactionPostgresTests.cs": {
+    "mtime": 1798039715.455628,
+    "seen": 1798040028.2220247,
+    "ast_hash": "aba6c9f35e955d517ef5799038cd14cd",
     "semantic_hash": ""
   }
 }

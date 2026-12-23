@@ -118,8 +118,6 @@ public sealed class IntermediateRepository(LimsDbContext db) : IIntermediateRepo
             catch (Exception exception)
             {
                 exception.Data["Lims.Stock.Stage"] = stage;
-                try { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); }
-                catch (Exception rollbackException) { exception.Data["Lims.Stock.RollbackFailure"] = rollbackException; }
                 db.ChangeTracker.Clear(); throw;
             }
         });
