@@ -31,6 +31,83 @@ public sealed class CommercialMaterialsPostgresTests
         new(m.MethodId, [new(m.Id, m.Version, volume, "mL", 10, "mL", false)]), Today, Today.AddDays(1), null, null);
 
     [StockPostgresFact]
+    public async Task ThreeCommercialBottlesFromTheIncidentSaveReopenAndRetryWithIndependentDebits()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using var db = fixture.Context();
+        var materials = new List<ReferenceMaterialDetail>();
+        foreach (var specification in new[] { (Name: "Rhodium", Volume: 125m, Unit: "µg/mL"),
+            (Name: "Thallium", Volume: 200m, Unit: "µg/mL"), (Name: "Germanium ICP Standard", Volume: 100m, Unit: "mg/L") })
+        {
+            var certificate = Certificate() with { NominalConcentration = 1000, NominalUnit = specification.Unit,
+                Components = [new(Guid.NewGuid(), specification.Name, null, 1000, specification.Unit)] };
+            var material = await Materials(db).CreateAsync(Request() with { Name = specification.Name,
+                PresentationQuantity = specification.Volume, Commercial = certificate }, 42, default);
+            Assert.True(material.IsSuccess, material.Error?.Message);
+            materials.Add(material.Value!);
+        }
+        var request = new CreateIntermediateRequest(Guid.NewGuid(), "Mezcla de tres estándares comerciales",
+            new(materials[0].MethodId, 100, "mL", materials.Select(material =>
+                new IntermediateComponentRequest(material.Id, material.Version, .1m, "mL")).ToArray()),
+            Today, Today.AddDays(5), "Escenario sintético basado en las cantidades de la captura");
+        var created = await Intermediates(db).CreateAsync(request, 42, default);
+        Assert.True(created.IsSuccess, created.Error?.Message);
+        Assert.Equal(.3m, created.Value!.Calculation.TotalVolumeTaken);
+        Assert.Equal(99.7m, created.Value.Calculation.RemainingToFill);
+        Assert.True((await Intermediates(db).CreateAsync(request, 42, default)).IsSuccess);
+        await using var check = fixture.Context();
+        var reopened = (await Intermediates(check).GetAsync(request.RequestId, default)).Value!;
+        Assert.Equal(3, reopened.Consumptions.Count);
+        Assert.Equal(3, reopened.Preparation.Results.Count);
+        Assert.All(reopened.Preparation.Results, result => Assert.Equal(1m, result.Concentration));
+        Assert.Equal("µg/mL", reopened.Preparation.Results.Single(result => result.Name == "Rhodium").Unit);
+        Assert.Equal("mg/L", reopened.Preparation.Results.Single(result => result.Name == "Germanium ICP Standard").Unit);
+        foreach (var material in materials)
+            Assert.Equal(material.AvailableQuantity - .1m, await check.ReferenceMaterials.Where(item => item.Id == material.Id)
+                .Select(item => item.AvailableQuantity).SingleAsync());
+        Assert.Equal(3, await check.ReferenceMaterialMovements.CountAsync(item => item.PreparationId == request.RequestId));
+        Assert.Equal(3, await check.ReferencePreparationComponents.CountAsync(item => item.PreparationId == request.RequestId));
+    }
+
+    [StockPostgresFact]
+    public async Task ConsumptionTriggerRejectsWrongActorSourceDestinationQuantityAndUnit()
+    {
+        await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);
+        await using var db = fixture.Context();
+        var first = (await Materials(db).CreateAsync(Request(), 42, default)).Value!;
+        var second = (await Materials(db).CreateAsync(Request() with { Name = "Otro frasco" }, 42, default)).Value!;
+        var request = Dilute(first, 1);
+        var saved = await Intermediates(db).CreateAsync(request, 42, default);
+        Assert.True(saved.IsSuccess, saved.Error?.Message);
+        var other = await Intermediates(db).CreateAsync(Dilute(second, 1), 42, default);
+        Assert.True(other.IsSuccess, other.Error?.Message);
+        var movementId = saved.Value!.Consumptions[0].Id;
+        var otherPreparationId = other.Value!.Preparation.Id;
+        var mutations = new FormattableString[] {
+            $"UPDATE reference_material_movements SET actor_user_id = 84 WHERE id = {movementId}",
+            $"UPDATE reference_material_movements SET source_material_id = {second.Id} WHERE id = {movementId}",
+            $"UPDATE reference_material_movements SET preparation_id = {otherPreparationId} WHERE id = {movementId}",
+            $"UPDATE reference_material_movements SET quantity = quantity + .1, balance_after = balance_after - .1 WHERE id = {movementId}",
+            $"UPDATE reference_material_movements SET unit = 'L' WHERE id = {movementId}" };
+        foreach (var mutation in mutations)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync(mutation);
+            var exception = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => transaction.CommitAsync());
+            Assert.Equal("23514", exception.SqlState);
+            Assert.Equal("ck_reference_consumption_link", exception.ConstraintName);
+        }
+        await using var check = fixture.Context();
+        var movement = await check.ReferenceMaterialMovements.AsNoTracking().SingleAsync(item => item.Id == movementId);
+        Assert.Equal(42, movement.ActorUserId);
+        Assert.Equal(first.Id, movement.SourceMaterialId);
+        Assert.Equal(request.RequestId, movement.PreparationId);
+        Assert.Equal(1m, movement.Quantity);
+        Assert.Equal("mL", movement.Unit);
+        Assert.Equal(9m, await check.ReferenceMaterials.Where(item => item.Id == first.Id).Select(item => item.AvailableQuantity).SingleAsync());
+    }
+
+    [StockPostgresFact]
     public async Task BottleCountAdaptationPreservesIdsComponentsMovementsAndBalancesWhenAppliedTwice()
     {
         await using var fixture = await StockPostgresTests.Fixture.CreateAsync(100);

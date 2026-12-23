@@ -756,6 +756,16 @@ public sealed class StockPostgresTests
             if (!script.Contains("CREATE TABLE usuarios", StringComparison.Ordinal) && !script.Contains("CREATE TABLE \"usuarios\"", StringComparison.Ordinal))
                 await context.Database.ExecuteSqlRawAsync("CREATE TABLE usuarios (id integer PRIMARY KEY, nombre varchar(100), activo boolean);");
             await context.Database.ExecuteSqlRawAsync(script);
+            var consumptionTrigger = new AddIntermediatePreparations().UpOperations
+                .OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>()
+                .Single(operation => operation.Sql.Contains("CREATE FUNCTION check_reference_consumption", StringComparison.Ordinal)).Sql;
+            await context.Database.ExecuteSqlRawAsync(consumptionTrigger);
+            await using (var repairTransaction = await context.Database.BeginTransactionAsync())
+            {
+                foreach (var command in context.GetService<IMigrationsSqlGenerator>().Generate(new RepairReferenceConsumptionValidation().UpOperations))
+                    await context.Database.ExecuteSqlRawAsync(command.CommandText);
+                await repairTransaction.CommitAsync();
+            }
             await context.Database.ExecuteSqlRawAsync("INSERT INTO usuarios (id, nombre, activo) VALUES (42, 'Danny Jimenez', true), (84, 'Ana López', false);");
             var material = new ReferenceMaterial(Guid.NewGuid(), "Estándar de prueba", "64-17-5", "CAT-001", await context.ReferenceMethods.FirstAsync(),
                 purity, "LOT-001", "Marca ficticia", new DateOnly(2026, 1, 1), new DateOnly(2099, 12, 31), available,

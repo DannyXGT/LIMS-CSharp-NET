@@ -23,6 +23,8 @@ artifacts/sql/*
 !artifacts/sql/preflight_preparation_date_validation.sql
 !artifacts/sql/preflight-preparation-management.sql
 !artifacts/sql/upgrade-preparation-management.sql
+!artifacts/sql/preflight-reference-consumption.sql
+!artifacts/sql/repair-reference-consumption.sql
 !artifacts/validation/
 artifacts/validation/*
 !artifacts/validation/intermedia-workspace/

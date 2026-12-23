@@ -26,4 +26,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../../artifacts/sql/repair-reference-consumption.sql" LogicalName="Lims.Infrastructure.Migrations.RepairReferenceConsumption.sql" />
+  </ItemGroup>
+
 </Project>

@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Lims.Infrastructure.csproj": {
-    "mtime": 1797552375.1968875,
-    "seen": 1797552525.6942766,
-    "ast_hash": "450fc56105786187b5385ce1a9ffb6ee",
+    "mtime": 1798042932.4485366,
+    "seen": 1798043572.9497495,
+    "ast_hash": "a04d3bdc39acf1d9235082ad51d80858",
     "semantic_hash": ""
   },
   "Backend/Lims.Infrastructure/Persistence/AuthenticationSessionStore.cs": {
@@ -1368,9 +1368,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/StockPostgresTests.cs": {
-    "mtime": 1796921418.5951748,
-    "seen": 1797441847.2626514,
-    "ast_hash": "998b4d23facb4f5990a325c061d70b1a",
+    "mtime": 1798042968.2467544,
+    "seen": 1798043573.104492,
+    "ast_hash": "ae67327bcb56a0f0fd733a6c88b49275",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Security/Argon2PasswordHashServiceTests.cs": {
@@ -2898,9 +2898,9 @@
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/CommercialMaterialsPostgresTests.cs": {
-    "mtime": 1793163760.8834114,
-    "seen": 1796758206.6866474,
-    "ast_hash": "07148d09f171950f8072ab320d094639",
+    "mtime": 1798043090.586049,
+    "seen": 1798043573.0980206,
+    "ast_hash": "548a17570f4d247e674fa3c05f59e993",
     "semantic_hash": ""
   },
   "Tests/Backend/Lims.Infrastructure.Tests/Persistence/CommercialMigrationReconciliationTests.cs": {
@@ -7662,9 +7662,9 @@
     "semantic_hash": ""
   },
   "docs/preparation-save-diagnostics.md": {
-    "mtime": 1798039958.6086934,
-    "seen": 1798040028.3015094,
-    "ast_hash": "81a533464c9438a0941de82cd50b5595",
+    "mtime": 1798043481.4229827,
+    "seen": 1798043573.1809983,
+    "ast_hash": "9d97d4da8888d28c69760b0b0b17fb35",
     "semantic_hash": ""
   },
   "docs/programacion-fisica-etapas-2026-12-18.md": {
@@ -7677,6 +7677,18 @@
     "mtime": 1798039715.455628,
     "seen": 1798040028.2220247,
     "ast_hash": "aba6c9f35e955d517ef5799038cd14cd",
+    "semantic_hash": ""
+  },
+  "Backend/Lims.Infrastructure/Persistence/Migrations/20261223100000_RepairReferenceConsumptionValidation.cs": {
+    "mtime": 1798042930.1207955,
+    "seen": 1798043572.9681075,
+    "ast_hash": "678415c50d8ed09900e8a175e0b8cf4c",
+    "semantic_hash": ""
+  },
+  "Tests/Backend/Lims.Infrastructure.Tests/Persistence/ReferenceConsumptionRepairPostgresTests.cs": {
+    "mtime": 1798043130.197957,
+    "seen": 1798043573.104492,
+    "ast_hash": "391642e4c5afdc4246120bd716482978",
     "semantic_hash": ""
   }
 }
